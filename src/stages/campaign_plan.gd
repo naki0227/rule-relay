@@ -351,7 +351,7 @@ static func _bell_vale() -> World:
 		w,
 		StageCatalog.THREE_BELLS_ID,
 		"三つの鐘の島",
-		"鐘 3 つを手分け・生き物の木の実",
+		"鐘 3 つを手分け・北の鐘は崖の生き物の木の実だけ（1 つの「投げる」を発射台と取り合う）",
 		Vector2(49.5, 6.5),
 		{"hard": true, "species": "wish", "building": "ow_fountain"}
 	)
@@ -375,7 +375,7 @@ static func _bell_vale() -> World:
 		w,
 		StageCatalog.WINDY_ID,
 		"風の尾根",
-		"札を取って繰り返し・風鈴の信号・セルを押し出す",
+		"札を取って繰り返し・風鈴の信号・装備（段の縁は押し出せない岩）",
 		Vector2(37.5, -15.5),
 		{"hard": true, "species": "wish", "building": "ow_windmill"}
 	)
@@ -404,7 +404,7 @@ static func _floating() -> World:
 		w,
 		StageCatalog.FLOATING_ID,
 		"浮島めぐり",
-		"谷の幅で跳ぶ・ダッシュ・ブーツ・発射台を使い分け",
+		"谷の幅で跳ぶ・ダッシュ・ブーツ・発射台を使い分け・西の鐘は谷 9 越しに生き物へ「投げる」",
 		Vector2(49.5, -35.5),
 		{"hard": true, "species": "wish", "building": "ow_lookout"}
 	)

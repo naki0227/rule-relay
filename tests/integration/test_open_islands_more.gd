@@ -118,21 +118,6 @@ func _recall_all_from(key: String) -> void:
 	assert_true(w.ledger.tokens_on(block.entity_id).is_empty(), "recalled from %s" % key)
 
 
-## 段の縁の地形のセル（上面の 1 つ）に S（南）を単発で渡して押し出す。セルは南へ 1 マス動いて下の段へ落ち、
-## 下の段 → 落ちたセル（+1）→ 削れた縁（+1）→ 上の段（+1）の階段になる。
-func _push_south(cell: Vector3i, stand: Vector3) -> void:
-	await _walk_to(stand, 0.3)
-	_lend(w.terrain_target(cell), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(BACK)
-	var block := w.blocks[w.promoted[cell]]
-	var landed := Vector3i(cell.x, cell.y - 1, cell.z + 1)
-	for i in 240:
-		if block.cell() == landed and block.is_grounded() and not block.is_moving_horizontally():
-			break
-		await tree.physics_frame
-	assert_eq(block.cell(), landed, "the edge cell %s fell one step down" % cell)
-
-
 func _wait_for(key: String, frames: int = 400) -> void:
 	for i in frames:
 		if w.activated.has(key):
@@ -205,26 +190,55 @@ func test_windy_ridge_by_the_ban_and_the_wind_bell() -> void:
 	assert_true(await _cleared(), "reached the goal on the summit")
 
 
-## 段の縁の地形のセルを押し出して、1 段ずつの階段を 3 回作る道（ブロックも装備も使わない）。
-func test_windy_ridge_by_pushing_the_cliff_edges() -> void:
+## 2026-11-30 本人の判断（報告書 F10）: 段の縁のセルを押し出して階段にする道をなくした。縁（崖の面に出ている
+## セル）は土台と同じく能力を渡せない岩で、照準も合わず、渡そうとしても断られる。範囲で渡しても縁は入らない。
+## 受け入れた技（縁から 1 マス奥の地面のセルにジャンプを貸して乗る）は残る。
+func test_windy_ridge_cliff_edges_cannot_be_pushed() -> void:
 	await _enter(StageCatalog.WINDY_ID)
-	await _push_south(Vector3i(0, 1, -7), Vector3(2.0, 0.0, -4.5))
-	await _walk_to(Vector3(0.5, 0.0, -4.5))
-	await _walk_to(Vector3(0.5, 1.0, -5.5))
-	await _walk_to(Vector3(0.5, 1.0, -6.5))
-	await _walk_to(Vector3(0.5, 2.0, -8.5))
-	await _push_south(Vector3i(0, 3, -14), Vector3(2.0, 2.0, -11.5))
-	await _walk_to(Vector3(0.5, 2.0, -11.5))
-	await _walk_to(Vector3(0.5, 3.0, -12.5))
-	await _walk_to(Vector3(0.5, 3.0, -13.5))
-	await _walk_to(Vector3(0.5, 4.0, -15.5))
-	await _push_south(Vector3i(0, 5, -21), Vector3(2.0, 4.0, -18.5))
-	await _walk_to(Vector3(0.5, 4.0, -18.5))
-	await _walk_to(Vector3(0.5, 5.0, -19.5))
-	await _walk_to(Vector3(0.5, 5.0, -20.5))
-	await _walk_to(Vector3(0.5, 6.0, -22.5))
-	await _walk_into_goal()
-	assert_true(await _cleared(), "climbed the crumbled edges to the summit")
+	for cell: Vector3i in [
+		Vector3i(0, 1, -7),
+		Vector3i(0, 0, -7),
+		Vector3i(0, 3, -14),
+		Vector3i(0, 5, -21),
+		Vector3i(2, 5, -24)
+	]:
+		assert_false(w.terrain.is_lendable(cell), "the cliff edge %s is fixed" % cell)
+		assert_true(w.terrain.has_cell(cell), "but still solid ground %s" % cell)
+	assert_true(w.terrain.is_lendable(Vector3i(0, 1, -8)), "one cell back is ordinary ground")
+	await _walk_to(Vector3(2.0, 0.0, -4.5), 0.3)
+	w.select_slot(_slot_of(BACK))
+	assert_eq(
+		w.lend_to(w.terrain_target(Vector3i(0, 1, -7)), false),
+		RuleLedger.LendResult.UNKNOWN_TARGET,
+		"refused"
+	)
+	assert_false(w.promoted.has(Vector3i(0, 1, -7)), "the edge stays in the cliff")
+	# 照準: 段の縁の面を見上げても、縁のセルは選ばれない（土台を狙ったときと同じ）
+	await _walk_to(Vector3(0.5, 0.0, -5.5), 0.3)
+	for degrees in range(-10, 31, 5):
+		w.camera_rig.yaw = 0.0
+		w.camera_rig.pitch = deg_to_rad(degrees)
+		await wait_physics_frames(2)
+		var aimed := w.aimed_block()
+		if aimed is TerrainCell:
+			assert_true(
+				w.terrain.is_lendable((aimed as TerrainCell).cell),
+				"aimed %s" % (aimed as TerrainCell).cell
+			)
+	# 範囲で渡しても、縁のセルは入らない
+	var selection := w.range_selection(w.terrain_target(Vector3i(0, 1, -9)))
+	for cell: Vector3i in selection["cells"]:
+		assert_true(w.terrain.is_lendable(cell), "range picks only movable cells: %s" % cell)
+	# 受け入れた技: 縁の手前の浜のセルにジャンプを貸して乗れば、段へ上がれる
+	await _ground_lift(Vector3i(0, -1, -6), Vector3(0.5, 2.0, -8.5))
+
+
+## 受け入れた技（地面のセルの持ち上げ台）: 足もとの地面のセルにジャンプを単発で貸し、乗って跳ばせて onto へ。
+func _ground_lift(cell: Vector3i, onto: Vector3) -> void:
+	await _walk_to(Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5), 0.25)
+	_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(JUMP)
+	await _ride_onto(onto, "ground cell %s" % cell)
 
 
 # --- 砦跡 ---------------------------------------------------------------------
@@ -268,11 +282,7 @@ func test_ruined_fort_alone() -> void:
 ## 2 個目は仲間から受け取った想定で、手元に 1 個足して確かめる（ひとりの装備では 2 個目は手に入らない）。
 func test_windy_ridge_gust_lift_needs_two_jumps() -> void:
 	await _enter(StageCatalog.WINDY_ID)
-	await _push_south(Vector3i(0, 1, -7), Vector3(2.0, 0.0, -4.5))
-	await _walk_to(Vector3(0.5, 0.0, -4.5))
-	await _walk_to(Vector3(0.5, 1.0, -5.5))
-	await _walk_to(Vector3(0.5, 1.0, -6.5))
-	await _walk_to(Vector3(0.5, 2.0, -8.5))
+	await _ground_lift(Vector3i(0, -1, -6), Vector3(0.5, 2.0, -8.5))
 	await _walk_to(Vector3(5.5, 2.0, -12.5))
 	var gust := _block("gust_lift")
 	await _walk_to(gust.global_position + Vector3(0.0, 0.5, 0.0), 0.25)

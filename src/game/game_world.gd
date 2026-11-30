@@ -178,8 +178,8 @@ func terrain_target(cell: Vector3i) -> TerrainCell:
 
 ## 動かない地形を作る。boxes: [[最小のセル, 最大のセル, 種類], ...]（種類は grass / rock / sand / ice）。
 ## どのセルも、能力を渡すと動くブロックになる（TerrainPromotion）。
-func build_terrain(boxes: Array) -> void:
-	TerrainPromotion.build(self, boxes)
+func build_terrain(boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
+	TerrainPromotion.build(self, boxes, fixed_cells)
 	nature.terrain = terrain
 
 
@@ -570,7 +570,7 @@ func aimed_block() -> Node3D:
 		return assisted
 	if collider != null and terrain != null and terrain.is_terrain_body(collider):
 		var cell := TerrainGrid.cell_at_hit(hit["position"] as Vector3, hit["normal"] as Vector3)
-		if terrain.has_cell(cell):
+		if terrain.is_lendable(cell):  # 動かせない縁のセルは狙わない（土台と同じ）
 			_terrain_target.point_at(cell)
 			_aim_hint = {"target": _terrain_target, "cell": cell, "point": hit["position"]}
 			return _terrain_target

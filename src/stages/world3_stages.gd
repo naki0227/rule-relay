@@ -12,8 +12,9 @@ const WIND_PATH_ID := "w3_wind_path"
 const GAP_RELAY_ID := "w3_gap_relay"
 const CLOUD_CORRIDOR_ID := "w3_cloud_corridor"
 
-## 3-1 うさぎの砂丘のてっぺん（高さ 3）。
+## 3-1 うさぎの砂丘のてっぺん（高さ 2。2026-11-30 本人の判断で 3 から 1 段低くした。報告書 F12）。
 const BEACH_PERCH := Vector2i(-4, 0)
+const BEACH_PERCH_TOP := 2
 ## 3-2 ひつじの岩のてっぺん（高さ 5）。
 const COVE_PERCH := Vector2i(6, -16)
 ## 3-4 うさぎの見晴らし（高さ 3）。
@@ -31,19 +32,20 @@ static func stages() -> Array[StageDef]:
 ## 浜（高さ 0）から、北東のゴールの島へ渡る。道（どれでもよい）:
 ## 1. 西: 浜の北から幅 5 を越えて西の小島へ、小島の東から幅 5 を越えてゴールの島へ（どちらも空中ダッシュ）
 ## 2. 東: 浜の東の崖（高さ 1）へ上がり、北へ幅 6 を越えてゴールの島へ（1 段降りるので届く）
-## 願い: 浜のうさぎは砂丘のてっぺん（高さ 3）へ行きたい。動く能力（W/A/S/D のどれか）とジャンプを渡すと
+## 願い: 浜のうさぎは砂丘のてっぺん（高さ 2）へ行きたい。動く能力（W/A/S/D のどれか）とジャンプを渡すと
 ##   1 段ずつ跳んで上がる。自分のジャンプが無いと空中ダッシュができないので、砂丘のふもとで F で取り戻す
 ##   （ふもとから届く）。てっぺんで能力が無くなったうさぎは、そのまま景色を眺めて待つ。
+##   2026-11-30 本人の判断（報告書 F12）: 砂丘を 3 から 2 へ 1 段低くした。高さ 3 のうさぎは、ふもとから見上げの
+##   上限（30 度）の近くでしか照準が合わず、取り戻しにくかった（test_w2_w3_aim_sweeps で向きの数を測る）。
 ## 協力: ダッシュは 1 つ。渡った人が「投げる」の届き方で仲間へダッシュを投げ返す（または W×2 で跳ぶ）。
 ## ゴール: ゴールの島の丘（高さ 2）の窪み（高さ 1、3×2）。窪みの縁が下の浜・崖への光線を遮る。
 static func dash_beach() -> StageDef:
 	var def := CampaignKit.base(DASH_BEACH_ID, "ダッシュの浜", 6)
 	var m := IslandMap.blank(Vector2i(-10, -16), 22, 24)
 	m.fill(-5, -1, 2, 6, 0)
-	# うさぎの砂丘（1 段ずつ。てっぺんは高さ 3）
-	m.fill(-4, 2, -4, 2, 1)
-	m.fill(-4, 1, -4, 1, 2)
-	m.fill(BEACH_PERCH.x, BEACH_PERCH.y, BEACH_PERCH.x, BEACH_PERCH.y, 3)
+	# うさぎの砂丘（1 段ずつ。てっぺんは高さ 2）
+	m.fill(-4, 1, -4, 1, 1)
+	m.fill(BEACH_PERCH.x, BEACH_PERCH.y, BEACH_PERCH.x, BEACH_PERCH.y, BEACH_PERCH_TOP)
 	# 東の崖（高さ 1）・西の小島（浜の北、幅 5）・ゴールの島（小島の東に幅 5、崖の北に幅 6）
 	m.fill(3, 0, 8, 4, 1)
 	m.fill(-6, -12, -2, -7, 0)
@@ -64,7 +66,7 @@ static func dash_beach() -> StageDef:
 		StageDef.HintSpot.new("dash", Vector3(5.5, 1.0, 0.5), 2.2, "Space→Shift", "跳んでからダッシュ"),
 	]
 	def.clear_condition = CampaignKit.clear_with(
-		goal, {"bunny": CampaignKit.perch_box(BEACH_PERCH, 3)}
+		goal, {"bunny": CampaignKit.perch_box(BEACH_PERCH, BEACH_PERCH_TOP)}
 	)
 	return def
 

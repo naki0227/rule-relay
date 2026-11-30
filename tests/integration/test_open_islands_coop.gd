@@ -94,19 +94,31 @@ func test_quarry_banned_lift_after_moving_the_ban_away() -> void:
 # --- 三つの鐘の島 --------------------------------------------------------------
 
 
+## 北の鐘は下からも台地からも鳴らせない（柱の上。2026-11-30）。グローブで北の崖を登り、台地の北の縁の生き物へ
+## 「投げる」を渡すと、木の実で鳴らす（ひとりのもう 1 つの道。グローブの道は残した）。
 func test_three_bells_creature_throws_its_nut_at_the_north_bell() -> void:
 	await _enter(StageCatalog.THREE_BELLS_ID)
 	var critter := _creature("cliff_creature")
+	var bell := w.bells_by_key["north_bell"]
 	await _walk_to(Vector3(-0.5, 0.0, -13.5))
 	assert_eq(critter.stage, CreatureMind.Stage.WAIT, "it sits on the cliff")
 	assert_ne(critter.held_item, "", "holding a nut")
 	# 鐘は下からは鳴らせない
-	w.interact(w.bells_by_key["north_bell"])
+	w.interact(bell)
 	await wait_physics_frames(2)
 	assert_false(w.activated.has("north_bell"), "the bell is out of reach from below")
-	# 投げたメダルは本当に飛ぶ（docs/adr/0017）。崖の真下からは山なりでも崖の縁に当たるので、2 歩下がって投げる
-	await _walk_to(Vector3(-0.5, 0.0, -11.5))
-	await _lend_by_throwing(critter, _slot_of(THROW))
+	# グローブで段と台地を登る
+	await _pick_and_wear(Vector3(8.5, 0.0, 9.5), RuleVessel.Part.HANDS)
+	await _walk_to(Vector3(0.5, 0.0, -13.6))
+	await _walk_to(Vector3(0.5, 3.0, -16.5))
+	await _walk_to(Vector3(0.5, 5.0, -18.6))
+	# 台地の北の縁からも鐘には手が届かない
+	await _walk_to(Vector3(-0.5, 5.0, -25.6), 0.25)
+	assert_false(w.is_within_reach(bell), "out of reach from the north rim")
+	w.interact(bell)
+	await wait_physics_frames(2)
+	assert_false(w.activated.has("north_bell"), "F does not ring it from the rim")
+	_lend(critter, _slot_of(THROW), TriggerMode.Kind.NONE)
 	assert_true(await _wait_until_rung("north_bell"), "the creature's nut rang the bell")
 	assert_eq(critter.held_item, "", "the nut is gone")
 
@@ -119,7 +131,9 @@ func test_three_bells_double_jump_up_the_fallen_rock() -> void:
 	await _walk_to(Vector3(-2.5, 2.0, -13.5))
 	await _walk_to(Vector3(-2.5, 3.0, -15.5))
 	await _walk_to(Vector3(-2.5, 5.0, -18.5))
-	await _ring("north_bell")
+	await _walk_to(Vector3(-0.5, 5.0, -24.5))
+	_lend(_creature("cliff_creature"), _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("north_bell"), "up on the plateau, the creature rang it")
 
 
 # --- 浮島めぐり ----------------------------------------------------------------

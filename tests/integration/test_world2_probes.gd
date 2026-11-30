@@ -258,3 +258,51 @@ func test_gate_rolling_goal_without_the_bell_and_the_kit_is_not_a_clear() -> voi
 	await _lift_up("plateau_lift", Vector3(0.5, 0.0, -7.5), Vector3(-2.5, 2.0, -8.5))
 	await _walk_into_goal()
 	assert_false(await _cleared(120), "at the goal, but no bell and no kit")
+
+
+# --- 2-3 三つの鐘の島・2-6 風の尾根（2026-11-30 本人の判断で難しくした） -----------------
+
+
+## 2026-11-30: 北の鐘は台地の北の縁から幅 4 の空を隔てた柱の上。台地のどこからも手が届かない。
+## 縁から鐘へ跳んで空中で F を押すと届くが、ひとりなら落ちて島ごと戻るので、鳴らしたことも戻る
+## （協力では落ちた人が観戦になる代わりに鳴ったまま。仲間を 1 人落とす技として受け入れる）。
+func test_gate_three_bells_north_bell_is_not_rung_from_the_plateau() -> void:
+	await _enter(StageCatalog.THREE_BELLS_ID)
+	_gift_from_teammate(JUMP)  # 台地へ上がるため（協力の近道）
+	await _walk_route(
+		[
+			Vector3(-2.5, 0.0, -12.5),
+			Vector3(-2.5, 2.0, -13.5),
+			Vector3(-2.5, 3.0, -15.5),
+			Vector3(-2.5, 5.0, -18.5),
+		]
+	)
+	var bell := w.bells_by_key["north_bell"]
+	for stand: Vector3 in [
+		Vector3(-0.5, 5.0, -25.7), Vector3(-1.5, 5.0, -25.7), Vector3(0.5, 5.0, -25.7)
+	]:
+		await _walk_to(stand, 0.2)
+		var chest := _me().global_position + Vector3(0.0, 1.0, 0.0)
+		print(
+			(
+				"    north bell from %s: chest distance %.2f"
+				% [stand, chest.distance_to(bell.global_position)]
+			)
+		)
+		w.interact(bell)
+		await wait_physics_frames(2)
+		assert_false(w.activated.has("north_bell"), "north bell from %s" % stand)
+	# 縁から鐘へ走って跳び、空中で F を押し続ける → 落ちて島ごと戻ると、鳴らしたことも戻る
+	_face(bell.global_position)
+	_me().move_intent = Vector2(0.0, 1.0)
+	var rang_midair := false
+	for i in 90:
+		if _me().is_on_floor() and _me().global_position.z < -25.4:
+			w.press_action(JUMP)
+		w.interact(bell)
+		rang_midair = rang_midair or w.activated.has("north_bell")
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	await _wait_respawn()
+	print("    north bell rung in mid-air before falling: %s" % rang_midair)
+	assert_false(w.activated.has("north_bell"), "falling alone resets the island, ring and all")

@@ -15,6 +15,10 @@ extends Node3D
 ## 宙に浮いた列（いちばん下のセルが y = 0 以上。台座・壁など）の下は、今までどおり見えない岩盤（当たり判定
 ## だけ・1 マス）を置く。下のセルを動くブロックにしても、支えを失って島の下へ落ちないようにするため。
 
+## 動かせない縁のセル（StageDef.fixed_cells）: 当たり判定と見た目は普通のセルと同じ（岩の見た目）だが、土台と同じく
+## 能力は渡せない（照準・投げたメダル・範囲付与の対象にしない。is_lendable）。2-6 の段の縁を押し出して階段にする
+## 近道をなくすため（2026-11-30 本人の判断）。
+
 ## 島の地面の下の土台の厚さ（マス）。表のセル 1 段＋土台 3 段で、地面の島は 4 段の厚さに見える。
 const FOUNDATION_DEPTH: int = 3
 ## まとめて抜く・戻す（begin_batch〜end_batch）ときに、作り直す行がこれより多ければ、当たり判定の体を物理の世界から
@@ -29,6 +33,8 @@ const GROUNDED_Y: int = -1
 var cells: Dictionary[Vector3i, String] = {}
 ## 土台のマス → 見た目の種類（TerrainMesher.BASE_COLORS）。当たり判定はあるが、能力は渡せない。
 var foundation: Dictionary[Vector3i, String] = {}
+## 動かせない縁のセル（能力を渡せない。build の fixed_cells）。
+var fixed: Dictionary[Vector3i, bool] = {}
 ## 直前の作り直しで作った区画のメッシュの数（性能の予算のテスト用。tests/integration/test_perf_budget.gd）。
 var rebuilt_chunks: int = 0
 ## 地形から抜けた（動くブロックになった）セル。その下の土台の上面を見せるために覚えておく。
@@ -65,8 +71,8 @@ func _ready() -> void:
 	add_child(_visual)
 
 
-## boxes: [[最小のセル, 最大のセル（両端を含む）, 種類], ...]
-func build(boxes: Array) -> void:
+## boxes: [[最小のセル, 最大のセル（両端を含む）, 種類], ...]。fixed_cells: 能力を渡せない縁のセル（岩の見た目）。
+func build(boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
 	for box: Array in boxes:
 		var lo := box[0] as Vector3i
 		var hi := box[1] as Vector3i
@@ -74,6 +80,10 @@ func build(boxes: Array) -> void:
 			for y in range(lo.y, hi.y + 1):
 				for z in range(lo.z, hi.z + 1):
 					cells[Vector3i(x, y, z)] = String(box[2])
+	for cell in fixed_cells:
+		if cells.has(cell):
+			cells[cell] = "rock"
+			fixed[cell] = true
 	# 行ごとの x を一度にまとめる（行ごとに全セルを調べ直すと、広い広場で組み立てに 1 秒かかった）。
 	# 当たり判定の箱は、物理の世界から外した体に足してから戻す（体が世界にあると、箱を 1 つ足すたびに
 	# 物理エンジンが形を作り直し、箱の数の 2 乗の時間がかかる）
@@ -92,6 +102,11 @@ func has_cell(cell: Vector3i) -> bool:
 	return cells.has(cell)
 
 
+## 能力を渡せるセルか（地形のセルで、動かせない縁ではない）。
+func is_lendable(cell: Vector3i) -> bool:
+	return cells.has(cell) and not fixed.has(cell)
+
+
 func is_terrain_body(collider: Object) -> bool:
 	return collider == _body
 
@@ -107,7 +122,7 @@ func cells_in_disc(center: Vector3, radius: float, layer: int) -> Array[Vector3i
 		for z in range(cz - span, cz + span + 1):
 			var cell := Vector3i(x, layer, z)
 			var flat := Vector2(x + 0.5 - center.x, z + 0.5 - center.z)
-			if flat.length() <= radius + 0.0001 and cells.has(cell):
+			if flat.length() <= radius + 0.0001 and is_lendable(cell):
 				found.append(cell)
 	return found
 

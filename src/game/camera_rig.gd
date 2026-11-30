@@ -9,6 +9,12 @@ extends Node3D
 ## カメラはその高さを保ったまま、遠ざからずに上を向く。見上げの上限（MAX_PITCH）は変えていない。
 ## 照準の光線は今までどおりカメラから画面の中央へ投げるので（GameWorld.aimed_block）、支点を上げても
 ## 照準と狙う先はずれない。支点の真上に地形（天井・張り出し）があれば、そこまでしか上げない。
+##
+## 肩越しのずれ（2026-11-30。報告書 F13）: 画面は h_offset で右へ SHOULDER ずらした目から描く。ばね（SpringArm3D）は
+## 真ん中の線しか見ないので、すぐ右に岩があると、ずらした目が岩の中に入っていた（3-5 でレバーのそばから西を向くと、
+## 見張り岩の中から狙っているセルの輪郭（裏返しの箱）だけが見え、画面全体が黄色くなった）。ばねの先から右へ光線を
+## 投げ、岩があればその手前（SHOULDER_MARGIN）までしかずらさない。照準の光線は画面の真ん中（ずらした目）から
+## 投げるので、ずれを縮めても照準と狙う先は合ったまま。
 
 const SENSITIVITY: float = 0.003
 const MIN_PITCH: float = deg_to_rad(-70.0)
@@ -20,6 +26,9 @@ const PIVOT_HEIGHT: float = 1.5
 const MIN_CAMERA_HEIGHT: float = 1.0
 ## 支点を上げたとき、上の地形との間に残すすき間（m）。
 const CEILING_GAP: float = 0.3
+## 肩越しのずれ（m。カメラの右へ）と、右の地形との間に残すすき間（m）。
+const SHOULDER: float = 0.6
+const SHOULDER_MARGIN: float = 0.25
 
 var target: Node3D
 var yaw: float = 0.0
@@ -51,7 +60,7 @@ func _ready() -> void:
 	_camera.current = true
 	_camera.fov = 70.0
 	# 肩越しにして、照準（画面中央）がキャラクターに重ならないようにする
-	_camera.h_offset = 0.6
+	_camera.h_offset = SHOULDER
 	_arm.add_child(_camera)
 
 
@@ -75,6 +84,24 @@ func _physics_process(_delta: float) -> void:
 		_lift = _clear_lift(base, pivot_lift(pitch))
 		global_position = base + Vector3(0.0, _lift, 0.0)
 	rotation = Vector3(pitch, yaw, 0.0)
+	if _camera != null:
+		_camera.h_offset = _clear_shoulder()
+
+
+## 肩越しのずれ: ばねの先（真ん中の目）から右へ SHOULDER ずらした目が、地形の中に入らない長さ。
+func _clear_shoulder() -> float:
+	if not is_inside_tree():
+		return SHOULDER
+	var center := global_position + global_basis.z * _arm.get_hit_length()
+	var right := global_basis.x
+	var query := PhysicsRayQueryParameters3D.create(
+		center, center + right * (SHOULDER + SHOULDER_MARGIN), Tuning.LAYER_TERRAIN
+	)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return SHOULDER
+	var room := center.distance_to(hit["position"] as Vector3) - SHOULDER_MARGIN
+	return clampf(room, 0.0, SHOULDER)
 
 
 ## 支点を want だけ上げたいとき、真上の地形に当たらない高さ（当たれば、その手前 CEILING_GAP まで）。

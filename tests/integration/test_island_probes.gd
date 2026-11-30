@@ -280,17 +280,18 @@ func test_accepted_three_bells_east_gap_of_four_only_at_the_exact_edge() -> void
 	assert_eq(crossed, 1, "ACCEPTED: a plain running jump crosses the 4-wide gap to the east islet")
 
 
-func test_accepted_floating_west_gap_of_four_only_at_the_exact_edge() -> void:
+## 2026-11-30: 西の浮島の谷を 4 から 9 にした（生き物の木の実でしか鐘を鳴らさない）。走り跳びでは越えない。
+## 空中ダッシュ（幅 7 まで）でも越えないことは test_world3_probes が確かめる。
+func test_gate_floating_west_gap_of_nine_is_not_a_running_jump() -> void:
 	await _enter(StageCatalog.FLOATING_ID)
 	await _walk_to(Vector3(-4.5, 0.0, 4.5))
 	var route: Array[Vector3] = [Vector3(-3.5, 0.0, 1.5)]
 	var crossed := 0
 	for offset in OFFSETS:
-		if await _running_jump(route, Vector3.LEFT, 6.0, 4.0, offset):
+		if await _running_jump(route, Vector3.LEFT, 6.0, 9.0, offset):
 			crossed += 1
-			print("    floating_isles west gap 4 crossed with a plain jump at offset %.1f" % offset)
 			break
-	assert_eq(crossed, 1, "ACCEPTED: a plain running jump crosses the 4-wide gap to the west isle")
+	assert_eq(crossed, 0, "a plain running jump does not cross the 9-wide gap to the west isle")
 
 
 func test_gate_floating_east_gap_of_five_is_not_a_running_jump() -> void:
@@ -320,6 +321,8 @@ func test_gate_three_bells_west_bell_is_not_rung_from_below() -> void:
 		assert_false(await _try_ring_from("west_bell", stand), "west bell from %s" % stand)
 
 
+## 2026-11-30: 北の鐘は台地の外の柱の上（台地からも届かないことは test_world2_probes）。段からは、台地の壁へ
+## 跳び続けても届かない。
 func test_gate_three_bells_north_bell_is_not_rung_from_the_step() -> void:
 	await _enter(StageCatalog.THREE_BELLS_ID)
 	await _walk_route(
@@ -328,12 +331,11 @@ func test_gate_three_bells_north_bell_is_not_rung_from_the_step() -> void:
 			Vector3(5.5, 1.0, -15.5),
 			Vector3(5.5, 2.0, -17.5),
 			Vector3(3.5, 3.0, -16.5),
-			Vector3(4.4, 3.0, -16.5),
 		]
 	)
-	assert_false(await _try_ring_from("north_bell", Vector3(4.4, 3.0, -22.5)), "from the east")
-	await _walk_route([Vector3(3.5, 3.0, -16.0), Vector3(-5.4, 3.0, -16.0)])
-	assert_false(await _try_ring_from("north_bell", Vector3(-5.4, 3.0, -22.5)), "from the west")
+	assert_false(await _try_ring_from("north_bell", Vector3(0.5, 3.0, -16.6)), "from the south")
+	await _walk_route([Vector3(-3.5, 3.0, -16.5)])
+	assert_false(await _try_ring_from("north_bell", Vector3(-3.5, 3.0, -16.6)), "from the west")
 
 
 # --- 1. 抜け道: どの地面のセルも「持ち上げ台」になる --------------------------------

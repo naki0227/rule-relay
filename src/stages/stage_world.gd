@@ -45,7 +45,7 @@ func _ready() -> void:
 	networked = true
 	PrototypeIsland.build_environment(self)
 	# 地形のどのセルにも能力を渡せる（渡したセルは動くブロックになる）
-	build_terrain(def.terrain_boxes)
+	build_terrain(def.terrain_boxes, def.fixed_cells)
 	NatureBuilder.build(self, def.nature)
 	for b in def.blocks:
 		var block := (
@@ -70,6 +70,10 @@ func _ready() -> void:
 		bells_by_key[spec.key] = bell
 		bell.rang.connect(func() -> void: _mark_activated(spec.key))
 	MechanismSet.build(self, def.mechanisms)  # 重さの板・扉・レバー・時の鐘・ワープの石（docs/adr/0014）
+	# 鳴らすことが目的の鐘（時の鐘も）には、巣とは別の色の光の柱を立てる（鳴ったら消える。BellBeam）
+	for key in def.clear_condition.activate_keys():
+		if bells_by_key.has(key):
+			BellBeam.attach(self, bells_by_key[key], key)
 	for i in def.checkpoints.size():
 		_add_pad(def.checkpoints[i], "チェックポイント", "checkpoint_pad", 1.9)
 	for pad in def.return_pads:

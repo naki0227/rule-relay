@@ -142,6 +142,22 @@ func test_finding_gap_relay_throw_first_wastes_the_nut_until_a_fall() -> void:
 	assert_ne(_slot_of(THROW), -1, "THROW is back")
 
 
+# --- 3-3 浮島めぐり（2026-11-30 本人の判断で西の谷を 9 にした） ----------------------
+
+
+## 西の浮島の谷 9 は、拾ったダッシュで跳んでから空中でダッシュしても越えない（木の実でしか鐘は鳴らない）。
+## ブーツを履いて跳んでも越えない。落ちたら島ごと戻る（ひとり）。
+func test_gate_floating_isles_west_gap_of_nine_beats_the_air_dash_and_boots() -> void:
+	await _enter(StageCatalog.FLOATING_ID)
+	await _jump_across(Vector3(0.5, 0.0, 5.7), Vector3(0.5, 0.0, 10.0))
+	await _pick(Vector3(-2.5, 0.0, 14.5), DASH)
+	await _pick_and_wear(Vector3(2.5, 0.0, 14.0), RuleVessel.Part.FEET)
+	await _jump_across(Vector3(0.5, 0.0, 9.3), Vector3(0.5, 0.0, 4.0))
+	var crossed := await _dash_jump_across(Vector3(-5.6, 0.0, 0.5), Vector3(-17.0, 0.0, 0.5))
+	assert_false(crossed, "the boots and the air dash fall short of the gap of 9")
+	assert_false(w.activated.has("west_bell"), "the west bell is still silent")
+
+
 # --- 3-6 雲の回廊 -----------------------------------------------------------------
 
 
@@ -169,7 +185,21 @@ func test_gate_cloud_corridor_sky_bell_out_of_reach_from_the_cloud() -> void:
 	await _ground_dash_across(Vector3(9.3, 1.0, -2.5), Vector3(5.5, 1.0, -2.5))
 	await _ground_dash_across(Vector3(-0.5, 1.0, -5.7), Vector3(-0.5, 1.0, -9.5))
 	await _walk_to(Vector3(0.5, 1.0, -10.7), 0.3)
-	assert_false(await _try_ring_from("sky_bell", Vector3(0.5, 1.0, -13.7)), "out of reach")
+	# 立ったままでも（2026-11-30 に岩と柱を 1 段低くした後）: 岩のそばの雲の北の縁のどこからも届かない
+	var bell := w.bells_by_key["sky_bell"]
+	for stand: Vector3 in [
+		Vector3(0.5, 1.0, -12.8),
+		Vector3(1.5, 1.0, -12.8),
+		Vector3(1.3, 1.0, -13.75),
+		Vector3(2.0, 1.0, -13.75)
+	]:
+		await _walk_to(stand, 0.2)
+		var chest := _me().global_position + Vector3(0.0, 1.0, 0.0)
+		assert_false(
+			w.is_within_reach(bell),
+			"from %s (chest %.2f m)" % [stand, chest.distance_to(bell.global_position)]
+		)
+	assert_false(await _try_ring_from("sky_bell", Vector3(1.4, 1.0, -13.7)), "out of reach")
 
 
 ## 意図した 3 つ目の道: グローブを自分で着けて段々の岩を登り、柱の鐘を鳴らして 6 秒のうちに橋を走る
@@ -183,8 +213,8 @@ func test_accepted_cloud_corridor_climb_and_ring_it_yourself() -> void:
 	await _pick_and_wear(Vector3(-4.5, 1.0, -3.5), RuleVessel.Part.HANDS)
 	await _ground_dash_across(Vector3(-0.5, 1.0, -5.7), Vector3(-0.5, 1.0, -9.5))
 	await _walk_to(Vector3(-5.5, 1.0, -12.5), 0.3)
-	for x in range(-5, 0):
-		await _walk_to(Vector3(x + 0.5, 2.0 + x + 5, -13.5), 0.4)
+	for x in range(-4, 0):
+		await _walk_to(Vector3(x + 0.5, 2.0 + x + 4, -13.5), 0.4)
 	var bell := w.bells_by_key["sky_bell"]
 	_face(bell.global_position)
 	w.interact(bell)

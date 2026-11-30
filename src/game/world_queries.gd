@@ -85,7 +85,7 @@ static func _resolve_cell(w: GameWorld, value: Variant) -> Node3D:
 	var cell := value as Vector3i
 	if w.promoted.has(cell):
 		return w.blocks[w.promoted[cell]]
-	return w.terrain_target(cell) if w.terrain.has_cell(cell) else null
+	return w.terrain_target(cell) if w.terrain.is_lendable(cell) else null
 
 
 ## 仲間へ渡すトークン（無ければ -1）。選んでいる枠の器に能力があればそれ、
