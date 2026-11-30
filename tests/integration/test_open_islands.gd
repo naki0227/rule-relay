@@ -53,61 +53,73 @@ func test_quarry_by_pushing_a_stone_and_the_ledge_lift() -> void:
 	assert_true(await _cleared(), "climbed out of the quarry")
 
 
+## 2026-11-30 本人の判断（報告書 F9）: 北の鐘は崖の生き物の木の実でしか鳴らない。「投げる」は 1 つなので、
+## 東の発射台に渡して鳴らしたあと F で取り戻し、台地の生き物へ渡す。台地へはブーツで段から跳ぶ。
 func test_three_bells_alone() -> void:
 	await _enter(StageCatalog.THREE_BELLS_ID)
+	assert_false(w.entity_ids.has("north_lift"), "no lift up the north cliff any more")
 	# 東: 岸の発射台に「投げる」を渡して、谷の向こうの鐘を撃つ
+	var launcher := _block("launcher")
 	await _walk_to(Vector3(9.5, 0.0, 1.5))
-	_lend(_block("launcher"), _slot_of(THROW), TriggerMode.Kind.NONE)
+	_lend(launcher, _slot_of(THROW), TriggerMode.Kind.NONE)
 	for i in 400:
 		if w.activated.has("east_bell"):
 			break
 		await tree.physics_frame
 	assert_true(w.activated.has("east_bell"), "the launcher rang the east bell")
+	# 「投げる」は 1 つ。発射台から F で取り戻す（1-2 で覚えたこと）
+	assert_false(w.ledger.player_can(THROW, _me().player_id), "the launcher holds my only throw")
+	w.interact(launcher)
+	await wait_physics_frames(2)
+	assert_true(w.ledger.player_can(THROW, _me().player_id), "took the throw back with F")
 	# 西: 裾へ上がり、窪みのブロックで台地へ
 	await _walk_to(Vector3(-13.5, 1.0, 1.5))
 	await _lift_up("west_lift", Vector3(-14.5, 1.0, 1.5), Vector3(-16.5, 3.0, -0.5))
 	await _ring("west_bell")
 	assert_eq(director.last_clear_text, "", "not cleared with two bells")
-	# 北: 降りて東側の階段から段へ上がり、窪みのブロックで台地へ
-	await _walk_to(Vector3(-12.5, 0.0, -2.5))
+	# 北: ブーツを拾い、東側の階段から段へ。段から台地（2 段上）へブーツで跳ぶ
+	await _walk_to(Vector3(-12.5, 0.0, 2.5))
+	await _pick_and_wear(Vector3(-10.5, 0.0, 9.5), RuleVessel.Part.FEET)
 	await _walk_to(Vector3(5.5, 0.0, -12.5))
 	await _walk_to(Vector3(5.5, 1.0, -15.5))
 	await _walk_to(Vector3(5.5, 2.0, -17.5))
 	await _walk_to(Vector3(3.5, 3.0, -16.5))
-	await _lift_up("north_lift", Vector3(0.5, 3.0, -16.5), Vector3(-0.5, 5.0, -18.5))
-	await _ring("north_bell")
+	await _walk_to(Vector3(2.5, 5.0, -19.5))
+	# 台地の北の縁の生き物へ「投げる」を渡すと、北を向いて木の実を投げ、柱の上の鐘が鳴る
+	var critter := _creature("cliff_creature")
+	await _walk_to(Vector3(1.5, 5.0, -24.5))
+	assert_false(w.is_within_reach(w.bells_by_key["north_bell"]), "the bell is out of reach")
+	_lend(critter, _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("north_bell"), "the creature's nut rang the north bell")
 	assert_eq(director.last_clear_text, "", "all bells rang but nobody is at the goal yet")
-	await _walk_into_goal([Vector3(2.0, 5.0, -21.5), Vector3(1.5, 4.0, -24.2)])
+	await _walk_into_goal()
 	assert_true(await _cleared(), "all three bells and everyone at the goal")
 
 
+## 2026-11-30 本人の判断（報告書 F9）: 西の浮島は谷 9 の先で、生き物の木の実でしか鐘が鳴らない。
+## 東の発射台に「投げる」を渡して鳴らし、F で取り戻して、真ん中の島の西の岸から生き物へ投げ渡す。
 func test_floating_isles_alone() -> void:
 	await _enter(StageCatalog.FLOATING_ID)
-	# 東: 発射台で鐘を撃つ
+	# 東: 発射台で鐘を撃ち、F で「投げる」を取り戻す
+	var launcher := _block("launcher")
 	await _walk_to(Vector3(4.5, 0.0, 1.5))
-	_lend(_block("launcher"), _slot_of(THROW), TriggerMode.Kind.NONE)
+	_lend(launcher, _slot_of(THROW), TriggerMode.Kind.NONE)
 	for i in 400:
 		if w.activated.has("east_bell"):
 			break
 		await tree.physics_frame
 	assert_true(w.activated.has("east_bell"), "the launcher rang the east bell")
+	w.interact(launcher)
+	await wait_physics_frames(2)
+	assert_true(w.ledger.player_can(THROW, _me().player_id), "took the throw back with F")
+	# 西: 谷 9 の向こうの生き物へ、西の岸から「投げる」を投げ渡す
+	await _walk_to(Vector3(-5.5, 0.0, 4.5))
+	await _lend_by_throwing(_creature("isle_creature"), _slot_of(THROW))
+	assert_true(await _wait_until_rung("west_bell"), "the creature's nut rang the west bell")
 	# 北: 塔へ上がり、谷 3 を跳んで北の浮島へ
 	await _lift_up("tower_lift", Vector3(1.5, 0.0, -1.5), Vector3(0.5, 2.0, -5.5))
 	await _jump_across(Vector3(0.5, 2.0, -5.7), Vector3(0.5, 2.0, -11.0))
 	await _ring("north_bell")
-	# 戻って南の浮島（谷 2）でブーツを拾い、ブーツで西の谷 4 を越える
-	await _walk_to(Vector3(-3.5, 2.0, -10.5))
-	await _jump_across(Vector3(-3.5, 2.0, -10.3), Vector3(-3.5, 0.0, -4.5))
-	await _jump_across(Vector3(0.5, 0.0, 5.7), Vector3(0.5, 0.0, 10.0))
-	await _pick_and_wear(Vector3(2.5, 0.0, 14.0), RuleVessel.Part.FEET)
-	await _jump_across(Vector3(0.5, 0.0, 9.3), Vector3(0.5, 0.0, 4.0))
-	await _jump_across(Vector3(-5.7, 0.0, 0.5), Vector3(-11.8, 0.0, 0.5))
-	await _ring("west_bell")
 	assert_eq(director.last_clear_text, "", "all bells rang but nobody is at the goal yet")
-	# ブーツのまま谷 4 を戻り、塔（高さ 2）へ跳び上がって、谷 3 を越えて北の浮島のゴールへ
-	await _jump_across(Vector3(-10.3, 0.0, 0.5), Vector3(-4.5, 0.0, 0.5))
-	await _walk_to(Vector3(-1.5, 0.0, -2.5))
-	await _walk_to(Vector3(-1.5, 2.0, -4.5))
-	await _jump_across(Vector3(-1.5, 2.0, -5.7), Vector3(-1.5, 2.0, -11.0))
-	await _walk_into_goal([Vector3(-1.5, 1.0, -16.0)])
+	await _walk_into_goal([Vector3(-1.5, 2.0, -14.0)])
 	assert_true(await _cleared(), "all three bells and everyone at the goal")

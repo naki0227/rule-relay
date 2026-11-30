@@ -307,3 +307,37 @@ func test_gap_relay_lever_hint_until_pulled() -> void:
 	await wait_physics_frames(2)
 	assert_true(MechanismSet.of(w).levers[0].on, "pulled the lever")
 	assert_eq(_shown(), PackedStringArray(), "gone once pulled")
+
+
+# --- 本人の判断（2026-11-30「全部おすすめでいい」）: 真ん中と最後を難しく・狙いやすく -----------------
+
+
+## 真ん中（2-3・3-3）は、知っている道具 1 回では鳴らない鐘がある（崖・浮島の生き物の木の実でしか鳴らない）。
+## 最後（2-6）は段の縁を押し出せない。3-1 の砂丘は 2、3-6 の岩は 5 に下げた（狙いやすく）。
+## 形の数字だけを見る（道の通しは test_open_islands・test_world2_probes・test_world3_probes・test_w2_w3_aim_sweeps）。
+func test_owner_decisions_2026_11_30_shape_the_middle_and_last_stages() -> void:
+	var bells := StageCatalog.by_id(StageCatalog.THREE_BELLS_ID)
+	for b in bells.blocks:
+		assert_ne(b.key, "north_lift", "2-3: no lift up the north cliff")
+	var north := Vector3.ZERO
+	for spec in bells.bells:
+		if spec.key == "north_bell":
+			north = spec.position
+	var critter: StageDef.CreatureSpec = bells.creatures[0]
+	assert_eq(critter.held_item, "木の実", "2-3: the cliff creature holds a nut")
+	assert_almost(critter.position.x, north.x, 0.01, "2-3: it faces the north bell (north of it)")
+	assert_gt(critter.position.z - north.z, 4.0, "2-3: the bell stands past the plateau's rim")
+	assert_lt(critter.position.z - north.z, 6.0, "2-3: but within a nut's throw")
+	var isles := StageCatalog.by_id(StageCatalog.FLOATING_ID)
+	var west := Vector3.ZERO
+	for spec in isles.bells:
+		if spec.key == "west_bell":
+			west = spec.position
+	assert_lt(west.x, -20.0, "3-3: the west isle sits past a gap of 9")
+	var ridge := StageCatalog.by_id(StageCatalog.WINDY_ID)
+	assert_false(ridge.fixed_cells.is_empty(), "2-6: fixed cliff edges")
+	for cell: Vector3i in [Vector3i(0, 1, -7), Vector3i(0, 3, -14), Vector3i(0, 5, -21)]:
+		assert_true(ridge.fixed_cells.has(cell), "2-6: the edge %s cannot be pushed out" % cell)
+	assert_eq(World3Stages.BEACH_PERCH_TOP, 2, "3-1: the dune is one step lower")
+	assert_eq(CloudCorridor.PERCH_TOP, 5, "3-6: the rock is one step lower")
+	assert_almost(CloudCorridor.SKY_BELL.y, 5.0, 0.01, "3-6: and so is the pillar bell")

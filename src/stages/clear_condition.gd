@@ -147,6 +147,16 @@ func carry_area(key: String) -> AABB:
 	return AABB()
 
 
+## 鳴らす・動かすことが目的の仕掛けの key（ACTIVATE。ALL_OF の中も探す）。目的の鐘の光の柱（BellBeam）に使う。
+func activate_keys() -> PackedStringArray:
+	var keys := PackedStringArray()
+	if kind == Kind.ACTIVATE:
+		keys.append(target_key)
+	for c in parts:
+		keys.append_array(c.activate_keys())
+	return keys
+
+
 ## ゴールにまだ来ていない人（試遊 G5、2026-11-20 本人の判断）。HUD に出す情報だけで、誰も止めない・外さない。
 ## 生きている人（active）のうち、ゴールの箱に入っていない人を ID 昇順で返す。
 ## 出すのは「島の条件（ゴール以外の部分）がそろった」か「生きている誰かがゴールにいる」ときだけ。

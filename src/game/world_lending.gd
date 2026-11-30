@@ -61,6 +61,10 @@ static func refuse_target(w: GameWorld, target: Node3D, use_range: bool) -> Rule
 		w._post("鐘には渡せません（%s で鳴らす）" % InputMode.token(&"interact"))
 		w._ui_sound(&"ui_error")
 		return RuleLedger.LendResult.UNKNOWN_TARGET
+	if target is TerrainCell and w.terrain.fixed.has((target as TerrainCell).cell):
+		w._post("この岩の縁には渡せません")
+		w._ui_sound(&"ui_error")
+		return RuleLedger.LendResult.UNKNOWN_TARGET
 	if use_range and not (target is RuleBlock or target is TerrainCell):
 		w._post("生き物には範囲で渡せません（%s で1匹に渡す）" % InputMode.token(&"lend_single"))
 		w._ui_sound(&"ui_error")

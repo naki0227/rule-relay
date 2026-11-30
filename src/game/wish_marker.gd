@@ -5,7 +5,8 @@ extends Node3D
 ## - 巣の床に、小枝を編んだ巣のモデル（creature_nest。UI が無くても「動物のおうち」と読める）
 ## - 巣の床の薄い輪と、島の向こうからでも見える高い光の柱。色は生き物ごと（tint。同じ島に何匹いても、
 ##   どの巣が誰のか分かる。吹き出しの巣の絵・画面の縁の案内も同じ色）
-## - 光の柱は、カメラが巣に近づくと薄くなり、近くでは消える（間近の謎を隠さない）
+## - 光の柱は、カメラが巣に近づくと薄くなり、近くでは消える（間近の謎を隠さない）。カメラが柱の中かすぐそばなら
+##   描かない（LightColumn。目的の鐘の柱 BellBeam・広場の「つぎはここ」の柱も同じ部品）
 ## - 近く〜中くらいのきょり（CENTER_FADE_FAR より近い）では、画面の真ん中の縦の帯と、上の帯（ステージの名前の札・
 ##   目的の札がある所）で柱を薄くする（beam_screen_fade）。原っぱから見ると柱が画面を縦に横切り、照準と上の札に
 ##   重なっていた（2026-11-22 のはじめての 10 分の通し・1-4）。遠くからの目印としては、そのまま見える
@@ -75,7 +76,7 @@ static var _beam_shader: Shader
 var creatures: Array[Creature] = []
 var box: AABB = AABB()
 var tint: Color = TINTS[0]
-var _beam: MeshInstance3D
+var _beam: LightColumn
 var _ring: MeshInstance3D
 var _nest: Node3D
 var _cheer: MeshInstance3D
@@ -143,7 +144,7 @@ func nest_model() -> Node3D:
 
 ## 光の柱と輪を出しているか（願いがかなうと消える）。
 func is_beam_shown() -> bool:
-	return _beam != null and _beam.visible
+	return _beam != null and _beam.shown
 
 
 func is_cheering() -> bool:
@@ -157,30 +158,19 @@ func _ready() -> void:
 	_nest.name = "Nest"
 	_nest.scale = Vector3.ONE * nest_diameter()
 	add_child(_nest)
-	_beam = MeshInstance3D.new()
-	_beam.name = "Beam"
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.25
-	cylinder.bottom_radius = clampf(radius * 0.45, 0.35, 0.9)
-	cylinder.height = BEAM_HEIGHT
-	cylinder.cap_top = false
-	cylinder.cap_bottom = false
-	cylinder.radial_segments = 24
-	_beam.mesh = cylinder
+	# 画面で薄くするのは巣と鐘の柱（広場の「つぎはここ」の柱は同じシェーダーで、画面に入れて見せたい）。
+	# カメラが柱の中かすぐそばなら描かない（LightColumn。2026-11-30）
+	_beam = LightColumn.make(
+		"Beam",
+		Color(tint, 0.7),
+		clampf(radius * 0.45, 0.35, 0.9),
+		0.25,
+		BEAM_HEIGHT,
+		FADE_NEAR,
+		FADE_FAR,
+		1.0
+	)
 	_beam.position.y = BEAM_HEIGHT * 0.5
-	var beam_mat := ShaderMaterial.new()
-	beam_mat.shader = beam_shader()
-	beam_mat.set_shader_parameter("tint", Color(tint, 0.7))
-	beam_mat.set_shader_parameter("fade_near", FADE_NEAR)
-	beam_mat.set_shader_parameter("fade_far", FADE_FAR)
-	beam_mat.set_shader_parameter("height", BEAM_HEIGHT)
-	# 画面で薄くするのは巣の柱だけ（広場の「つぎはここ」の柱は同じシェーダーで、画面に入れて見せたい）
-	beam_mat.set_shader_parameter("screen_fade", 1.0)
-	beam_mat.set_shader_parameter("center_fade_far", CENTER_FADE_FAR)
-	beam_mat.set_shader_parameter("center_clear", Vector2(CENTER_CLEAR_INNER, CENTER_CLEAR_OUTER))
-	beam_mat.set_shader_parameter("top_clear", Vector2(TOP_CLEAR_INNER, TOP_CLEAR_OUTER))
-	_beam.material_override = beam_mat
-	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_beam)
 	_ring = _torus("Ring", radius, 0.7)
 	_cheer = _torus("Cheer", radius * 0.5, 0.9)
@@ -192,7 +182,7 @@ func _process(delta: float) -> void:
 	if met and not _met:
 		_cheer_left = CHEER_TIME
 	_met = met
-	_beam.visible = not met
+	_beam.shown = not met
 	_ring.visible = not met
 	if _cheer_left > 0.0:
 		_cheer_left -= delta

@@ -122,3 +122,72 @@ func test_rolling_shots_one_pushes_and_one_fetches_the_throw() -> void:
 	await _walk(0, Vector3(-6.5, 1.0, -11.5))
 	await _walk(1, Vector3(-5.5, 1.0, -11.5))
 	await _assert_cleared_by_everyone("w2_rolling_shots")
+
+
+## 三つの鐘の島（2026-11-30 本人の判断で北の鐘は崖の生き物の木の実だけ）: 参加者が先にジャンプをホストへ渡し、
+## グローブで北の崖を登って、台地の北の縁の生き物へ自分の「投げる」を渡す。ホストは発射台で東、持ち上げ台で西を
+## 鳴らし、ジャンプ×2 で落石から段・台地へ上がる。2 人ともゴールの窪みへ。
+func test_three_bells_coop_split_launcher_and_creature() -> void:
+	await _start(StageCatalog.THREE_BELLS_ID, 52400)
+	await _give(1, 0, JUMP)
+	# 参加者: グローブを拾って身につけ、北の崖を登る
+	await _walk(1, Vector3(8.5, 0.0, 9.5), 0.5)
+	await party.settle(1)
+	_w(1).interact(null)
+	var gloves := func() -> RuleVessel:
+		for v in carried(_w(1).ledger, party.pid(1)):
+			if v.part == RuleVessel.Part.HANDS:
+				return v
+		return null
+	await party.until(func() -> bool: return gloves.call() != null, "the gloves are picked up")
+	assert_true(_w(1).ledger_actions.equip((gloves.call() as RuleVessel).id), "wear the gloves")
+	await party.until(
+		func() -> bool: return _w(1).ledger.player_can(RuleAction.Kind.CLIMB, party.pid(1)),
+		"the gloves are on"
+	)
+	await party.until(party.converged, "after wearing the gloves")
+	await _walk_route(
+		1,
+		[
+			Vector3(0.5, 0.0, -13.6),
+			Vector3(0.5, 3.0, -16.5),
+			Vector3(0.5, 5.0, -18.6),
+			Vector3(-0.5, 5.0, -24.5),
+		]
+	)
+	await _lend(1, _creature(1, "cliff_creature"), THROW, TriggerMode.Kind.NONE)
+	await party.until(
+		func() -> bool: return _w(0).activated.has("north_bell"),
+		"the nut rings the north bell",
+		600
+	)
+	# ホスト: 発射台で東、持ち上げ台で西
+	await _walk(0, Vector3(9.5, 0.0, 1.5))
+	await _lend(0, _block(0, "launcher"), THROW, TriggerMode.Kind.NONE)
+	await party.until(
+		func() -> bool: return _w(0).activated.has("east_bell"), "the launcher rings east", 600
+	)
+	await _walk(0, Vector3(-13.5, 1.0, 1.5))
+	await _ride_lift(0, "west_lift", Vector3(-16.5, 3.0, -0.5))
+	await _walk(0, Vector3(-18.1, 3.0, -0.5), 0.3)
+	await party.settle(0)
+	_w(0).interact(_w(0).bells_by_key["west_bell"])
+	await party.until(
+		func() -> bool: return _w(0).activated.has("west_bell"), "the west bell rings", 300
+	)
+	# ホスト: ジャンプ×2 で落石 → 段 → 台地（協力の近道）
+	await _walk_route(
+		0,
+		[
+			Vector3(-12.5, 0.0, -2.5),
+			Vector3(-2.5, 0.0, -12.5),
+			Vector3(-2.5, 2.0, -13.5),
+			Vector3(-2.5, 3.0, -15.5),
+			Vector3(-2.5, 5.0, -18.5),
+		]
+	)
+	await _walk(0, Vector3(-1.5, 5.0, -20.5))
+	await _walk(1, Vector3(0.5, 5.0, -20.5))
+	await _walk(0, Vector3(-1.5, 4.0, -22.5))
+	await _walk(1, Vector3(0.5, 4.0, -22.5))
+	await _assert_cleared_by_everyone(StageCatalog.THREE_BELLS_ID)

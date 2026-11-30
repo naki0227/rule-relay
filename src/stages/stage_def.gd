@@ -20,6 +20,8 @@ var stage_id: String = ""
 var display_name: String = ""
 ## 地形の箱: [Vector3i 最小, Vector3i 最大, String 種類]（PrototypeIsland.terrain_boxes() と同じ）。
 var terrain_boxes: Array = []
+## 能力を渡せない（動かせない）地形のセル。岩の見た目になる（TerrainGrid.fixed。2-6 の段の縁）。
+var fixed_cells: Array[Vector3i] = []
 ## プレイヤーの出現位置（参加順に 0〜3）。
 var spawn_points: Array[Vector3] = []
 var blocks: Array[BlockSpec] = []

@@ -211,7 +211,7 @@ static func target_of_hit(w: GameWorld, hit: Dictionary) -> Node3D:
 		return collider
 	if collider != null and w.terrain != null and w.terrain.is_terrain_body(collider):
 		var cell := TerrainGrid.cell_at_hit(hit["position"] as Vector3, hit["normal"] as Vector3)
-		if w.terrain.has_cell(cell):
+		if w.terrain.is_lendable(cell):
 			return w.terrain_target(cell)
 	return null
 

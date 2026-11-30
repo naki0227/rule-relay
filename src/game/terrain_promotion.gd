@@ -8,11 +8,11 @@ const MODELS := {
 }
 
 
-static func build(w: GameWorld, boxes: Array) -> void:
+static func build(w: GameWorld, boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
 	w.terrain = TerrainGrid.new()
 	w.terrain.name = "Terrain"
 	w.add_child(w.terrain)
-	w.terrain.build(boxes)
+	w.terrain.build(boxes, fixed_cells)
 	var sorted := w.terrain.cells.keys()
 	sorted.sort()
 	for i in sorted.size():

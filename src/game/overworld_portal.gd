@@ -89,26 +89,17 @@ func _build_look() -> void:
 
 ## 次に遊ぶ門の光の柱（巣の柱と同じ柔らかい柱。遠くからはっきり、門のそばでは消える。docs/w1-teaching.md）。
 func _add_next_beam() -> void:
-	var beam := MeshInstance3D.new()
-	beam.name = "NextBeam"
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.2
-	cylinder.bottom_radius = 0.45
-	cylinder.height = NEXT_BEAM_HEIGHT
-	cylinder.cap_top = false
-	cylinder.cap_bottom = false
-	cylinder.radial_segments = 24
-	beam.mesh = cylinder
+	var beam := LightColumn.make(
+		"NextBeam",
+		Color(NEXT_BEAM_TINT, 0.45),
+		0.45,
+		0.2,
+		NEXT_BEAM_HEIGHT,
+		NEXT_BEAM_FADE_NEAR,
+		NEXT_BEAM_FADE_FAR
+	)
 	# 門と門の上の文字を隠さないよう、文字の上から立てる
 	beam.position.y = NEXT_BEAM_BASE + NEXT_BEAM_HEIGHT * 0.5
-	var mat := ShaderMaterial.new()
-	mat.shader = WishMarker.beam_shader()
-	mat.set_shader_parameter("tint", Color(NEXT_BEAM_TINT, 0.45))
-	mat.set_shader_parameter("fade_near", NEXT_BEAM_FADE_NEAR)
-	mat.set_shader_parameter("fade_far", NEXT_BEAM_FADE_FAR)
-	mat.set_shader_parameter("height", NEXT_BEAM_HEIGHT)
-	beam.material_override = mat
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beam)
 
 

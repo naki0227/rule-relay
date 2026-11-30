@@ -22,6 +22,9 @@ const HILL_ISLET_X0 := 24
 const HILL_CRITTER_AT := Vector3(25.5, 0.0, 5.5)
 const HILL_NEST := AABB(Vector3(24.0, -0.5, 0.0), Vector3(4.0, 2.0, 2.0))
 const HILL_SPARE_CELL := Vector3i(7, 0, 6)
+## 三つの鐘の島: 北の鐘の岩の柱（台地の北の縁 z = -26 から幅 4 の空の先）と、台地の北の縁で鐘の方を向く生き物。
+const THREE_BELLS_PILLAR := Vector2i(-1, -31)
+const THREE_BELLS_CRITTER_AT := Vector3(-0.5, 5.0, -25.5)
 
 const LOADOUT: Array[RuleAction.Kind] = [
 	RuleAction.Kind.FORWARD,
@@ -131,18 +134,21 @@ static func quarry() -> StageDef:
 
 ## 三つの鐘の島（目安 20 分・仮）。広い島の西の丘・北の崖・東の小島の鐘を全部鳴らす。協力なら手分けできる。
 ## 西の丘（台地 高さ 3）: 裾（高さ 1）の窪みのブロック／ブーツ
-## 北の崖（台地 高さ 5）: 東側の階段で段（高さ 3）へ → 段の窪みのブロック／グローブ
 ## 東の小島（谷の幅 4）: 岸の発射台に「投げる」を渡して鐘を撃つ／ブーツで渡って F で鳴らす
+## 北の鐘（2026-11-30 本人の判断で難しくした。報告書 F9）: 鐘は北の崖の台地（高さ 5）の北の縁から幅 4 の空を
+##   隔てた岩の柱の上にあり、手が届かない（台地の縁からでも胸から 4 m より遠い）。台地の北の縁に、木の実を持った
+##   生き物が鐘の方（北）を向いて座っていて、「投げる」を渡すと木の実を投げて鳴らす。これが北の鐘を鳴らす唯一の道。
+##   前は段の窪みのブロック（持ち上げ台）で台地へ上がって F で鳴らすだけだった（知っている道具 1 回）ので、
+##   持ち上げ台をなくした。台地へはブーツ（段から 2 段）・グローブ・受け入れた技（地面のセルの持ち上げ台・重ね跳び）。
+##   「投げる」は 1 つなので、東の鐘を発射台で鳴らしたら F で取り戻し、生き物へ渡す（1-2 の F・1-5 の投げる・
+##   2-1 の発射台のやりくり）。ブーツで東の小島へ渡れば「投げる」を手元に残せる（道は何通りもある）。
 ## 2026-11-24（docs/w2-w3-teaching.md）: 原っぱのダッシュを外した。ダッシュを教えるのは 3-1 で、W2 では
 ## 説明の無いまま拾えるだけだった（どの道にも要らない）。
-## 北の崖のもう1つの道: 台地の南の縁に、木の実を持った生き物が鐘の方（北）を向いて座っている。
-##   下の原っぱから「投げる」を投げて渡すと、木の実を投げて鐘を鳴らす（1回きり。投げるは発射台と取り合い）
-## 鐘は台地の真ん中（下からは手が届かない広さにしてある）。
 ## 協力の近道: 北の崖の下の落石（高さ 2）へジャンプ×2 で上がり、段 → 台地もジャンプ×2（階段の回り道を省く）
-## ゴール: 北の崖の台地の奥の窪み（高さ 4、5×2）。3つの鐘を鳴らし、全員がここに集まればクリア。
+## ゴール: 北の崖の台地の真ん中の窪み（高さ 4、5×2）。3つの鐘を鳴らし、全員がここに集まればクリア。
 static func three_bells() -> StageDef:
 	var def := _base("three_bells", "三つの鐘の島", 20)
-	var m := IslandMap.blank(Vector2i(-24, -26), 45, 40)
+	var m := IslandMap.blank(Vector2i(-24, -32), 45, 46)
 	m.fill(-14, -14, 12, 12, 0)
 	# 西の丘
 	m.fill(-22, -6, -14, 4, 1)
@@ -152,23 +158,28 @@ static func three_bells() -> StageDef:
 	m.fill(-5, -26, 3, -18, 5)
 	m.fill(5, -16, 6, -15, 1)
 	m.fill(5, -18, 6, -17, 2)
+	# 北の鐘の岩の柱（台地の北の縁から幅 4 の空の先）
+	m.fill(
+		THREE_BELLS_PILLAR.x, THREE_BELLS_PILLAR.y, THREE_BELLS_PILLAR.x, THREE_BELLS_PILLAR.y, 5
+	)
 	# 北の崖の下の落石（高さ 2。段のすぐ手前）
 	m.fill(-3, -14, -2, -14, 2)
 	# 東の小島（谷の幅 4）
 	m.fill(17, -4, 20, 3, 0)
-	var goal := goal_hollow(m, -3, -25, 1, -24)
+	var goal := goal_hollow(m, -3, -23, 1, -22)
 	_lift(def, m, Vector2i(-15, -1), "west_lift")
-	_lift(def, m, Vector2i(-1, -17), "north_lift")
 	def.terrain_boxes = m.boxes()
 	var launcher := StageDef.BlockSpec.new("launcher", Vector3i(11, 0, 0))
 	launcher.launcher_direction = Vector3i(1, 0, 0)
 	def.blocks.append(launcher)
 	def.bells = [
 		StageDef.BellSpec.new("west_bell", Vector3(-19.5, 3.0, -0.5)),
-		StageDef.BellSpec.new("north_bell", Vector3(-0.5, 5.0, -22.5)),
+		StageDef.BellSpec.new(
+			"north_bell", Vector3(THREE_BELLS_PILLAR.x + 0.5, 5.0, THREE_BELLS_PILLAR.y + 0.5)
+		),
 		StageDef.BellSpec.new("east_bell", Vector3(17.5, 0.0, 0.5)),
 	]
-	_nut_creature(def, "cliff_creature", Vector3(-0.5, 5.0, -19.5))
+	_nut_creature(def, "cliff_creature", THREE_BELLS_CRITTER_AT)
 	_item(def, RuleAction.Kind.HIGH_JUMP, Vector3(-10.5, 0.0, 9.5), RuleVessel.Part.FEET, "ジャンプブーツ")
 	_item(def, RuleAction.Kind.CLIMB, Vector3(8.5, 0.0, 9.5), RuleVessel.Part.HANDS, "クライミンググローブ")
 	def.spawn_points = _spawns(Vector3(0.0, 0.0, 6.5))
@@ -178,11 +189,15 @@ static func three_bells() -> StageDef:
 
 
 ## 浮島めぐり（目安 30 分・仮）。真ん中の島から、谷で隔てた浮島をめぐって3つの鐘を鳴らす。
-## 南の浮島（谷 2・跳べば渡れる）にダッシュとブーツ。西の浮島（谷 4）は空中ダッシュかブーツ、
-## 北の浮島は高い（高さ 2）ので、真ん中の島の塔（高さ 2）へ窪みのブロックで上がってから谷 3 を跳ぶ、
-## 東の浮島（谷 5）は発射台で鐘を撃つか、空中ダッシュ・協力で W×2（速さ 2 倍）で跳ぶ。
-## 西の浮島のもう1つの道: 南の端に、木の実を持った生き物が鐘の方（北）を向いて座っている。
-##   真ん中の島の西の岸から「投げる」を投げて渡すと、木の実を投げて鐘を鳴らす（谷を渡らずに済む）
+## 南の浮島（谷 2・跳べば渡れる）にダッシュ・ブーツ・グローブ。北の浮島は高い（高さ 2）ので、真ん中の島の塔
+## （高さ 2）へ窪みのブロックで上がってから谷 3 を跳ぶ、東の浮島（谷 5）は発射台で鐘を撃つか、空中ダッシュ・
+## 協力で W×2（速さ 2 倍）で跳ぶ。
+## 西の浮島（2026-11-30 本人の判断で難しくした。報告書 F9）: 谷を 4 から 9 にした。走り跳び・ブーツ・空中ダッシュ
+##   では渡れない。南の端に、木の実を持った生き物が鐘の方（北）を向いて座っていて、真ん中の島の西の岸から
+##   「投げる」を投げて渡すと、木の実を投げて鐘を鳴らす（西の鐘を鳴らす唯一の道）。前は谷 4 をダッシュかブーツで
+##   越えて F で鳴らすだけだった（知っている道具 1 回）。「投げる」は 1 つなので、東の鐘を発射台で鳴らしたら
+##   F で取り戻してから投げる（2-3 と同じやりくり）。東をダッシュで済ませれば「投げる」は手元に残る。
+##   西の浮島にあったグローブは南の浮島へ移した。
 ## 協力の近道: 真ん中の島の北の岸から、ジャンプ×2 で谷 3 と 2 段を一度に越えて北の浮島へ（塔を使わない）
 ## ゴール: 北の浮島の奥の窪み（高さ 1、5×2）。3つの鐘を鳴らし、全員がここに集まればクリア。
 static func floating_isles() -> StageDef:
@@ -194,8 +209,8 @@ static func floating_isles() -> StageDef:
 	m.fill(-4, -18, 4, -10, 2)
 	# 南の浮島（谷 2）
 	m.fill(-4, 9, 4, 17, 0)
-	# 西の浮島（谷 4）
-	m.fill(-19, -4, -11, 4, 0)
+	# 西の浮島（谷 9。生き物の木の実でしか鐘を鳴らせない）
+	m.fill(-24, -4, -16, 4, 0)
 	# 東の浮島（谷 5）
 	m.fill(12, -3, 18, 3, 0)
 	var goal := goal_hollow(m, -2, -17, 2, -16)
@@ -206,15 +221,15 @@ static func floating_isles() -> StageDef:
 	def.blocks.append(launcher)
 	def.bells = [
 		StageDef.BellSpec.new("north_bell", Vector3(0.5, 2.0, -14.5)),
-		StageDef.BellSpec.new("west_bell", Vector3(-15.5, 0.0, 0.5)),
+		StageDef.BellSpec.new("west_bell", Vector3(-20.5, 0.0, 0.5)),
 		StageDef.BellSpec.new("east_bell", Vector3(12.5, 0.0, 0.5)),
 	]
-	_nut_creature(def, "isle_creature", Vector3(-15.5, 0.0, 4.5))
+	_nut_creature(def, "isle_creature", Vector3(-20.5, 0.0, 4.5))
 	_item(def, RuleAction.Kind.DASH, Vector3(-2.5, 0.0, 14.5))
 	_item(def, RuleAction.Kind.HIGH_JUMP, Vector3(2.5, 0.0, 14.5), RuleVessel.Part.FEET, "ジャンプブーツ")
-	_item(def, RuleAction.Kind.CLIMB, Vector3(-15.5, 0.0, 3.5), RuleVessel.Part.HANDS, "クライミンググローブ")
+	_item(def, RuleAction.Kind.CLIMB, Vector3(0.5, 0.0, 16.5), RuleVessel.Part.HANDS, "クライミンググローブ")
 	def.spawn_points = _spawns(Vector3(0.0, 0.0, 3.5))
-	def.checkpoints = [Vector3(-4.5, 0.0, 4.5), Vector3(0.5, 0.0, 12.5), Vector3(-14.5, 0.0, -2.5)]
+	def.checkpoints = [Vector3(-4.5, 0.0, 4.5), Vector3(0.5, 0.0, 12.5)]
 	def.clear_condition = _bells_and_goal(def, goal)
 	return def
 

@@ -421,6 +421,10 @@ func _s23() -> void:
 	await _give(launcher, THROW)
 	await _bell_rang("east_bell")
 	await _cap("2-3-east", "the launcher rang the east bell")
+	# 2026-11-30: 「投げる」は 1 つ。F で発射台から取り戻す（北の鐘は崖の生き物の木の実でしか鳴らない）
+	await _aim(launcher)
+	await _tap(&"interact")
+	await _seconds(0.3)
 	await _walk_to(Vector3(-13.5, 1.0, 1.5))
 	await _lift_up("west_lift", Vector3(-14.5, 1.0, 1.5), Vector3(-16.5, 3.0, -0.5))
 	await _ring("west_bell")
@@ -430,13 +434,27 @@ func _s23() -> void:
 		Vector3(5.5, 0.0, -12.5),
 		Vector3(5.5, 1.0, -15.5),
 		Vector3(5.5, 2.0, -17.5),
-		Vector3(3.5, 3.0, -16.5)
+		Vector3(1.5, 3.0, -16.5)
 	]:
 		await _walk_to(p)
-	await _lift_up("north_lift", Vector3(0.5, 3.0, -16.5), Vector3(-0.5, 5.0, -18.5))
-	await _ring("north_bell")
-	await _cap("2-3-north", "rang the north bell")
-	await _goal_and_clear([Vector3(2.0, 5.0, -21.5)])
+	# 北の崖の持ち上げ台は無くなった。受け入れた技（足もとの地面のセルにジャンプを貸して乗る）で台地へ
+	await _ground_lift(Vector3i(1, 2, -16), Vector3(1.5, 5.0, -18.5))
+	await _walk_to(Vector3(-0.5, 5.0, -24.4), 0.4)
+	await _give(_creature("cliff_creature"), THROW)
+	await _bell_rang("north_bell")
+	await _cap("2-3-north", "the creature's nut rang the north bell on its pillar")
+	await _goal_and_clear()
+
+
+## 受け入れた技: 足もとの地面のセル（cell）にジャンプを単発で貸し、乗って跳ばせて上の段（onto）へ。
+func _ground_lift(cell: Vector3i, onto: Vector3) -> void:
+	await _walk_to(Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5), 0.25)
+	await _give(
+		_w().terrain_target(cell), RuleAction.Kind.JUMP, TriggerMode.Kind.SINGLE_SHOT, false, cell
+	)
+	await _walk_to(Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5), 0.25)
+	await _tap(&"jump", 4)
+	await _ride_up(onto)
 
 
 func _s24() -> void:
@@ -522,26 +540,12 @@ func _s26() -> void:
 	await _aim(rusty)
 	await _seconds(0.3)
 	await _cap("2-6-rusty", "aiming at the rusty lift with the jump ban sign")
-	for step: Array in [
-		[Vector3i(0, 1, -7), Vector3(2.0, 0.0, -4.5), 0],
-		[Vector3i(0, 3, -14), Vector3(2.0, 2.0, -11.5), 2],
-		[Vector3i(0, 5, -21), Vector3(2.0, 4.0, -18.5), 4],
-	]:
-		var cell: Vector3i = step[0]
-		await _walk_to(step[1] as Vector3, 0.3)
-		await _give(_w().terrain_target(cell), BACK, TriggerMode.Kind.SINGLE_SHOT, false, cell)
-		await _tap(&"move_back", 4)
-		await _seconds(1.5)
-		var y := int(step[2])
-		for p: Vector3 in [
-			Vector3(0.5, y, cell.z + 2.5),
-			Vector3(0.5, y + 1, cell.z + 1.5),
-			Vector3(0.5, y + 1, cell.z + 0.5),
-			Vector3(0.5, y + 2, cell.z - 1.5)
-		]:
-			await _walk_to(p, 0.4)
-		if y == 2:
-			await _cap("2-6-shoulder", "on the shoulder after pushing two cliff edges")
+	# 2026-11-30: 段の縁のセルは押し出せない岩になった（報告書 F10）。受け入れた技（縁の 1 マス手前の地面のセルに
+	# ジャンプを貸して乗る）で 3 段を上がる
+	await _ground_lift(Vector3i(0, -1, -6), Vector3(0.5, 2.0, -8.5))
+	await _ground_lift(Vector3i(0, 1, -13), Vector3(0.5, 4.0, -15.5))
+	await _cap("2-6-shoulder", "on the shoulder by the accepted ground-cell lift")
+	await _ground_lift(Vector3i(0, 3, -20), Vector3(0.5, 6.0, -22.5))
 	await _goal_and_clear()
 
 
@@ -605,22 +609,21 @@ func _s32() -> void:
 func _s33() -> void:
 	await _read_objectives("3-3")
 	await _walk_to(Vector3(4.5, 0.0, 1.5))
-	await _give(_block("launcher"), THROW)
+	var launcher := _block("launcher")
+	await _give(launcher, THROW)
 	await _bell_rang("east_bell")
+	# 2026-11-30: 西の浮島は谷 9 の先。F で「投げる」を取り戻し、西の岸から生き物へ投げ渡す
+	await _aim(launcher)
+	await _tap(&"interact")
+	await _seconds(0.3)
+	await _walk_to(Vector3(-5.5, 0.0, 4.5), 0.4)
+	await _give(_creature("isle_creature"), THROW, TriggerMode.Kind.NONE, true)
+	await _bell_rang("west_bell")
+	await _cap("3-3-west", "the creature's nut rang the west bell across the gap of 9")
 	await _lift_up("tower_lift", Vector3(1.5, 0.0, -1.5), Vector3(0.5, 2.0, -5.5))
 	await _leap(Vector3(0.5, 2.0, -6.0), Vector3(0.5, 2.0, -11.0))
 	await _ring("north_bell")
 	await _cap("3-3-north", "rang the north bell")
-	await _walk_to(Vector3(-3.5, 2.0, -10.5))
-	await _leap(Vector3(-3.5, 2.0, -10.0), Vector3(-3.5, 0.0, -4.5))
-	await _leap(Vector3(0.5, 0.0, 6.0), Vector3(0.5, 0.0, 10.0))
-	await _pick_at(Vector3(-2.5, 0.0, 14.5))
-	await _leap(Vector3(0.5, 0.0, 9.0), Vector3(0.5, 0.0, 4.0))
-	await _leap(Vector3(-6.0, 0.0, 0.5), Vector3(-11.8, 0.0, 0.5), 20, "3-3-west-gap")
-	await _ring("west_bell")
-	await _leap(Vector3(-11.0, 0.0, 0.5), Vector3(-4.5, 0.0, 0.5), 20)
-	await _lift_up("tower_lift", Vector3(1.5, 0.0, -1.5), Vector3(0.5, 2.0, -5.5))
-	await _leap(Vector3(0.5, 2.0, -6.0), Vector3(0.5, 2.0, -11.0))
 	await _goal_and_clear([Vector3(-1.5, 2.0, -14.0)])
 
 
