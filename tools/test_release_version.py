@@ -86,7 +86,7 @@ class ReleaseVersionTest(unittest.TestCase):
     def test_committed_presets_are_consistent(self) -> None:
         problems, version = rv.check_presets(rv.PRESETS.read_text(encoding="utf-8"), None)
         self.assertEqual(problems, [])
-        self.assertEqual(version, "0.3.1")
+        self.assertEqual(version, "0.3.2")
 
 
 NOTES = "## rule-relay v0.3.1\n\n- 新しいこと\n\n### 生成 AI の利用\n- 記録は docs/ai-usage.md\n"
