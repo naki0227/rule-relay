@@ -27,6 +27,8 @@ var creatures: Dictionary[int, Creature] = {}
 var bells: Array[Bell] = []
 ## 動かない地形（どのセルも、能力を渡すと動くブロックになる）
 var terrain: TerrainGrid
+## ワールドの見た目（空・光・霧・地面の色）。地形と WorldLook を作る前に決める（StageWorld は WorldThemes から）。
+var theme: WorldTheme = WorldTheme.default()
 ## 地形から動くブロックにしたセル → ブロックの ID
 var promoted: Dictionary[Vector3i, int] = {}
 var selected_slot: int = 0

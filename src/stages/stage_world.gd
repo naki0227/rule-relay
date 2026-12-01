@@ -43,6 +43,7 @@ func _ready() -> void:
 	super._ready()
 	# チェックポイント・落下は PartyDirector が受け持つ（GameWorld の1人用の保存と復元を使わない）
 	networked = true
+	theme = WorldThemes.for_stage(def.stage_id)  # ワールドの見た目（空・光・霧・地面の色）
 	PrototypeIsland.build_environment(self)
 	# 地形のどのセルにも能力を渡せる（渡したセルは動くブロックになる）
 	build_terrain(def.terrain_boxes, def.fixed_cells)

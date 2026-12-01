@@ -13,16 +13,6 @@ extends Node3D
 
 const NODE_NAME := "WorldLook"
 
-const SKY_TOP := Color("#4a90e2")
-const SKY_HORIZON := Color("#cde4f3")
-const SKY_BELOW := Color("#c4def0")
-const SKY_DEEP := Color("#8fbde3")
-const FOG_COLOR := Color("#cfe3f0")
-const SUN_COLOR := Color(1.0, 0.92, 0.79)
-## 環境光に少し混ぜる暖かい色（影を青黒くしない）。
-const AMBIENT_WARM := Color("#fff0da")
-## 島の霧の濃さ（遠くほど空の色へ）。広場は広いので overworld_dressing.gd が薄くする。
-const FOG_DENSITY := 0.0045
 ## この高さより下は霧でかすむ（島の底と、下の雲）。
 const FOG_HEIGHT := -3.0
 const FOG_HEIGHT_DENSITY := 0.09
@@ -37,6 +27,8 @@ const CLOUD_SEED := 20261124
 
 static var _dot_texture: GradientTexture2D
 
+## 空・光・霧・粒・雲の色（ワールドごとの見た目。attach で受け取る。色の値は WorldTheme が持つ）。
+var theme: WorldTheme = WorldTheme.default()
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var environment: Environment
@@ -51,9 +43,12 @@ var _camera_attributes: CameraAttributesPractical
 
 ## parent（島）に空・光・霧と効果を置く。日の光と WorldEnvironment は島の直下に置く
 ## （広場の作り直しやスクリーンショットの道具が、島の直下から探すため）。
-static func attach(parent: Node) -> WorldLook:
+## theme はワールドの見た目（WorldThemes.for_stage）。省けば既定の見た目。
+static func attach(parent: Node, p_theme: WorldTheme = null) -> WorldLook:
 	var look := WorldLook.new()
 	look.name = NODE_NAME
+	if p_theme != null:
+		look.theme = p_theme
 	look._build_light_and_sky(parent)
 	parent.add_child(look)
 	return look
@@ -118,19 +113,19 @@ func apply_quality() -> void:
 func _build_light_and_sky(parent: Node) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(-35.0), 0.0)
-	sun.light_color = SUN_COLOR
-	sun.light_energy = 1.1
+	sun.rotation = theme.sun_rotation
+	sun.light_color = theme.sun_color
+	sun.light_energy = theme.sun_energy
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 60.0
 	parent.add_child(sun)
 
 	sky_material = ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = SKY_TOP
-	sky_material.sky_horizon_color = SKY_HORIZON
+	sky_material.sky_top_color = theme.sky_top
+	sky_material.sky_horizon_color = theme.sky_horizon
 	sky_material.sky_curve = 0.12
-	sky_material.ground_horizon_color = SKY_HORIZON
-	sky_material.ground_bottom_color = SKY_BELOW
+	sky_material.ground_horizon_color = theme.sky_horizon
+	sky_material.ground_bottom_color = theme.sky_below
 	sky_material.ground_curve = 0.25
 	sky_material.sun_angle_max = 12.0
 	var sky := Sky.new()
@@ -140,9 +135,9 @@ func _build_light_and_sky(parent: Node) -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_color = AMBIENT_WARM
+	environment.ambient_light_color = theme.ambient
 	environment.ambient_light_sky_contribution = 0.8
-	environment.ambient_light_energy = 0.55
+	environment.ambient_light_energy = theme.ambient_energy
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_white = 6.0
 	# 明るい所のにじみ（画質の中から）。にじみを全体に薄く足して、模型の写真のような柔らかさにする
@@ -160,8 +155,8 @@ func _build_light_and_sky(parent: Node) -> void:
 	environment.adjustment_contrast = 1.05
 	environment.adjustment_saturation = 1.12
 	environment.fog_enabled = true
-	environment.fog_light_color = FOG_COLOR
-	environment.fog_density = FOG_DENSITY
+	environment.fog_light_color = theme.fog_color
+	environment.fog_density = theme.fog_density
 	environment.fog_sky_affect = 0.0  # 空のグラデーションは霧で消さない
 	environment.fog_height = FOG_HEIGHT
 	environment.fog_height_density = FOG_HEIGHT_DENSITY
@@ -213,10 +208,10 @@ func _build_clouds() -> void:
 	sphere.radial_segments = 14
 	sphere.rings = 7
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#fbfdff")
+	material.albedo_color = theme.cloud_color
 	material.roughness = 1.0
 	material.emission_enabled = true
-	material.emission = Color("#dceaf6")
+	material.emission = theme.cloud_glow
 	material.emission_energy_multiplier = 0.35  # 影の側も灰色に濁らせない
 	material.rim_enabled = true
 	material.rim = 0.5
@@ -300,9 +295,9 @@ func _build_motes() -> void:
 	process.color_ramp = fade_texture
 	# 生成り・淡い花・淡い若葉。禁止の赤・はちみつ・夕日は使わない（ルールの色と混ぜない）
 	var tints := Gradient.new()
-	tints.set_color(0, Color("#fffaf0"))
-	tints.set_color(1, Color("#d9efc4"))
-	tints.add_point(0.5, Color("#fde7ee"))
+	tints.set_color(0, theme.mote_tints[0])
+	tints.set_color(1, theme.mote_tints[2])
+	tints.add_point(0.5, theme.mote_tints[1])
 	var tint_texture := GradientTexture1D.new()
 	tint_texture.gradient = tints
 	process.color_initial_ramp = tint_texture

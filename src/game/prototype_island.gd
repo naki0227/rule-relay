@@ -142,7 +142,8 @@ func _give_starting_items() -> void:
 ## 空・日の光・霧と、見た目の効果（ステージの島でも同じものを使う）。中身は WorldLook
 ## （docs/adr/0022-visual-direction-and-quality.md）。
 static func build_environment(parent: Node) -> void:
-	WorldLook.attach(parent)
+	var world := parent as GameWorld
+	WorldLook.attach(parent, world.theme if world != null else null)
 
 
 ## 島の見た目: 浮かぶ岩の底、外周の木、草・花・小石（固定シードで毎回同じ配置）。
