@@ -68,3 +68,28 @@ func test_the_trial_build_opens_every_optional_portal() -> void:
 			assert_true(
 				_portal_node(s.stage_id).is_open(), "%s is open in the trial build" % s.stage_id
 			)
+
+
+## ポータルの前で、何も付いていない地形（後ろの壁・足もとの地面）を照準に入れたまま F を押しても、入口に入る。
+## 2026-12-01 の試遊: O1-4・O1-5 は真後ろ 1.5m に庭の壁があり、F が「壁から回収」に取られて入れなかった。
+## （ほかのテストは interact(null) で照準を通らないため見つからなかった）
+func test_f_at_a_portal_enters_even_when_aiming_at_bare_terrain() -> void:
+	var cases := [
+		["o1_4", Vector3i(17, 1, -22)],  # 後ろの壁
+		["o1_5", Vector3i(21, 1, -22)],  # 後ろの壁
+		["o3_2", Vector3i(-20, 1, 14)],  # 後ろの壁
+		["o1_1", Vector3i(19, -1, -11)],  # 足もとの前の地面
+	]
+	for c: Array in cases:
+		var stage_id: String = c[0]
+		await _enter(StageCatalog.HUB_ID)
+		var spot: Vector3 = w.def.overworld.portal(stage_id).position
+		w.player.global_position = spot + Vector3(0.0, 0.05, 0.3)
+		await wait_physics_frames(3)
+		var aim: TerrainCell = w.get("_terrain_target")
+		aim.point_at(c[1])
+		assert_true(w.terrain.is_lendable(c[1]), "%s: the aimed cell is real terrain" % stage_id)
+		assert_true(w.is_within_reach(aim), "%s: and within reach (the trap)" % stage_id)
+		w.interact(aim)
+		await wait_physics_frames(5)
+		assert_eq(director.stage_id, stage_id, "F entered %s" % stage_id)

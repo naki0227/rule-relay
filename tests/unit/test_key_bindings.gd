@@ -45,8 +45,8 @@ func test_conflict_with_a_fixed_action_is_refused() -> void:
 	assert_false(result.ok)
 	assert_eq(result.blocked_by, &"toggle_reach")
 	assert_eq(bindings.get_descriptor(&"jump", KeyBindings.Slot.KEYBOARD), "key:%d" % KEY_SPACE)
-	result = bindings.assign(&"dash", KeyBindings.Slot.PAD, "joy:%d" % JOY_BUTTON_DPAD_UP)
-	assert_eq(result.blocked_by, &"cycle_mode", "pad buttons are checked too")
+	result = bindings.assign(&"dash", KeyBindings.Slot.PAD, "joy:%d" % JOY_BUTTON_RIGHT_SHOULDER)
+	assert_eq(result.blocked_by, &"hotbar_next", "pad buttons are checked too")
 
 
 func test_wrong_kind_of_input_is_refused() -> void:
@@ -129,3 +129,12 @@ func test_names_are_readable() -> void:
 	assert_eq(InputNames.text(InputNames.decode("axis:0:-")), "左スティック←")
 	assert_eq(InputNames.decode("axis:1:?"), null)
 	assert_eq(InputNames.decode("key:-3"), null)
+
+
+## 方式の切り替えと円形メニューは割り当て直せる（トラックパッドだけの Mac には中ボタンが無い。2026-12-01 の試遊）。
+func test_mode_and_radial_menu_can_be_rebound() -> void:
+	var bindings := KeyBindings.new()
+	assert_true(bindings.assign(&"radial_menu", KeyBindings.Slot.KEYBOARD, "key:%d" % KEY_R).ok)
+	assert_eq(bindings.get_descriptor(&"radial_menu", KeyBindings.Slot.KEYBOARD), "key:%d" % KEY_R)
+	assert_true(bindings.assign(&"cycle_mode", KeyBindings.Slot.KEYBOARD, "key:%d" % KEY_T).ok)
+	assert_eq(bindings.get_descriptor(&"cycle_mode", KeyBindings.Slot.KEYBOARD), "key:%d" % KEY_T)

@@ -307,7 +307,12 @@ func _flash_item_name() -> void:
 
 func _flash_badge_label() -> void:
 	_badge_text.text = (
-		"%s · %s" % [TriggerMode.label(world.lend_mode), "投げる" if world.throw_mode else "触る"]
+		"%s · %s　［%s］で切り替え"
+		% [
+			TriggerMode.label(world.lend_mode),
+			"投げる" if world.throw_mode else "触る",
+			InputMode.key(&"cycle_mode"),
+		]
 	)
 	_badge_label.modulate.a = 1.0
 	var tween := _badge_label.create_tween()

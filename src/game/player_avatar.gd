@@ -71,6 +71,11 @@ var _throw_left: float = 0.0
 var _facing: float = 0.0
 ## 足もとの禁止で止められている W/A/S/D（押し始めに一度だけ知らせるため）。
 var _refused_moves: Dictionary = {}
+## 空中の横の勢い（風・氷の分を含まない、自分の歩きの速さ）。床の上では望む速さそのまま、空中では
+## 要らない速さを消すのは早く、望む向きの速さを付けるのはゆっくり（air_momentum_step）。風（NatureMotion）は毎フレームこの上に足すので、勢いには溜まらない。
+var _air_momentum: Vector2 = Vector2.ZERO
+## 床を離れてからの時間（秒）。Tuning.PLAYER_AIR_GRACE までは地上と同じに歩ける。跳んだら猶予を使い切る。
+var _off_ground: float = 0.0
 
 
 func _ready() -> void:
@@ -209,6 +214,36 @@ func _should_climb(direction: Vector3) -> bool:
 	return get_wall_normal().dot(direction.normalized()) < -0.5
 
 
+func _air_steer(direction: Vector3, delta: float) -> Vector2:
+	var wanted := Vector2(direction.x, direction.z) * Tuning.PLAYER_SPEED
+	if is_on_floor() or afloat or climbing:
+		_off_ground = 0.0
+	else:
+		_off_ground += delta
+	if _off_ground < Tuning.PLAYER_AIR_GRACE:
+		_air_momentum = wanted
+	else:
+		_air_momentum = air_momentum_step(_air_momentum, wanted, delta)
+	return _air_momentum
+
+
+## 空中の勢いを 1 フレーム分だけ望む速さへ寄せる。勢いを「望む向き」と「それ以外」に分け、
+## 要らない速さ（横・逆向き・速すぎる分）は Tuning.PLAYER_AIR_BRAKE で早く消し、望む向きの速さは
+## Tuning.PLAYER_AIR_ACCEL でゆっくり付ける。止まる・曲がるのは今までどおりでき、空中で速さを稼ぐのだけが難しい。
+static func air_momentum_step(momentum: Vector2, wanted: Vector2, delta: float) -> Vector2:
+	var speed := wanted.length()
+	var dir := wanted / speed if speed > 0.001 else Vector2.ZERO
+	var along := momentum.dot(dir)
+	var side := (momentum - dir * along).move_toward(Vector2.ZERO, Tuning.PLAYER_AIR_BRAKE * delta)
+	if along < 0.0:
+		along = minf(along + Tuning.PLAYER_AIR_BRAKE * delta, 0.0)
+	elif along < speed:
+		along = minf(along + Tuning.PLAYER_AIR_ACCEL * delta, speed)
+	else:
+		along = maxf(along - Tuning.PLAYER_AIR_BRAKE * delta, speed)
+	return dir * along + side
+
+
 func _physics_process(delta: float) -> void:
 	if puppet:
 		_follow_remote(delta)
@@ -224,8 +259,9 @@ func _physics_process(delta: float) -> void:
 		floor_bans_changed.emit()
 	_notice_refused_moves()
 	var direction := _allowed_direction()
-	velocity.x = direction.x * Tuning.PLAYER_SPEED
-	velocity.z = direction.z * Tuning.PLAYER_SPEED
+	var momentum := _air_steer(direction, delta)
+	velocity.x = momentum.x
+	velocity.z = momentum.y
 	if not is_on_floor():
 		velocity.y -= Tuning.GRAVITY * delta
 	if nature != null:
@@ -235,6 +271,7 @@ func _physics_process(delta: float) -> void:
 		var footing := is_on_floor() or afloat
 		if footing and can(RuleAction.Kind.JUMP):
 			velocity.y = Tuning.jump_velocity(jump_height())
+			_off_ground = Tuning.PLAYER_AIR_GRACE  # 自分で跳んだら、空中の扱いはすぐ始まる
 			jumped.emit()
 		elif (
 			footing

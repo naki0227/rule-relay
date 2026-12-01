@@ -107,7 +107,7 @@ class CreatureSpec:
 	var look: String = Creature.MODEL_WISH
 	var tokens: Array[TokenSpec] = []
 	## 願いの一文（近づいた・狙ったときに出す）。空ならクリア条件から決める（巣へ運ぶ条件があれば
-	## Creature.WISH_NEST、無ければ Creature.WISH_HIGHER）。
+	## Creature.WISH_NEST、無ければ手伝い役の一文。Creature.default_wish）。
 	var wish_text: String = ""
 
 	func _init(p_key: String, p_position: Vector3) -> void:
