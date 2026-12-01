@@ -2,11 +2,11 @@ extends "res://tools/capture_w2_w3_audit.gd"
 ## ワールドごとの見た目（docs/world-variety-plan.md の 3）を、ステージの出現地点から撮って比べる。道具は
 ## capture_w2_w3_audit.gd と同じ（ゲームと同じ入力・瞬間移動しない・1280×720・--fixed-fps 60）:
 ##   ... --script res://tools/capture_world_looks.gd -- <出力のフォルダ>
-## 撮るもの: W1（朝の草原）・W2（夕方の谷）と、まだ見た目を作っていない W3（既定の見た目）。
+## 撮るもの: W1（朝の草原）・W2（火山のふもと）と、まだ見た目を作っていない W3（既定の見た目）。
 
 const STAGES: Array[Array] = [
 	["hill_top", "w1-meadow-morning"],
-	["bell_valley", "w2-valley-evening"],
+	["bell_valley", "w2-volcano-foothills"],
 	["three_bells", "w2-three-bells"],
 	["w3_dash_beach", "w3-default-look"],
 ]

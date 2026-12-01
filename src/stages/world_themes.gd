@@ -15,7 +15,7 @@ static func for_world(world_id: String) -> WorldTheme:
 		"w1":
 			return meadow_morning()
 		"w2":
-			return valley_evening()
+			return volcano_foothills()
 	return WorldTheme.default()
 
 
@@ -35,37 +35,35 @@ static func meadow_morning() -> WorldTheme:
 	return t
 
 
-## W2 鐘の谷: 夕方の橙の空と長い影。乾いた草、暖かい砂岩と石。舞うのは砂ぼこり。
-## 赤は禁止の札だけの色なので、空は橙と桃までにする。
-static func valley_evening() -> WorldTheme:
+## W2 火山のふもと（2026-12-01 本人「もっと極端にしていい。火山とか」。ワールドの名前を変えるのは別の作業）:
+## 夕焼けのような橙の空と長い影、黒い岩と灰、暖かい火の粉。溶岩は橙と黄（赤は禁止の札だけの色なので使わない）。
+## 黒くしすぎると、ブロックと照準の輪郭が読みにくいので、岩は灰がかった焦げ茶にとどめる。
+static func volcano_foothills() -> WorldTheme:
 	var t := WorldTheme.new()
 	t.id = "w2"
-	t.sky_top = Color("#d9885a")
-	t.sky_horizon = Color("#fbe1bf")
-	t.sky_below = Color("#f2d3b2")
-	t.fog_color = Color("#f6dcc0")
-	t.fog_density = 0.0055
-	t.sun_color = Color(1.0, 0.78, 0.56)
-	t.sun_energy = 1.0
-	t.sun_rotation = Vector3(deg_to_rad(-24.0), deg_to_rad(-110.0), 0.0)
-	t.ambient = Color("#ffe0c2")
-	t.ambient_energy = 0.6
-	t.mote_tints = [Color("#fff1d6"), Color("#f6d9b0"), Color("#fbe6c8")]
-	t.cloud_color = Color("#fff1e2")
-	t.cloud_glow = Color("#f4c9a4")
-	t.terrain = (
-		TerrainPalette
-		. with(
-			{
-				"grass": [Color("#93a566"), Color("#9daf70")],
-				"dirt": [Color("#c4895c"), Color("#cc9466")],
-				"rock": [Color("#c4a582"), Color("#ceb08e")],
-				"sand": [Color("#ecc489"), Color("#f2cf98")],
-				"base_dirt": [Color("#ad7950"), Color("#b6845a")],
-				"base_sand": [Color("#d6aa72"), Color("#dfb47d")],
-				"base_rock": [Color("#a88b6c"), Color("#b29677")],
-				"base_deep": [Color("#8f7258"), Color("#997c61")],
-			}
-		)
+	t.sky_top = Color("#7e6577")
+	t.sky_horizon = Color("#f4ad73")
+	t.sky_below = Color("#c99a86")
+	t.fog_color = Color("#c4a092")
+	t.fog_density = 0.0075
+	t.sun_color = Color(1.0, 0.84, 0.66)
+	t.sun_energy = 1.15
+	t.sun_rotation = Vector3(deg_to_rad(-30.0), deg_to_rad(-110.0), 0.0)
+	t.ambient = Color("#f0d6cc")
+	t.ambient_energy = 0.5
+	t.mote_tints = [Color("#ffc65c"), Color("#ff9e45"), Color("#fff0c8")]
+	t.cloud_color = Color("#8f8086")
+	t.cloud_glow = Color("#e09a72")
+	t.terrain = TerrainPalette.with(
+		{
+			"grass": [Color("#6f6c60"), Color("#7a776a")],
+			"dirt": [Color("#5a4b46"), Color("#655550")],
+			"rock": [Color("#55504f"), Color("#615b5a")],
+			"sand": [Color("#9a9290"), Color("#a59d9b")],
+			"base_dirt": [Color("#4b3e3a"), Color("#554742")],
+			"base_sand": [Color("#827a78"), Color("#8d8583")],
+			"base_rock": [Color("#47423f"), Color("#514c49")],
+			"base_deep": [Color("#3a3536"), Color("#433e3f")],
+		}
 	)
 	return t
