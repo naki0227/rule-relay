@@ -54,16 +54,19 @@ static func volcano_foothills() -> WorldTheme:
 	t.mote_tints = [Color("#ffc65c"), Color("#ff9e45"), Color("#fff0c8")]
 	t.cloud_color = Color("#8f8086")
 	t.cloud_glow = Color("#e09a72")
-	t.terrain = TerrainPalette.with(
-		{
-			"grass": [Color("#6f6c60"), Color("#7a776a")],
-			"dirt": [Color("#5a4b46"), Color("#655550")],
-			"rock": [Color("#55504f"), Color("#615b5a")],
-			"sand": [Color("#9a9290"), Color("#a59d9b")],
-			"base_dirt": [Color("#4b3e3a"), Color("#554742")],
-			"base_sand": [Color("#827a78"), Color("#8d8583")],
-			"base_rock": [Color("#47423f"), Color("#514c49")],
-			"base_deep": [Color("#3a3536"), Color("#433e3f")],
-		}
+	t.terrain = (
+		TerrainPalette
+		. with(
+			{
+				"grass": [Color("#6f6c60"), Color("#7a776a")],
+				"dirt": [Color("#5a4b46"), Color("#655550")],
+				"rock": [Color("#55504f"), Color("#615b5a")],
+				"sand": [Color("#9a9290"), Color("#a59d9b")],
+				"base_dirt": [Color("#4b3e3a"), Color("#554742")],
+				"base_sand": [Color("#827a78"), Color("#8d8583")],
+				"base_rock": [Color("#47423f"), Color("#514c49")],
+				"base_deep": [Color("#3a3536"), Color("#433e3f")],
+			}
+		)
 	)
 	return t
