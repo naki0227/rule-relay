@@ -31,8 +31,10 @@ const CHUNK: int = 16
 const GROUNDED_Y: int = -1
 
 var cells: Dictionary[Vector3i, String] = {}
-## 土台のマス → 見た目の種類（TerrainMesher.BASE_COLORS）。当たり判定はあるが、能力は渡せない。
+## 土台のマス → 見た目の種類（TerrainPalette の base_*）。当たり判定はあるが、能力は渡せない。
 var foundation: Dictionary[Vector3i, String] = {}
+## 色の表（ワールドごとの見た目。build の前に入れる。GameWorld.theme.terrain）。
+var palette: TerrainPalette = TerrainPalette.default()
 ## 動かせない縁のセル（能力を渡せない。build の fixed_cells）。
 var fixed: Dictionary[Vector3i, bool] = {}
 ## 直前の作り直しで作った区画のメッシュの数（性能の予算のテスト用。tests/integration/test_perf_budget.gd）。
@@ -209,7 +211,7 @@ func _rebuild_dirty() -> void:
 			view.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
 			_visual.add_child(view)
 			_chunks[chunk] = view
-		view.mesh = TerrainMesher.build_chunk(cells, foundation, under, list, base)
+		view.mesh = TerrainMesher.build_chunk(cells, foundation, under, list, base, palette)
 	_dirty_chunks.clear()
 
 
