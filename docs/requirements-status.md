@@ -24,7 +24,7 @@
 | 5.1 | 投げるも譲渡可能。貸すと遠距離付与できないが、触るとFの回収は残す | 実装＋テスト | `RuleAction.THROW`、`game_world.gd` `reach`／`_within_touch` | `test_throw_and_pickup`、`test_throw_pickup_shuttle` |
 | 5.2 | 単発: 対応キーで1回だけ試み、成功で自動返還。付与直後に勝手に実行しない | 実装＋テスト | `input_router.gd`、`rule_ledger.gd` `complete_single_shot` | `test_acceptance` 4 |
 | 5.2 | 繰り返し: 周期的に自動で試みる。手動回収 | 実装＋テスト | `game_world.gd` `_tick_repeats` | `test_acceptance` 4 |
-| 5.2 | 信号: 音波が届いている間だけ発動、途絶えると休止、再受信で再開。手動回収 | 実装＋テスト | `game_world.gd` `_tick_signals`／`is_receiving_signal` | `test_signal`、`test_acceptance` 4 |
+| 5.2 | 信号: 音波が届いている間だけ発動、途絶えると休止、再受信で再開。手動回収（レベルに最初から信号で置かれた能力は回収できない。2026-12-01、ADR 0024） | 実装＋テスト | `game_world.gd` `_tick_signals`／`is_receiving_signal` | `test_signal`、`test_acceptance` 4 |
 | 5.2 | 生き物には3方式を設定しない | 実装＋テスト | `rule_ledger.gd` `lend`（方式 NONE） | `test_creature` |
 | 5.3 | 水平の円・縦1層。範囲内の全ブロック。生き物・プレイヤーには作用しない | 実装＋テスト | `block_rules.gd` `select_in_range` | `test_acceptance` 3、`test_range_selection` |
 | 5.3 | 半径5（仮）。1回の範囲付与もトークンは1つ | 実装＋テスト | `BlockRules.DEFAULT_RANGE_RADIUS` | `test_range_selection` |

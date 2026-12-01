@@ -184,9 +184,11 @@ static func _take_back(hud: Hud, target: Node3D, in_reach: bool) -> Array:
 	if target == null or not in_reach or target is Bell or target is PlayerAvatar:
 		return []
 	var w := hud.world
-	var tokens := w.ledger.tokens_on(int(target.get("entity_id")))
+	var tokens := w.ledger.tokens_on(int(target.get("entity_id"))).filter(
+		func(t: RuleToken) -> bool: return t.is_recallable()
+	)
 	if tokens.is_empty():
-		return []
+		return []  # 信号で置かれた能力は取れない（RuleToken.fixed）
 	if tokens.any(func(t: RuleToken) -> bool: return t.is_prohibition):
 		return ["F", "禁止を取る"] if hud.hints.should_show("ban") else []
 	if not hud.hints.should_show("recall"):

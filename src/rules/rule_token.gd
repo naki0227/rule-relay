@@ -10,6 +10,8 @@ extends RefCounted
 ## - carrier_id が -1 でなければ、器を離れてそのプレイヤーが持っている（仲間から受け取った・F で回収した）
 ## - lender_id は直前に付与した（渡した）プレイヤー。単発成功の自動返還先
 ## - dropped なら世界に落ちている（単発成功時に付与者が退出していた）。誰でも拾える
+## - fixed なら回収できない（F で取れない）。レベルに最初から「信号」で置かれた能力がこれになる。
+##   取って渡し直すと、鐘を鳴らさなくても単発・繰り返しで動かせてしまい、鐘の謎解きが崩れた（2026-12-01 本人確定）
 
 var id: int
 var action: RuleAction.Kind
@@ -25,6 +27,12 @@ var carrier_id: int = -1
 var lender_id: int = -1
 var dropped: bool = false
 var drop_position: Vector3 = Vector3.ZERO
+var fixed: bool = false
+
+
+## F で回収できるか。回収の可否はここだけで決める（台帳・F の行き先・照準の案内が同じ答えを使う）。
+func is_recallable() -> bool:
+	return is_lent() and not fixed
 
 
 func is_lent() -> bool:
@@ -58,6 +66,7 @@ func to_dict() -> Dictionary:
 		"lender_id": lender_id,
 		"dropped": dropped,
 		"drop_position": drop_position,
+		"fixed": fixed,
 	}
 
 
@@ -78,5 +87,6 @@ static func from_dict(data: Dictionary) -> RuleToken:
 	var legacy_lender := RuleLedger.PLAYER_ID if token.is_lent() and token.vessel_id != -1 else -1
 	token.lender_id = int(data.get("lender_id", legacy_lender))
 	token.dropped = bool(data.get("dropped", false))
+	token.fixed = bool(data.get("fixed", false))
 	token.drop_position = data.get("drop_position", Vector3.ZERO) as Vector3
 	return token

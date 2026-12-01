@@ -61,7 +61,7 @@ func _ready() -> void:
 		# 願いの行き先（巣）と一文。行き先には薄い光の柱を立てる（WishMarker）
 		creature.wish_box = def.clear_condition.carry_area(c.key)
 		var nest := creature.wish_box.has_volume()
-		var default_wish := Creature.WISH_NEST if nest else Creature.WISH_HIGHER
+		var default_wish := Creature.default_wish(nest, c.held_item)
 		creature.set_wish_text(c.wish_text if c.wish_text != "" else default_wish)
 		if nest:
 			WishMarker.attach(self, creature)
@@ -153,7 +153,8 @@ func entrance_at(at: Vector3) -> String:
 
 
 ## 1人用の「F で保存」の代わり: 台座の上の F は全員復活、入口の F はステージに入る。
-## 足もとに拾える物があるとき・手の届く物を狙っているときは、そちらを優先する（台座より先）。
+## F の行き先の順: 足もとに拾える物・手の届くブロック／生き物／鐘・能力の付いた地形のセル → 立っている場所
+## （台座・入口・戻り台）→ どれでもなければいつもの F（GameWorld.interact）。
 func interact(target: Node3D) -> void:
 	if not replica and player != null and MechanismSet.try_interact(self):
 		return  # 手の届くレバーを倒した
@@ -223,6 +224,11 @@ func _has_something_to_handle(target: Node3D) -> bool:
 		return true
 	if WorldQueries.nearest_dropped(ledger, player.global_position) != -1:
 		return true
+	if target is TerrainCell:
+		# 地形のセルは、F で何かできる（能力が付いている）ときだけ。照準はいつも地面や壁のどこかに当たるので、
+		# 手が届くだけで優先すると、入口の後ろの壁を狙ったまま F を押して入れなかった（2026-12-01 の試遊）
+		return can_interact_with(target)
+	# ブロック・生き物・鐘は、狙っていれば F の相手（取り合いで先に取られていても、台座の F に化けない）
 	return target != null and is_within_reach(target)
 
 
