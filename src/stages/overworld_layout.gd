@@ -1,7 +1,9 @@
 class_name OverworldLayout
 extends RefCounted
 ## 広場（オーバーワールド）の見た目と小さな発見の置き場所（純粋なデータ。Overworld が作り、
-## OverworldDressing がノードにする）。どれも当たり判定やルールを持たない（地形・ブロック・鐘は StageDef）。
+## OverworldDressing がノードにする）。ルールは持たない（地形・ブロック・鐘は StageDef）。
+## 置物のうち足もとの小物以外は当たり判定を持ち、決まった場所（HubPlan の区画）か、門・道・戻る場所から
+## 離れた場所（HubClearance）にだけ置く（docs/adr/0025）。地方の形は HubPlan（region_of）。
 
 var portals: Array[PortalSpec] = []
 ## 寄り道のワールドの入口（まだステージが無いので、閉じた門だけ）
@@ -14,6 +16,8 @@ var props: Array[PropSpec] = []
 var secrets: Array[SecretSpec] = []
 ## 立て札（地方の名前・閉じた道の説明）
 var signs: Array[SignSpec] = []
+## 決まった場所に置けなかった置物（建物・立て札。HubClearance）。空でなければ配置の誤り（テストで落とす）
+var rejected: PackedStringArray = PackedStringArray()
 
 
 class PortalSpec:
@@ -87,6 +91,12 @@ class SignSpec:
 	func _init(at: Vector3, p_text: String) -> void:
 		position = at
 		text = p_text
+
+
+## その場所の地方（ワールドの id。"w1"〜"w7"・"o1"〜"o3"。橋・空の上は ""）。見た目を地方ごとに変える人のための
+## 窓口（地形の色・草花）。形は HubPlan.regions()。
+static func region_of(position: Vector3) -> String:
+	return HubPlan.region_of(position)
 
 
 ## 次に遊ぶとよいポータル（広場へ戻ったとき、体と視点をこれへ向ける。PortalSpots.face_next）。

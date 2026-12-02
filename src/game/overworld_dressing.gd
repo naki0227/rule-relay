@@ -1,7 +1,12 @@
 class_name OverworldDressing
 extends RefCounted
 ## 広場（オーバーワールド）の見た目を StageWorld に置く: ポータル・寄り道の門・住む生き物・建物・置物・
-## 立て札。データは OverworldLayout（Overworld が OverworldState から作る）。どれも当たり判定を持たない。
+## 立て札。データは OverworldLayout（Overworld が OverworldState から作る）。
+## 足もとの小物以外の置物・立て札の柱・ポータルの柱は、形に合った箱・円柱の当たり判定を持つ（HubProps。地形と
+## 同じ層なので、人・ブロック・カメラのばねが当たる）。どれも 1 つの StaticBody3D（PropCollision）に、ノードを
+## 作らずに形を足す（shape owner。置物は 100 を超えるので、ノードの予算を使わない）。どの形が何かは
+## メタデータ shape_labels（形の持ち主の id → "Prop_<番号>" など）に残す（テスト用）。
+## 門の上の文字は PortalLabels が、近い門・狙った門だけ全部出し、ほかは番号だけにする（docs/adr/0025）。
 
 const SIGN_HEIGHT: float = 1.6
 ## 置物をまとめて描く区画の大きさ（マス）。同じモデルの置物は、この区画ごとに 1 つの MultiMesh にする
@@ -15,10 +20,20 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 	var root := Node3D.new()
 	root.name = "OverworldDressing"
 	world.add_child(root)
+	var solid := StaticBody3D.new()
+	solid.name = "PropCollision"
+	solid.collision_layer = Tuning.LAYER_TERRAIN
+	solid.collision_mask = 0
+	root.add_child(solid)
+	var labels := PortalLabels.new()
+	labels.name = "PortalLabels"
+	root.add_child(labels)
 	for p in layout.portals:
 		var portal := OverworldPortal.new()
 		portal.setup_portal(p)
 		root.add_child(portal)
+		labels.portals.append(portal)
+		_add_pillars(solid, p)
 	for t in layout.teasers:
 		var teaser := OverworldPortal.new()
 		teaser.setup_teaser(t)
@@ -32,7 +47,9 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 	root.add_child(props)
 	# 動く部分（風車の羽根など）のあるモデルはノードのまま、ほかは MultiMesh にまとめる
 	var batches: Dictionary = {}
-	for spec in layout.props:
+	for i in layout.props.size():
+		var spec := layout.props[i]
+		_add_collision(solid, "Prop_%d" % i, spec)
 		var size := spec.size if spec.size != Vector3.ZERO else Vector3.ONE * spec.scale
 		# Node3D の rotation と scale と同じ順（向きを変えてから、モデルの軸ごとに伸ばす）
 		var place := Transform3D(
@@ -66,17 +83,60 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 	for key: String in batches:
 		var batch := batches[key] as Array
 		_add_batch(props, String(batch[0]), key, batch[1] as Array)
-	for sign in layout.signs:
-		var post := ModelLibrary.instantiate("hub_lamp")
-		post.position = sign.position
-		root.add_child(post)
-		PrototypeIsland.add_label(
+	var posts: Array = []
+	for i in layout.signs.size():
+		var sign := layout.signs[i]
+		var post := OverworldLayout.PropSpec.new("hub_lamp", sign.position, 0.0)
+		posts.append(Transform3D(Basis.IDENTITY, sign.position))
+		_add_collision(solid, "Sign_%d" % i, post)
+		var text := PrototypeIsland.add_label(
 			root, sign.position + Vector3(0.0, SIGN_HEIGHT + 1.0, 0.0), sign.text
 		)
+		labels.signs.append(text)
+	if not posts.is_empty():
+		_add_batch(props, "hub_lamp", "signs", posts, false)  # 立て札の柱は置物に数えない
+
+
+## 置物の当たり判定（足もとの小物には無い）。
+static func _add_collision(body: StaticBody3D, label: String, spec: OverworldLayout.PropSpec) -> void:
+	var found := HubProps.collision(spec)
+	if not found.is_empty():
+		_add_shape(body, label, found[0] as Shape3D, found[1] as Transform3D)
+
+
+## ポータルの 2 本の柱（OverworldPortal の節と同じ向き）。
+static func _add_pillars(body: StaticBody3D, p: OverworldLayout.PortalSpec) -> void:
+	var turn := Basis(Vector3.UP, p.facing - PI)
+	for side: float in [-1.0, 1.0]:
+		var box := BoxShape3D.new()
+		box.size = OverworldPortal.PILLAR_SIZE
+		var local := Vector3(
+			side * OverworldPortal.PILLAR_X,
+			OverworldPortal.PILLAR_SIZE.y * 0.5,
+			OverworldPortal.PILLAR_Z
+		)
+		_add_shape(body, "Pillar_%s" % p.stage_id, box, Transform3D(turn, p.position + turn * local))
+
+
+static func _add_shape(body: StaticBody3D, label: String, shape: Shape3D, place: Transform3D) -> void:
+	var owner := body.create_shape_owner(body)
+	body.shape_owner_add_shape(owner, shape)
+	body.shape_owner_set_transform(owner, place)
+	var labels: Dictionary = body.get_meta(&"shape_labels", {})
+	labels[owner] = label
+	body.set_meta(&"shape_labels", labels)
+
+
+## 当たり判定の形の名前（intersect の結果の shape の番号から。テスト用）。
+static func shape_label(body: StaticBody3D, shape_index: int) -> String:
+	var labels: Dictionary = body.get_meta(&"shape_labels", {})
+	return String(labels.get(body.shape_find_owner(shape_index), ""))
 
 
 ## 同じモデルの置物をまとめて 1 つの MultiMesh で描く（モデルの部品ごとに 1 つ）。
-static func _add_batch(props: Node3D, model_name: String, label: String, places: Array) -> void:
+static func _add_batch(
+	props: Node3D, model_name: String, label: String, places: Array, counted: bool = true
+) -> void:
 	var index := 0
 	for part: Array in ModelLibrary.parts(model_name):
 		var multimesh := MultiMesh.new()
@@ -90,7 +150,7 @@ static func _add_batch(props: Node3D, model_name: String, label: String, places:
 		var view := MultiMeshInstance3D.new()
 		view.name = "Batch_%s_%d" % [label, index]
 		view.multimesh = multimesh
-		view.set_meta(&"prop_instances", places.size() if index == 0 else 0)
+		view.set_meta(&"prop_instances", places.size() if index == 0 and counted else 0)
 		if not bool(part[2]):
 			view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		props.add_child(view)

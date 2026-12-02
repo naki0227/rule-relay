@@ -51,7 +51,7 @@ func test_a_portal_enters_its_stage() -> void:
 func test_a_locked_region_opens_after_the_required_clear() -> void:
 	_campaign()
 	await _enter(StageCatalog.HUB_ID)
-	assert_lt(_cell_top(25, 0), -50.0, "no bridge over the gap to the bell vale")
+	assert_lt(_cell_top(25, 5), -50.0, "no bridge over the gap to the bell vale")
 	var portal := w.def.overworld.portal(StageCatalog.BELL_ID)
 	assert_false(portal.open)
 	_me().global_position = portal.position + Vector3(0.0, 0.1, 0.0)
@@ -61,10 +61,10 @@ func test_a_locked_region_opens_after_the_required_clear() -> void:
 	assert_eq(director.stage_id, StageCatalog.HUB_ID, "the locked portal does not open")
 	_clear(StageCatalog.QUARRY_ID)
 	await _enter(StageCatalog.HUB_ID)
-	assert_almost(_cell_top(25, 0), 0.0, 0.05, "the bridge appeared")
+	assert_almost(_cell_top(25, 5), 0.0, 0.05, "the bridge appeared")
 	assert_true(w.def.overworld.portal(StageCatalog.BELL_ID).open, "the first portal there opens")
-	_me().global_position = Vector3(20.5, 0.1, 0.5)
-	assert_true(await _walk_to(Vector3(31.5, 0.0, 0.5)), "walked across the new bridge")
+	_me().global_position = Vector3(20.5, 0.1, 5.5)
+	assert_true(await _walk_to(Vector3(31.5, 0.0, 5.5)), "walked across the new bridge")
 
 
 func test_a_rescued_creature_moves_in_after_the_clear() -> void:
@@ -81,7 +81,13 @@ func test_a_rescued_creature_moves_in_after_the_clear() -> void:
 	var pos := (resident as Node3D).global_position
 	assert_lt(Vector2(pos.x - home.x, pos.z - home.z).length(), 1.8, "wanders near home")
 	var building := _dressing().find_children("Building_*", "", true, false)
-	assert_eq(building.size(), 1, "a building went up")
+	assert_eq(building.size(), 0, "buildings go up on the plots at the middle and last clears")
+	_clear("w1_lift_steps")
+	await _enter(StageCatalog.HUB_ID)
+	building = _dressing().find_children("Building_*", "", true, false)
+	assert_eq(building.size(), 1, "the middle clear built on the first plot")
+	var plot := HubPlan.plots("w1")[0][0] as Vector3
+	assert_almost((building[0] as Node3D).global_position.distance_to(plot), 0.0, 0.01, "on it")
 	var mark := _dressing().get_node("Portal_%s" % StageCatalog.HILL_ID).find_child(
 		"ClearedMark", true, false
 	)
@@ -100,13 +106,13 @@ func test_overworld_loadout_has_unlocked_abilities() -> void:
 	assert_ne(_slot_of(JUMP), -1, "moves and jump stay")
 
 
-## 草原の西の高台: 窪みのブロックにジャンプを貸して乗り、上の見晴らしの発見に着く（歩いて解く）。
+## 草原の東の高台: 窪みのブロックにジャンプを貸して乗り、上の見晴らしの発見に着く（歩いて解く）。
 func test_the_ledge_puzzle_is_solved_by_walking() -> void:
 	await _enter(StageCatalog.HUB_ID)
 	var lift := _block(LIFT)
-	var top := Vector3(-15.5, 2.0, 8.5)
+	var top := Vector3(16.5, 2.0, 9.5)
 	assert_false(await _try_walk_to(top, 0.4, 300), "a plain jump does not reach the ledge")
-	await _lift_up(LIFT, lift.global_position + Vector3(1.4, 0.5, 0.0), top)
+	await _lift_up(LIFT, lift.global_position + Vector3(-1.4, 0.5, 0.0), top)
 	await _walk_to(top, 0.4, 240)
 	await wait_physics_frames(3)
 	assert_true(w.found_secrets.has("ledge"), "found the lookout on the ledge")
@@ -122,8 +128,8 @@ func test_the_bell_door_opens_when_the_bell_rings() -> void:
 	w.interact(w.bells_by_key["ow_bell"])
 	await wait_physics_frames(240)
 	assert_lt(door.global_position.z, start.z - 0.9, "the door slid into its niche")
-	# 扉のマス（z -13〜-12）の真ん中の列を東へ歩いて、庭の中（寄り道の門の前）へ
-	await _walk_to(Vector3(13.5, 0.0, -12.5), 0.3)
-	var inside := Vector3(18.5, 0.0, -12.5)
+	# 扉のマス（z -13〜-12）の真ん中の列を東へ歩いて、庭の中（秘密の入口）へ
+	await _walk_to(Vector3(16.5, 0.0, -12.5), 0.3)
+	var inside := Vector3(21.5, 0.0, -12.5)
 	assert_true(await _walk_to(inside, 0.5, 600), "walked into the yard")
 	assert_true(w.found_secrets.has("o1"), "found the gate of the optional world")

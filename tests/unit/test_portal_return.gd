@@ -117,10 +117,11 @@ func test_after_w1_the_next_recommended_portal_is_the_first_open_uncleared_one()
 	assert_eq(everything.overworld.recommended(), null, "nothing left: keep the old view")
 
 
-## 草原と鐘の谷の最初のポータルは、正面の先に立つ（広場の側を向く）。
+## 草原と鐘の谷の最初のポータルは、正面の先に立つ（広場の側を向く）。弧のほかの門は、となりの門にカメラが
+## 近づかないよう斜め前に立つことが多い（docs/adr/0025）。
 func test_open_portals_put_the_party_straight_ahead() -> void:
 	var def := Overworld.build(OverworldState.everything(false))
-	for id: String in [StageCatalog.INTRO_ID, StageCatalog.HILL_ID]:
+	for id: String in [StageCatalog.INTRO_ID, StageCatalog.BELL_ID]:
 		var p := def.overworld.portal(id)
 		assert_almost(p.return_yaw, p.facing, 0.001, "%s: straight ahead" % id)
 

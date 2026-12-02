@@ -3,46 +3,30 @@ extends RefCounted
 ## 広場（オーバーワールド）の定義を、OverworldState（ホストの進行）から組み立てる（docs/adr/0013）。
 ## ステージの id は従来のハブと同じ StageCatalog.HUB_ID。地形は文字の地図（IslandMap）＋箱で作る。
 ##
-## - はじまりの草原（W1）が真ん中。出現地点の真正面に導入のポータル（docs/onboarding.md）
+## - 地方の形・ポータルの弧・建物の区画・道は HubPlan（docs/adr/0025）。はじまりの草原（W1）が真ん中で、
+##   出現地点の真正面に導入のポータル（docs/onboarding.md）
 ## - ほかのワールドの地方は谷・岩で隔て、開いたら橋が架かる・岩がどく・階段がせり上がる（地形だけで開く。
 ##   ルールで通せんぼはしない）
 ## - 草原の近くに小さな仕掛け: 高台（窪みのブロックにジャンプを貸す）・札の門・鐘の扉
-## - クリアしたステージの生き物が住み、建物が建つ（見た目だけ）
+## - クリアしたステージの生き物が住み、建物が地方の区画に建つ（当たり判定あり）
 ## 座標: 1 マス = 1 m、北 = -Z、地面の上面 y = 0。
 
-const ORIGIN := Vector2i(-60, -76)
-## 東の端は寄り道 O2 の小島（x 61〜69）まで
-const WIDTH := 132
-const DEPTH := 104
-## 出現地点（4 人分の真ん中）。1 人目は x = 0.5 で、導入のポータルの真正面。
-const SPAWN_CENTER := Vector3(2.0, 0.0, 11.5)
-## 高台の仕掛け: 高さ 2 の台と、その東の窪みのブロック（上面が地面と同じ）
-const LEDGE_MIN := Vector2i(-18, 6)
-const LEDGE_MAX := Vector2i(-14, 11)
-const LEDGE_LIFT := Vector2i(-13, 8)
-## 札の門の庭（南西）と鐘の扉の庭（北東）。壁は高さ 3、門と扉の上にまぐさ（高さ 2〜3）。
-## 庭の中に寄り道のワールド（O3・O1）のポータルが 5 つずつ並ぶ（OptionalWorldPlan）。鐘の扉の庭の東の壁と
-## 鐘の谷（W2）の間は幅 5 以上の谷のまま（先に W2 へ渡れないように）。
-const BAN_YARD := Rect2i(-26, 14, 16, 12)
+const ORIGIN := Vector2i(-60, -86)
+## 東の端は寄り道 O2 の小島（x 80〜95）、南の端は札の門の庭（z 33）まで
+const WIDTH := 157
+const DEPTH := 121
+## 出現地点（4 人分の真ん中）。1 人目は x = -12.5 で、導入のポータル（W1 の弧の西の端）の真正面。
+const SPAWN_CENTER := Vector3(-11.0, 0.0, 4.5)
+## 高台の仕掛け: 高さ 2 の台と、その西の窪みのブロック（上面が地面と同じ）
+const LEDGE_MIN := Vector2i(15, 7)
+const LEDGE_MAX := Vector2i(19, 12)
+const LEDGE_LIFT := Vector2i(14, 9)
+## 札の門の庭（O3。南西）と鐘の扉の庭（O1。北東）は HubPlan の地方の長方形。壁は高さ 3、門と扉の上にまぐさ
+## （高さ 2〜3）。鐘の扉の庭の東の壁と鐘の谷（W2）の間は幅 5 以上の谷のまま（先に W2 へ渡れないように）。
+## 寄り道 O2 の小島は、浮島の東の浜から幅 5 の空の先（HubPlan）。
 const BAN_GATE := Vector3i(-14, 0, 14)
-const BELL_YARD := Rect2i(15, -22, 9, 13)
-## 寄り道 O2 の小島（浮島の東の端から幅 5 の空の先）。5 つのポータルが立つ
-const SKY_ISLET := Rect2i(61, -55, 9, 14)
-const BELL_DOOR := Vector3i(15, 0, -13)
-const BELL_AT := Vector3(12.5, 0.0, -14.5)
-## W3 ふわふわ浮島の丸い島の中心と半径
-const ISLES: Array[Vector2] = [
-	Vector2(32, -38),
-	Vector2(42, -41),
-	Vector2(50, -36),
-	Vector2(50, -49),
-	Vector2(42, -56),
-	Vector2(32, -52)
-]
-const ISLE_RADIUS := Vector2(5.0, 4.5)
-## 建物と住む生き物の場所（ポータルからのずれ。ポータルが南を向くとき）
-const BUILDING_OFFSET := Vector3(3.0, 0.0, -2.5)
-const HOME_OFFSET := Vector3(-2.5, 0.0, 1.5)
+const BELL_DOOR := Vector3i(18, 0, -13)
+const BELL_AT := Vector3(14.5, 0.0, -14.5)
 const _MOVES: Array[RuleAction.Kind] = [
 	RuleAction.Kind.FORWARD, RuleAction.Kind.LEFT, RuleAction.Kind.BACK, RuleAction.Kind.RIGHT
 ]
@@ -72,8 +56,9 @@ static func build(state: OverworldState) -> StageDef:
 	_portals(def, layout, state)
 	PortalSpots.place(def, layout, field)  # ステージから戻ったときの立ち位置（docs/adr/0020）
 	PortalSpots.face_next(def, layout, field)  # 戻ったら次のポータルが見える向き（2026-11-23）
-	_settle(layout, state)
-	OverworldScenery.scatter(layout, field, def)
+	var room := HubClearance.new(layout, def)  # 置物を置いてよい場所（docs/adr/0025）
+	_settle(layout, state, room)
+	OverworldScenery.scatter(layout, field, room)
 	return def
 
 
@@ -90,12 +75,8 @@ static func _mark_next(layout: OverworldLayout) -> void:
 
 ## その地方（ワールド）の地形の高さ（ポータルの y）。
 static func region_height(world_id: String) -> int:
-	match world_id:
-		"w6":
-			return 4
-		"w7":
-			return 7
-	return 0
+	var r := HubPlan.region(world_id)
+	return r.height if r != null else 0
 
 
 # --- 地形 --------------------------------------------------------------------------
@@ -103,38 +84,19 @@ static func region_height(world_id: String) -> int:
 
 static func _map(state: OverworldState) -> IslandMap:
 	var m := IslandMap.blank(ORIGIN, WIDTH, DEPTH)
-	# W1 はじまりの草原（真ん中）と高台
-	_blob(m, Vector2(2.0, 3.0), Vector2(21.0, 19.0), 0)
+	# 地方（本編の島は楕円、寄り道の庭・小島は長方形。HubPlan）
+	for r in HubPlan.regions():
+		if r.is_rect():
+			m.fill(r.rect.position.x, r.rect.position.y, r.rect.end.x - 1, r.rect.end.y - 1, r.height)
+		else:
+			_blob(m, r.center, r.radius, r.height)
+	for extra: Array in HubPlan.EXTRA_GROUND:  # 鐘の立つ地面・O2 へ跳ぶ浜
+		var rect := extra[1] as Rect2i
+		m.fill(rect.position.x, rect.position.y, rect.end.x - 1, rect.end.y - 1, 0)
 	m.fill(LEDGE_MIN.x, LEDGE_MIN.y, LEDGE_MAX.x, LEDGE_MAX.y, 2)
-	m.fill(BAN_YARD.position.x, BAN_YARD.position.y, BAN_YARD.end.x - 1, BAN_YARD.end.y - 1, 0)
-	m.fill(BELL_YARD.position.x, BELL_YARD.position.y, BELL_YARD.end.x - 1, BELL_YARD.end.y - 1, 0)
-	m.fill(8, -16, BELL_YARD.position.x - 1, -9, 0)  # 鐘の扉の前（鐘の立つ地面）
-	# 草原のなだらかな丘（見た目と寄り道。ポータル・出現地点の前は避ける）
-	_blob(m, Vector2(14.5, 16.5), Vector2(4.0, 3.0), 1)
+	# 草原の北西のなだらかな丘（見た目と寄り道。ポータルの弧の外）
 	_blob(m, Vector2(-12.0, -12.0), Vector2(4.0, 3.0), 1)
 	_blob(m, Vector2(-13.0, -12.5), Vector2(1.8, 1.5), 2)
-	# W2 鐘の谷（東）。真ん中に小さな丘
-	_blob(m, Vector2(43.0, -4.0), Vector2(15.0, 18.0), 0)
-	_blob(m, Vector2(43.0, -3.0), Vector2(3.5, 3.5), 1)
-	# W3 ふわふわ浮島（北東）: 丸い島を細い道でつなぐ。東の端の先に寄り道の小島（幅 5 の空）
-	var isles: Array[Vector2] = [
-		Vector2(32, -38),
-		Vector2(42, -41),
-		Vector2(50, -36),
-		Vector2(50, -49),
-		Vector2(42, -56),
-		Vector2(32, -52)
-	]
-	for i in isles.size():
-		_blob(m, isles[i], Vector2(5.0, 4.5), 0)
-		_path(m, isles[i], isles[(i + 1) % isles.size()], 0)
-	m.fill(SKY_ISLET.position.x, SKY_ISLET.position.y, SKY_ISLET.end.x - 1, SKY_ISLET.end.y - 1, 0)
-	# W4 けものの森（西）・W5 札の庭（北西）
-	_blob(m, Vector2(-41.0, -6.0), Vector2(15.0, 18.0), 0)
-	_blob(m, Vector2(-41.0, -48.0), Vector2(15.0, 15.0), 0)
-	# W6 霧の峰（北。高さ 4 の台地）・W7 空の頂（さらに北。高さ 7）
-	_blob(m, Vector2(0.0, -38.0), Vector2(20.0, 17.0), 4)
-	_blob(m, Vector2(0.0, -68.0), Vector2(13.0, 7.0), 7)
 	# 草原から西へ渡る土の道（いつもある。閉じている間は岩がふさぐ）
 	m.fill(-27, -1, -17, 1, 0)
 	_bridges(m, state)
@@ -178,26 +140,27 @@ static func _emit_column(result: Array, x0: int, x1: int, z: int, top: int, bott
 	result.append([Vector3i(x0, top - 1, z), Vector3i(x1, top - 1, z), "grass"])
 
 
-## 開いた地方へ渡る橋・階段（地形だけで開く）。
+## 開いた地方へ渡る橋・階段（地形だけで開く）。道（HubPlan.paths）と同じ場所。閉じている間の谷の幅は
+## 草原 → 鐘の谷 20・鐘の谷 → 浮島 13・森 → 札の庭 9・草原 → 峰 5（高さ 4）・峰 → 頂 8（高さ 3）。
 static func _bridges(m: IslandMap, state: OverworldState) -> void:
 	if state.is_region_open("w2"):
-		m.fill(22, -1, 30, 1, 0)
+		m.fill(23, 4, 42, 6, 0)
 	if state.is_region_open("w3"):
-		m.fill(49, -31, 51, -19, 0)
+		m.fill(59, -24, 61, -12, 0)
 	if state.is_region_open("w5"):
 		m.fill(-42, -34, -40, -23, 0)
 	if state.is_region_open("w6"):
-		for i in 4:
-			m.fill(-1, -17 - i, 1, -17 - i, i + 1)
-	if state.is_region_open("w7"):
 		for i in 5:
-			m.fill(-1, -56 - i, 1, -56 - i, mini(5 + i, 7))
+			m.fill(1, -17 - i, 3, -17 - i, mini(i + 1, 4))
+	if state.is_region_open("w7"):
+		for i in 8:
+			m.fill(1, -56 - i, 3, -56 - i, mini(5 + i, 7))
 
 
 ## 庭の壁・門と扉のまぐさ・西の道をふさぐ岩（どれも地形の箱。岩は W4 が開くと消える）。
 static func _walls_and_gates(state: OverworldState) -> Array:
 	var boxes: Array = []
-	for yard: Rect2i in [BAN_YARD, BELL_YARD]:
+	for yard: Rect2i in [HubPlan.region("o3").rect, HubPlan.region("o1").rect]:
 		var lo := yard.position
 		var hi := yard.end - Vector2i.ONE
 		boxes.append([Vector3i(lo.x, 0, lo.y), Vector3i(hi.x, 2, lo.y), "rock"])
@@ -375,7 +338,7 @@ static func _yard_secrets(layout: OverworldLayout) -> void:
 	for w in CampaignPlan.worlds():
 		if not w.optional:
 			continue
-		var area := AABB(w.teaser - Vector3(2.5, 0.1, 2.5), Vector3(5.0, 3.0, 5.0))
+		var area := HubPlan.secret_area(w.id)
 		layout.secrets.append(
 			OverworldLayout.SecretSpec.new(w.id, area, "寄り道のワールド「%s」の入口を見つけた！" % w.display_name)
 		)
@@ -384,35 +347,43 @@ static func _yard_secrets(layout: OverworldLayout) -> void:
 # --- 住む生き物と建物 --------------------------------------------------------------
 
 
-static func _settle(layout: OverworldLayout, state: OverworldState) -> void:
+## クリアしたステージの生き物が地方の区画の前の庭に住み、決まった枠のクリアで区画に建物が建つ
+## （HubPlan.plot_slot。区画が 2 つなら真ん中と最後の枠）。建物は区画にだけ建ち、当たり判定を持つ。
+static func _settle(layout: OverworldLayout, state: OverworldState, room: HubClearance) -> void:
 	for p in layout.portals:
 		if not p.cleared:
 			continue
 		var s := CampaignPlan.slot(p.stage_id)
-		var turn := Basis(Vector3.UP, s.facing - PI)
 		var r := OverworldLayout.ResidentSpec.new()
 		r.stage_id = p.stage_id
 		r.species = s.species
 		r.tint = s.tint
-		r.home = p.position + turn * HOME_OFFSET
+		r.home = HubPlan.home(s.world_id, s.number)
 		layout.residents.append(r)
-		var building := OverworldLayout.PropSpec.new(
-			s.building, p.position + turn * BUILDING_OFFSET, s.facing + 0.35
-		)
-		building.building = true
-		layout.props.append(building)
-	_signs(layout, state)
+	for w in CampaignPlan.worlds():
+		var plots := HubPlan.plots(w.id)
+		for k in plots.size():
+			var slot := w.slots[HubPlan.plot_slot(w.slots.size(), plots.size(), k)]
+			if not state.has_cleared(slot.stage_id):
+				continue
+			var plot := plots[k] as Array
+			var building := OverworldLayout.PropSpec.new(
+				slot.building, plot[0] as Vector3, float(plot[1])
+			)
+			building.building = true
+			room.place(layout, building, true, "plot %s %d" % [w.id, k])
+	_signs(layout, state, room)
 
 
-## 地方の名前の立て札と、閉じた道の説明。
-static func _signs(layout: OverworldLayout, state: OverworldState) -> void:
+## 地方の名前の立て札と、閉じた道の説明（橋・階段・道の入口のわき。柱に当たり判定）。
+static func _signs(layout: OverworldLayout, state: OverworldState, room: HubClearance) -> void:
 	var gates: Array = [
-		["w2", Vector3(20.5, 0.0, 2.5)],
-		["w3", Vector3(48.0, 0.0, -18.5)],
-		["w4", Vector3(-17.5, 0.0, 3.0)],
-		["w5", Vector3(-38.5, 0.0, -22.5)],
-		["w6", Vector3(3.0, 0.0, -14.5)],
-		["w7", Vector3(3.0, 4.0, -53.5)],
+		["w2", Vector3(21.5, 0.0, 8.5)],
+		["w3", Vector3(63.5, 0.0, -9.5)],
+		["w4", Vector3(-17.5, 0.0, 3.5)],
+		["w5", Vector3(-37.5, 0.0, -22.5)],
+		["w6", Vector3(5.5, 0.0, -15.5)],
+		["w7", Vector3(5.5, 4.0, -53.5)],
 	]
 	for entry: Array in gates:
 		var w := CampaignPlan.world(String(entry[0]))
@@ -421,4 +392,4 @@ static func _signs(layout: OverworldLayout, state: OverworldState) -> void:
 			var needed := CampaignPlan.stage_name(CampaignPlan.required_stage(w))
 			var by := needed if needed != "" else "前のワールド"
 			text = "%s\n（「%s」をクリアすると道が開く）" % [w.display_name, by]
-		layout.signs.append(OverworldLayout.SignSpec.new(entry[1] as Vector3, text))
+		room.place_sign(layout, OverworldLayout.SignSpec.new(entry[1] as Vector3, text))

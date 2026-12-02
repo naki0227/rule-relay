@@ -7,6 +7,9 @@ extends SceneTree
 ## state: first（製品版の初めて: 何もクリアしていない・地方は閉じている）/ all（全部開けて全部クリア）
 ## view: spawn（出現地点の後ろから）/ aerial（上から全体）/ meadow（草原を斜め上から）/ portal（門の近く）/
 ##       village（クリアで建った建物と住む生き物）/ puzzle（草原の西の高台と札の門）
+## 置き場所の見直し（docs/images/hub-layout/。docs/adr/0025）の画面は、ポータルと建物の位置から構図を決めるので、
+## 地方の形が変わっても同じ場所を撮れる: islet（O2 の小島）/ plaza（W1 の門の弧）/ developed（育った W1 の
+## 建物と住む生き物。state は all）/ overview（全体を斜め上から）
 
 const MAX_STEP_FRAMES := 90
 
@@ -44,6 +47,28 @@ func _capture() -> void:
 			_look(camera, Vector3(-9.0, 5.5, 9.5), Vector3(1.0, 1.0, -3.0), 52.0)
 		"puzzle":
 			_look(camera, Vector3(-2.0, 13.0, 26.0), Vector3(-14.0, 1.0, 11.0), 55.0)
+		"islet":
+			var islet := _middle(world, "o2")
+			_look(camera, islet + Vector3(-15.0, 11.0, 12.0), islet, 55.0)
+		"plaza":
+			var plaza := _middle(world, "w1")
+			_look(camera, plaza + Vector3(0.0, 9.0, 22.0), plaza + Vector3(0.0, 0.0, 2.0), 60.0)
+		"developed":
+			# 出現地点にいちばん近い草原の建物 2 つ（クリアで建った建物と、そのまわりの住む生き物）
+			var spawn := world.def.spawn_point(0)
+			var near: Array = []
+			for b in world.def.overworld.buildings():
+				if is_zero_approx(b.position.y):
+					near.append(b.position)
+			near.sort_custom(
+				func(a: Vector3, b: Vector3) -> bool: return a.distance_to(spawn) < b.distance_to(spawn)
+			)
+			var target := ((near[0] as Vector3) + (near[1] as Vector3)) * 0.5
+			_look(camera, target + Vector3(-4.0, 8.0, 15.0), target, 62.0)
+		"overview":
+			_look(camera, Vector3(14.0, 70.0, 95.0), Vector3(14.0, 0.0, -18.0), 60.0)
+			for node in world.find_children("*", "WorldEnvironment", false, false):
+				(node as WorldEnvironment).environment.fog_enabled = false
 		_:
 			camera.queue_free()
 			world.camera_rig.yaw = 0.0
@@ -54,6 +79,17 @@ func _capture() -> void:
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(out)
 	quit()
+
+
+## そのワールドのポータルの真ん中。
+func _middle(world: StageWorld, world_id: String) -> Vector3:
+	var sum := Vector3.ZERO
+	var count := 0
+	for p in world.def.overworld.portals:
+		if CampaignPlan.slot(p.stage_id).world_id == world_id:
+			sum += p.position
+			count += 1
+	return sum / maxf(count, 1.0)
 
 
 func _look(camera: Camera3D, from: Vector3, at: Vector3, fov: float) -> void:

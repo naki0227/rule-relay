@@ -132,16 +132,16 @@ func test_overworld_has_a_portal_for_every_stage_and_the_intro_ahead_of_spawn() 
 
 func test_locked_regions_are_cut_off_by_geometry_until_the_clear() -> void:
 	var first := Overworld.build(OverworldState.first_visit())
-	assert_eq(_top(first, 25, 0), -100, "no bridge to the bell vale yet")
+	assert_eq(_top(first, 25, 5), -100, "no bridge to the bell vale yet")
 	assert_eq(_top(first, -22, 0), 3, "rocks block the road to the forest")
-	assert_eq(_top(first, 0, -18), -100, "no stairs to the peaks yet")
+	assert_eq(_top(first, 2, -18), -100, "no stairs to the peaks yet")
 	var state := OverworldState.first_visit()
 	state.cleared = _cleared([StageCatalog.QUARRY_ID])
 	var opened := Overworld.build(state)
-	assert_eq(_top(opened, 25, 0), HUB_GROUND_Y, "the bridge appears")
+	assert_eq(_top(opened, 25, 5), HUB_GROUND_Y, "the bridge appears")
 	var everything := Overworld.build(OverworldState.new())
 	assert_eq(_top(everything, -22, 0), HUB_GROUND_Y, "the debug option clears the rocks")
-	assert_eq(_top(everything, 0, -18), 2, "and raises the stairs")
+	assert_eq(_top(everything, 2, -18), 2, "and raises the stairs")
 
 
 func test_cleared_stages_bring_a_resident_and_a_building() -> void:
@@ -151,8 +151,15 @@ func test_cleared_stages_bring_a_resident_and_a_building() -> void:
 	var layout := Overworld.build(state).overworld
 	assert_eq(layout.residents.size(), 2)
 	assert_eq(layout.resident(StageCatalog.HILL_ID).species, "wish")
-	assert_eq(layout.buildings().size(), 2)
+	assert_eq(layout.buildings().size(), 0, "buildings wait for the middle and last clears")
 	assert_true(layout.portal(StageCatalog.HILL_ID).cleared)
+	# 区画が 2 つの地方は、真ん中（難しい枠）と最後の枠のクリアで建つ（docs/adr/0025）
+	state.cleared.append("w1_lift_steps")
+	assert_eq(Overworld.build(state).overworld.buildings().size(), 1, "the middle clear")
+	state.cleared.append(StageCatalog.QUARRY_ID)
+	var two := Overworld.build(state).overworld.buildings()
+	assert_eq(two.size(), 2, "and the last clear")
+	assert_eq(two[1].model, CampaignPlan.slot(StageCatalog.QUARRY_ID).building)
 
 
 func test_overworld_loadout_has_moves_jump_and_unlocked_abilities() -> void:
