@@ -5,19 +5,23 @@ extends RefCounted
 ## - 足もとの小物（草花・草・小石。当たり判定なし）は地方のどこにでも少しだけ。ポータルの門・入口の箱・
 ##   戻った人の立ち位置・建物の区画の上には置かない
 ## - 木（当たり判定あり）は地方の縁の帯だけに、HubClearance で門・道・戻る場所・区画・ほかの置物から離して置く
-##   （広場の真ん中と弧の内側は空ける）。地方らしい飾りは見た目の担当（Biome）が後で足す
+##   （広場の真ん中と弧の内側は空ける）
+## - 木と足もとの小物の種類は地方のバイオームの飾りの組（BiomeDecor。docs/adr/0026）: 砂漠はサボテンと砂岩・
+##   海はヤシと小舟と貝・森は大きな木ときのことシダ・花は花の茂みと棚・雪は雪の針葉樹と氷・雲は雲のかたまりと
+##   虹の結晶・からくりは歯車と管・夜は三日月の灯りと星の結晶・温室は鉢植えとガラスの枠。草原は前と同じ木と草花。
+##   寄り道の庭・小島（長方形）は、壁ぞいの縁の帯（RECT_RIM マス）にだけ置く
 ## - 置き場の無い飾り（ポータルごとの街灯・出現地点の鉢植えと街灯とベンチ・庭の鉢植え）はやめた
 ##   （2026-12-02 本人「こういうのじゃま」）。島の底の岩は地形（TerrainGrid）が作る
 
 const SEED := 20261121
 ## 足もとの小物の割合（マスごと）と種類
 const CLUTTER_CHANCE := 0.07
-const CLUTTER: PackedStringArray = ["flower", "flower", "grass_tuft", "pebbles"]
 ## 木を置く縁の帯（地方の中心からの距離の割合がこれより外）と、そのマスに木を試す割合
 const RIM := 0.74
 const TREE_CHANCE := 0.22
-## 木を置く地方（本編の島だけ。寄り道の庭・小島は門で手いっぱい）
-const TREE_REGIONS: PackedStringArray = ["w1", "w2", "w3", "w4", "w5", "w6", "w7"]
+## 寄り道の庭・小島（長方形の地方）で飾りを置く、壁ぞいの帯の幅（マス）と、そのマスに試す割合
+const RECT_RIM := 3
+const RECT_CHANCE := 0.3
 ## 足もとの小物を避ける半径: 門の中心から・戻った人の立ち位置から
 const CLUTTER_PORTAL_CLEAR := 2.0
 const CLUTTER_SPOT_CLEAR := 0.8
@@ -29,6 +33,9 @@ static func scatter(layout: OverworldLayout, field: HeightField, room: HubCleara
 	rng.seed = SEED
 	var avoid := _clutter_avoid(layout)
 	for r in HubPlan.regions():
+		var biome := Biome.for_world(r.id)
+		var solids := BiomeDecor.solid_models(biome)
+		var clutter := BiomeDecor.clutter_models(biome)
 		var lo: Vector2i
 		var hi: Vector2i
 		if r.is_rect():
@@ -49,19 +56,38 @@ static func scatter(layout: OverworldLayout, field: HeightField, room: HubCleara
 				if h != r.height or not _flat_around(field, x, z, h):
 					continue
 				var at := Vector3(x + 0.5, float(h), z + 0.5)
-				if not r.is_rect() and TREE_REGIONS.has(r.id) and roll < TREE_CHANCE:
-					var d := Vector2(
-						(at.x - r.center.x) / r.radius.x, (at.z - r.center.y) / r.radius.y
-					)
-					if d.length() > RIM:
-						var kind := "tree_round" if pick % 3 != 0 else "tree_tall"
-						if room.place(
-							layout, OverworldLayout.PropSpec.new(kind, at, spin, size), false
-						):
-							continue
-				if roll > 1.0 - CLUTTER_CHANCE and not _near(at, avoid):
-					var small := CLUTTER[pick % CLUTTER.size()]
+				if _on_rim(r, x, z, at) and roll < (RECT_CHANCE if r.is_rect() else TREE_CHANCE):
+					var kind := String(solids[pick % solids.size()])
+					if room.place(
+						layout, OverworldLayout.PropSpec.new(kind, at, spin, size), false
+					):
+						continue
+				if (
+					roll > 1.0 - CLUTTER_CHANCE
+					and not _near(at, avoid)
+					and not room.under_solid(at)
+				):
+					var small := String(clutter[pick % clutter.size()])
 					layout.props.append(OverworldLayout.PropSpec.new(small, at, spin, size))
+	# あとから置いた飾りの足もとに入った小物は外す（小物を当たり判定に埋めない）
+	var kept: Array[OverworldLayout.PropSpec] = []
+	for p in layout.props:
+		if not (HubProps.is_clutter(p.model) and room.under_solid(p.position)):
+			kept.append(p)
+	layout.props = kept
+
+
+## 飾り（当たり判定あり）を置く縁の帯か。楕円の島は中心からの距離の割合が RIM より外、長方形の庭・小島は
+## 壁から RECT_RIM マスまで。
+static func _on_rim(r: HubPlan.Region, x: int, z: int, at: Vector3) -> bool:
+	if r.is_rect():
+		var inside := mini(
+			mini(x - r.rect.position.x, r.rect.end.x - 1 - x),
+			mini(z - r.rect.position.y, r.rect.end.y - 1 - z)
+		)
+		return inside < RECT_RIM
+	var d := Vector2((at.x - r.center.x) / r.radius.x, (at.z - r.center.y) / r.radius.y)
+	return d.length() > RIM
 
 
 ## 高台の上の見晴らし（ベンチ 1 つと花）。高台の仕掛け（窪みのブロック）から離れた東の端。

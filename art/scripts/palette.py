@@ -49,6 +49,57 @@ LAMP = "#ffd9a0"  # 灯りの色
 PLAYER_COLORS = ["#6fa8dc", "#ec8a6a", "#82b866", "#b794d9"]
 PLAYER_COLORS_DEEP = ["#4f86bd", "#c96a4d", "#5f9548", "#9172b8"]
 
+# --- ワールド（バイオーム）の飾りの色（build_biome_decor.py。docs/adr/0026） ----------------
+# 地形の色（src/game/biome.gd）と同じ系統。禁止の赤・選択の夕日・はちみつと混ざらないよう、大きな面に
+# 鮮やかな赤・だいだいは使わない（花・虹も桃色・薄紫・淡い色から）。
+DESERT_SAND = "#ecd3a2"  # 砂漠: 砂岩・乾いた草
+DESERT_STONE = "#d9b48a"
+DESERT_STONE_DEEP = "#b98f6c"
+CACTUS = "#7fa36a"  # くすんだ緑（若葉 LEAF より灰色寄り）
+CACTUS_LIGHT = "#a8c48c"
+DRY_GRASS = "#c9a96f"
+SEA_SAND = "#f6ecd3"  # 海: 白い砂・貝・小舟
+SHELL = "#fbefe6"
+SHELL_PINK = "#f3cdd3"
+PALM_TRUNK = "#b99a74"
+PALM_LEAF = "#55ab63"
+PALM_LEAF_LIGHT = "#8fd07a"
+FOREST_LEAF = "#3f7a45"  # 森: 深い緑・苔・きのこ
+FOREST_LEAF_LIGHT = "#5f9a52"
+FOREST_BARK = "#6f5038"
+MUSHROOM_CAP = "#e3c7a4"  # きのこの笠は赤にしない（淡い茶）
+MUSHROOM_DOT = "#fff6e6"
+FERN = "#5c9c4e"
+BLOOM_PINK = "#f3bfd6"  # 花: 桃色と薄紫
+BLOOM_LILAC = "#c7b3ea"
+BLOOM_LEAF = "#6ea55a"
+TRELLIS = "#f1e6d6"
+PINE = "#4c7a63"  # 雪: 針葉樹・雪・氷
+SNOW = "#f5f9fd"
+ICE = "#bfe3f5"
+ICE_LIGHT = "#e9f7fe"
+CLOUD = "#ffffff"  # 雲と虹: 雲・淡い虹の結晶
+CLOUD_SHADE = "#e3ebf8"
+RAINBOW_PINK = "#f7cbd8"  # 虹は強い赤から始めない（さんご色の淡い桃から）
+RAINBOW_PEACH = "#fbe3bd"
+RAINBOW_MINT = "#cdeed2"
+RAINBOW_SKY = "#cbe5f8"
+RAINBOW_LILAC = "#ddd0f6"
+BRASS = "#c8aa63"  # からくり: 真ちゅう・鉄・歯車（銅のだいだいは使わない）
+BRASS_DEEP = "#9a7f48"
+IRON = "#6d6a68"
+NIGHT_METAL = "#4b5378"  # 夜: 月の灯り・星の結晶
+NIGHT_ROCK = "#5b6494"
+MOON_GLOW = "#fdf2c8"
+STAR_GLOW = "#fff4c2"
+GLOW_TEAL = "#9fe8dc"
+POT_STONE = "#e7ddcc"  # 温室: 石の鉢・ガラスの枠（素焼きのだいだいは使わない）
+POT_STONE_DEEP = "#cbbda6"
+GLASS = "#d8f1ea"
+FRAME = "#f7f4ec"
+HOUSE_LEAF = "#4f9a68"
+HOUSE_LEAF_LIGHT = "#7cc28e"
+
 # ゲーム側で色を差し替えるマテリアルの名前
 ACCENT = "Accent"
 ACCENT_DEEP = "AccentDeep"

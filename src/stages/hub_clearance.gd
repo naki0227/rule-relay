@@ -90,6 +90,15 @@ func blocker(at: Vector3, radius: float, skip: String = "") -> String:
 	return ""
 
 
+## at が、置いた当たり判定のある置物の足もと（半径）の中か（足もとの小物を、置物の当たり判定に埋めないため）。
+func under_solid(at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	for solid: Array in _solids:
+		if p.distance_to(solid[0]) < float(solid[1]):
+			return true
+	return false
+
+
 ## 置物を置く（当たり判定のある置物は、置ける場所でだけ）。置けたら true。fixed なら置けなかった物を
 ## layout.rejected に残す（建物・立て札など、決まった場所の置物。テストで落とす）。
 func place(

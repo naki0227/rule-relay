@@ -48,6 +48,9 @@ func _ready() -> void:
 		WorldLook.of(self).apply_style(Biome.style_for_stage(def.stage_id))  # ワールドごとの空と光
 	# 地形のどのセルにも能力を渡せる（渡したセルは動くブロックになる）
 	build_terrain(def.terrain_boxes, def.fixed_cells, terrain_style_lookup(def))
+	if def.overworld == null:
+		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
+		BiomeScenery.build_stage(self, def, Biome.style_for_stage(def.stage_id))
 	NatureBuilder.build(self, def.nature)
 	for b in def.blocks:
 		var block := (
