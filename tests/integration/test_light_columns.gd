@@ -57,7 +57,7 @@ func test_columns_vanish_with_the_camera_inside() -> void:
 	await _enter(StageCatalog.HUB_ID)
 	for node in w.find_children("NextBeam", "LightColumn", true, false):
 		columns.append(node as LightColumn)
-	assert_eq(columns.size(), 1, "the hub's next-portal column")
+	assert_eq(columns.size(), 1, "the hub's next-cave column")
 	await _check_columns(columns)
 	await _enter(World3Stages.GAP_RELAY_ID)
 	columns.assign(w.find_children("Beam", "LightColumn", true, false))

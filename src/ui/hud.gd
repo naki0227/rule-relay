@@ -13,6 +13,8 @@ var world: GameWorld
 var radial_menu: RadialMenu
 var inventory: InventoryPanel
 var pause_menu: PauseMenu
+## 広場の洞くつの中で開くワールドの地図（GameRoot が開く。docs/adr/0027）
+var world_map: WorldMap
 var toasts: ToastStack
 var crosshair: Crosshair
 ## 願いの行き先が画面の外にあるときの矢印。
@@ -65,7 +67,13 @@ func is_inventory_open() -> bool:
 
 ## メニュー（Esc・その上の「せってい」・持ち物）を開いているか。BGM を少し下げるのに使う。
 func is_menu_open() -> bool:
-	return is_inventory_open() or (pause_menu != null and pause_menu.is_open())
+	return (
+		is_inventory_open() or is_world_map_open() or (pause_menu != null and pause_menu.is_open())
+	)
+
+
+func is_world_map_open() -> bool:
+	return world_map != null and world_map.is_open()
 
 
 func toggle_inventory() -> bool:
@@ -401,6 +409,11 @@ func _build() -> void:
 	inventory.play_sound = play_ui
 	inventory.visible = false
 	_root.add_child(inventory)
+
+	world_map = WorldMap.new()
+	world_map.name = "WorldMap"
+	world_map.play_sound = play_ui
+	_root.add_child(world_map)
 
 	pause_menu = PauseMenu.new()
 	pause_menu.world = world

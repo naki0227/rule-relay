@@ -164,7 +164,7 @@ func facing() -> float:
 	return _facing
 
 
-## 体をその向きへすぐ向ける（広場でポータルの前に戻ったとき。PartyDirector）。
+## 体をその向きへすぐ向ける（広場で洞くつの前に戻ったとき。PartyDirector）。
 func face(yaw: float) -> void:
 	_facing = yaw
 	if _visual != null:

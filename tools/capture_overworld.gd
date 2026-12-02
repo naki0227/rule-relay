@@ -5,11 +5,11 @@ extends SceneTree
 ##     godot --rendering-driver vulkan --resolution 1280x720 \
 ##     --script res://tools/capture_overworld.gd -- <state> <view> out.png
 ## state: first（製品版の初めて: 何もクリアしていない・地方は閉じている）/ all（全部開けて全部クリア）
-## view: spawn（出現地点の後ろから）/ aerial（上から全体）/ meadow（草原を斜め上から）/ portal（門の近く）/
+## view: spawn（出現地点の後ろから）/ aerial（上から全体）/ meadow（草原を斜め上から）/ portal（町の広場の近く）/
 ##       village（クリアで建った建物と住む生き物）/ puzzle（草原の西の高台と札の門）
-## 置き場所の見直し（docs/images/hub-layout/。docs/adr/0025）の画面は、ポータルと建物の位置から構図を決めるので、
-## 地方の形が変わっても同じ場所を撮れる: islet（O2 の小島）/ plaza（W1 の門の弧）/ developed（育った W1 の
-## 建物と住む生き物。state は all）/ overview（全体を斜め上から）
+## 置き場所の見直し（docs/images/hub-layout/。docs/adr/0025）の画面は、洞くつと建物の位置から構図を決めるので、
+## 地方の形が変わっても同じ場所を撮れる: islet（O2 の小島）/ plaza（W1 の町の広場）/ developed（育った町の
+## 建物と住む生き物。state は all）/ overview（全体を斜め上から）。町と洞くつの画面は capture_hub_town.gd
 
 const MAX_STEP_FRAMES := 90
 
@@ -82,15 +82,11 @@ func _capture() -> void:
 	quit()
 
 
-## そのワールドのポータルの真ん中。
+## そのワールドの地方の広場と洞くつの口の真ん中。
 func _middle(world: StageWorld, world_id: String) -> Vector3:
-	var sum := Vector3.ZERO
-	var count := 0
-	for p in world.def.overworld.portals:
-		if CampaignPlan.slot(p.stage_id).world_id == world_id:
-			sum += p.position
-			count += 1
-	return sum / maxf(count, 1.0)
+	var r := HubPlan.region(world_id)
+	var plaza := Vector3(r.plaza.x, float(r.height), r.plaza.y)
+	return plaza.lerp(world.def.overworld.cave(world_id).position, 0.5)
 
 
 func _look(camera: Camera3D, from: Vector3, at: Vector3, fov: float) -> void:

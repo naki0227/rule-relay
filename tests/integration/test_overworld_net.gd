@@ -1,7 +1,7 @@
 extends TestCase
 ## 2 人の広場（オーバーワールド）: 協力中の広場はホストの進行で決まる（参加者の自分の進行ではない）。
-## 参加者はホストと同じ地形・ポータル・住む生き物を見て、自分の出現地点に立ち、ホストがポータルに入ると
-## 一緒にステージへ行く。部屋の組み立ては net_party.gd（docs/adr/0013）。
+## 参加者はホストと同じ地形・洞くつ・住む生き物を見て、自分の出現地点に立ち、ホストが洞くつの地図でステージを
+## 選ぶと一緒にステージへ行く。部屋の組み立ては net_party.gd（docs/adr/0013・0027）。
 
 const NetParty := preload("res://tests/integration/net_party.gd")
 
@@ -32,7 +32,7 @@ func _has_bridge(def: StageDef) -> bool:
 	return false
 
 
-func test_two_players_share_the_hosts_overworld_and_enter_a_portal_together() -> void:
+func test_two_players_share_the_hosts_overworld_and_enter_a_stage_together() -> void:
 	party.host().all_stages_open = false
 	party.host().all_regions_open = false
 	_clear_on_host(StageCatalog.QUARRY_ID)
@@ -42,17 +42,16 @@ func test_two_players_share_the_hosts_overworld_and_enter_a_portal_together() ->
 	var seen := client.world.def
 	assert_false(client.progress.has_cleared(StageCatalog.QUARRY_ID), "the client never cleared it")
 	assert_true(_has_bridge(seen), "the client sees the bridge opened by the host's clear")
-	assert_true(seen.overworld.portal(StageCatalog.BELL_ID).open, "same open portals as the host")
-	assert_false(seen.overworld.portal(StageCatalog.THREE_BELLS_ID).open)
+	assert_true(seen.overworld.cave("w2").open, "same open caves as the host")
+	assert_false(seen.overworld.cave("w3").open)
+	var entries := client.map_entries("w2")
+	assert_true(entries[0].open, "the client's map opens the same stages as the host's")
+	assert_false(entries[1].open)
 	assert_ne(seen.overworld.resident(StageCatalog.QUARRY_ID), null, "same residents as the host")
 	var spawn := client.world.spawn_for(party.pid(1))
 	assert_lt(client.world.player.global_position.distance_to(spawn), 1.0, "own spawn point")
-	# ホストが導入のポータルに入ると、2 人とも導入へ
-	var host_world := party.world(0)
-	var intro := host_world.def.overworld.portal(StageCatalog.INTRO_ID)
-	host_world.player.global_position = intro.position + Vector3(0.0, 0.1, 0.0)
-	await wait_physics_frames(4)
-	host_world.interact(null)
+	# ホストが地図で導入を選ぶと、2 人とも導入へ（ホストが決める）
+	party.host().choose_stage(StageCatalog.INTRO_ID)
 	await party.until(
 		func() -> bool: return client.stage_id == StageCatalog.INTRO_ID, "the client follows"
 	)

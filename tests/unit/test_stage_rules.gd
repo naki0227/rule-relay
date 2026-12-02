@@ -196,18 +196,21 @@ func test_goal_area_is_found_inside_all_of() -> void:
 	assert_false(ClearCondition.activate("bell").goal_area().has_volume())
 
 
-## 広場（ハブ）には、どのステージにもポータル（入口）がある。ポータルは地面の上に立つ（docs/adr/0013）。
-func test_hub_has_an_entrance_for_every_stage() -> void:
+## 広場（ハブ）には、どのワールドにも洞くつがあり、作ってあるステージはどれもそのワールドの地図に並ぶ。
+## 洞くつの口の前は地面の上（docs/adr/0013・0027）。
+func test_hub_has_a_cave_for_every_world_and_every_stage_is_on_a_map() -> void:
 	var hub := StageCatalog.hub()
 	assert_true(hub.is_hub())
-	var ids := PackedStringArray()
-	for e in hub.entrances:
-		ids.append(e.stage_id)
-		assert_true(e.area.has_point(e.position + Vector3(0, 0.5, 0)), "entrance inside its area")
-		var top := _ground_top(hub, floori(e.position.x), floori(e.position.z))
-		assert_eq(top, roundi(e.position.y), "entrance for %s stands on the ground" % e.stage_id)
+	assert_eq(hub.overworld.caves.size(), CampaignPlan.worlds().size())
+	for c in hub.overworld.caves:
+		var front := c.position + Basis(Vector3.UP, c.facing) * Vector3.FORWARD * 0.5
+		var top := _ground_top(hub, floori(front.x), floori(front.z))
+		assert_eq(top, roundi(c.position.y), "the %s cave opens on the ground" % c.world_id)
+		assert_true(c.trigger.has_point(c.trigger.get_center()), "a trigger volume")
 	for def in StageCatalog.all_stages():
-		assert_true(ids.has(def.stage_id), "entrance for %s" % def.stage_id)
+		var slot := CampaignPlan.slot(def.stage_id)
+		assert_ne(slot, null, "%s is in a world" % def.stage_id)
+		assert_ne(hub.overworld.cave(slot.world_id), null, "%s has a cave" % def.stage_id)
 
 
 ## 地形の箱のうち、マス（x, z）の上面のいちばん高い所（無ければ -100）。

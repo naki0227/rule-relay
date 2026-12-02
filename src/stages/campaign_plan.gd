@@ -4,7 +4,7 @@ extends RefCounted
 ## 設計の理由と全体の表は docs/adr/0013-overworld-and-campaign.md と docs/campaign-plan.md。
 ##
 ## - ステージの枠（Slot）は、まだ作っていないステージの分もある。作ったら、その stage_id のステージを
-##   StageCatalog.all_stages() に足すだけで、広場のその地方にポータルが現れる（並行で作る人のための入口）。
+##   StageCatalog.all_stages() に足すだけで、広場のそのワールドの洞くつの地図に現れる（並行で作る人のための入口）。
 ## - 能力の開放（grants）は「広場で使える能力」。ステージの開始時の能力はステージの定義が決める
 ##   （RewardTable の方針どおり、恒久的な強化でステージのパズルを崩さない）。
 ## - ワールドの地方は、opened_by のステージをクリアすると開く（橋が架かる・岩がどく・階段がせり上がる）。
@@ -36,7 +36,7 @@ static var _built: Dictionary[String, Array] = {}
 ## ステージ1つ分の枠。
 class Slot:
 	var stage_id: String
-	## 仮の題（まだ作っていないステージは、この題でポータルを出す予定）
+	## 仮の題（まだ作っていないステージの、計画の上での題）
 	var title: String
 	## このステージの新しい仕掛け・組み合わせ（短い説明）
 	var gimmick: String
@@ -47,12 +47,8 @@ class Slot:
 	## クリアで広場に住む生き物の種類（OverworldResident.SPECIES のキー）と色
 	var species: String = "bunny"
 	var tint: Color = Color.WHITE
-	## クリアで建つ建物のモデル名（"ow_house" など）
+	## クリアで建つ建物のモデル名（"ow_house" など。HubPlan.plot_slot の枠だけが建てる）
 	var building: String = "ow_house"
-	## ポータルの位置（地面の上。マスの中心）と、ポータルの正面の向き（ラジアン。0 は北を向く）。
-	## 広場の地方の弧から決まる（HubPlan.portal_spots）
-	var portal: Vector3 = Vector3.ZERO
-	var facing: float = PI
 	## ワールドの中の番号（1 から）
 	var number: int = 0
 	var world_id: String = ""
@@ -71,8 +67,6 @@ class World:
 	## 寄り道のワールドの入口の見つけ方（説明）
 	var secret: String = ""
 	var slots: Array[Slot] = []
-	## 寄り道のワールドの入口（準備中の門）を置く位置
-	var teaser: Vector3 = Vector3.ZERO
 
 	func _init(p_id: String, p_name: String, p_opened_by: String) -> void:
 		id = p_id
@@ -250,24 +244,10 @@ static func _build() -> Array[World]:
 	result.append(_garden())
 	result.append(_peaks())
 	result.append(_summit())
-	# 寄り道のワールド（ステージの題・入口・ポータルの並びは OptionalWorldPlan。docs/campaign-plan.md）
+	# 寄り道のワールド（ステージの題・開き方は OptionalWorldPlan。docs/campaign-plan.md）
 	for id: String in OptionalWorldPlan.IDS:
 		result.append(_optional(id))
-	for w in result:
-		_place_portals(w)
 	return result
-
-
-## ポータルの場所と向きを、広場のその地方の弧から決める（HubPlan。docs/adr/0025）。寄り道の準備中の門は
-## 1 つ目のポータルの場所。
-static func _place_portals(w: World) -> void:
-	var spots := HubPlan.portal_spots(w.id, w.slots.size())
-	for i in w.slots.size():
-		w.slots[i].portal = spots[i][0] as Vector3
-		w.slots[i].facing = float(spots[i][1])
-	if w.optional:
-		var first := HubPlan.portal_spots(w.id, 1)[0][0] as Vector3
-		w.teaser = first if w.slots.is_empty() else w.slots[0].portal
 
 
 static func _slot(

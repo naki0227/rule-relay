@@ -116,18 +116,21 @@ func test_stages_open_in_campaign_order_inside_a_world() -> void:
 # --- 広場 -----------------------------------------------------------------------
 
 
-func test_overworld_has_a_portal_for_every_stage_and_the_intro_ahead_of_spawn() -> void:
+## 広場にはワールドごとに洞くつが 1 つ（ステージごとの門は無い）。最初の W1 の洞くつは開いていて、出現地点
+## （町の広場）から北を向いた画面に入る。どの口も、その地方の地面の高さ。
+func test_overworld_has_a_cave_per_world_and_the_w1_cave_ahead_of_spawn() -> void:
 	var def := Overworld.build(OverworldState.first_visit())
 	assert_true(def.problems().is_empty(), str(def.problems()))
-	assert_eq(def.overworld.portals.size(), StageCatalog.all_stages().size())
-	var intro := def.overworld.portal(StageCatalog.INTRO_ID)
-	assert_true(intro.first and intro.open, "the intro portal is the first one and open")
-	var ahead := intro.position - def.spawn_point(0)
-	assert_lt(absf(ahead.x), 0.6, "straight ahead of the first spawn")
+	assert_eq(def.overworld.caves.size(), CampaignPlan.worlds().size())
+	var w1 := def.overworld.cave("w1")
+	assert_true(w1.open and w1.next, "the W1 cave is open and glows")
+	var ahead := w1.position - def.spawn_point(0)
 	assert_lt(ahead.z, 0.0, "to the north")
-	assert_false(def.overworld.portal(StageCatalog.RELAY_ID).open, "locked until the intro")
-	for p in def.overworld.portals:
-		assert_eq(_top(def, floori(p.position.x), floori(p.position.z)), roundi(p.position.y))
+	assert_lt(absf(atan2(ahead.x, -ahead.z)), deg_to_rad(30.0), "in view from the spawn")
+	assert_false(def.overworld.cave("w2").open, "W2 is closed until 1-6")
+	for c in def.overworld.caves:
+		var front := c.position + Basis(Vector3.UP, c.facing) * Vector3.FORWARD * 0.5
+		assert_eq(_top(def, floori(front.x), floori(front.z)), roundi(c.position.y), c.world_id)
 
 
 func test_locked_regions_are_cut_off_by_geometry_until_the_clear() -> void:
@@ -151,15 +154,16 @@ func test_cleared_stages_bring_a_resident_and_a_building() -> void:
 	var layout := Overworld.build(state).overworld
 	assert_eq(layout.residents.size(), 2)
 	assert_eq(layout.resident(StageCatalog.HILL_ID).species, "wish")
-	assert_eq(layout.buildings().size(), 0, "buildings wait for the middle and last clears")
-	assert_true(layout.portal(StageCatalog.HILL_ID).cleared)
-	# 区画が 2 つの地方は、真ん中（難しい枠）と最後の枠のクリアで建つ（docs/adr/0025）
+	assert_eq(layout.buildings().size(), 0, "a building waits for the world's last clear")
+	assert_eq(layout.cave("w1").cleared, 2, "the sign counts the clears")
+	# 区画が 1 つのワールドは、最後の枠のクリアで町の区画に建つ（docs/adr/0027）
 	state.cleared.append("w1_lift_steps")
-	assert_eq(Overworld.build(state).overworld.buildings().size(), 1, "the middle clear")
+	assert_eq(Overworld.build(state).overworld.buildings().size(), 0, "not the middle clear")
 	state.cleared.append(StageCatalog.QUARRY_ID)
-	var two := Overworld.build(state).overworld.buildings()
-	assert_eq(two.size(), 2, "and the last clear")
-	assert_eq(two[1].model, CampaignPlan.slot(StageCatalog.QUARRY_ID).building)
+	var built := Overworld.build(state).overworld.buildings()
+	assert_eq(built.size(), 1, "the last clear of W1")
+	assert_eq(built[0].model, CampaignPlan.slot(StageCatalog.QUARRY_ID).building)
+	assert_eq(OverworldLayout.region_of(built[0].position), "w1", "in the town")
 
 
 func test_overworld_loadout_has_moves_jump_and_unlocked_abilities() -> void:
@@ -191,17 +195,16 @@ func test_state_survives_the_network_round_trip() -> void:
 	assert_true(broken.cleared.is_empty(), "a broken value becomes the default")
 
 
-## クリアした後の看板: 次の門が「つぎはここ」、どの看板にも開発の注記「（仮）」は出ない。
-func test_the_next_portal_sign_after_a_clear_has_no_developer_notes() -> void:
+## クリアした後: 次に遊ぶステージ（地図の「つぎはここ」）は計画の次の枠。立て札にもステージ名にも開発の注記
+## 「（仮）」は出ない。
+func test_the_next_stage_after_a_clear_has_no_developer_notes() -> void:
 	var state := OverworldState.new()  # 試遊の版（全部開いている）
 	state.cleared = PackedStringArray([StageCatalog.INTRO_ID])
+	assert_eq(
+		OverworldLayout.recommended_stage(state), StageCatalog.RELAY_ID, "the next in the plan"
+	)
 	var def := Overworld.build(state)
-	var relay := def.overworld.portal(StageCatalog.RELAY_ID)
-	assert_true(relay.next, "the next stage in the plan")
-	var portal := OverworldPortal.new()
-	for p in def.overworld.portals:
-		portal.spec = p
-		assert_false(portal.caption().contains("（仮）"), portal.caption())
-	portal.spec = relay
-	assert_true(portal.caption().begins_with("つぎはここ"), portal.caption())
-	portal.free()
+	for c in def.overworld.caves:
+		assert_false(c.caption().contains("（仮）"), c.caption())
+	for s in CampaignPlan.slots():
+		assert_false(CampaignPlan.stage_name(s.stage_id).contains("（仮）"), s.stage_id)

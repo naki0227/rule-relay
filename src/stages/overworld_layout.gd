@@ -2,12 +2,11 @@ class_name OverworldLayout
 extends RefCounted
 ## 広場（オーバーワールド）の見た目と小さな発見の置き場所（純粋なデータ。Overworld が作り、
 ## OverworldDressing がノードにする）。ルールは持たない（地形・ブロック・鐘は StageDef）。
-## 置物のうち足もとの小物以外は当たり判定を持ち、決まった場所（HubPlan の区画）か、門・道・戻る場所から
-## 離れた場所（HubClearance）にだけ置く（docs/adr/0025）。地方の形は HubPlan（region_of）。
+## 置物のうち足もとの小物以外は当たり判定を持ち、決まった場所（HubPlan の町・区画）か、洞くつの口・道・戻る場所から
+## 離れた場所（HubClearance）にだけ置く（docs/adr/0025・0027）。地方の形は HubPlan（region_of）。
 
-var portals: Array[PortalSpec] = []
-## 寄り道のワールドの入口（まだステージが無いので、閉じた門だけ）
-var teasers: Array[TeaserSpec] = []
+## ワールドごとの洞くつ（入ると地図が開き、そこでステージを選ぶ。docs/adr/0027）
+var caves: Array[CaveSpec] = []
 ## クリアしたステージの生き物（広場に住む）
 var residents: Array[ResidentSpec] = []
 ## 建物・木・草花などの置物
@@ -20,33 +19,33 @@ var signs: Array[SignSpec] = []
 var rejected: PackedStringArray = PackedStringArray()
 
 
-class PortalSpec:
-	var stage_id: String
-	var label: String
+## ワールドの洞くつ 1 つ（HubPlan.Cave の口と、そのワールドの進み具合）。
+class CaveSpec:
+	var world_id: String
 	var title: String
-	var target_minutes: int
+	## 口の面の真ん中（地面の高さ）と、口が外を向く向き（ラジアン。0 は北を向く）
 	var position: Vector3
 	var facing: float
+	## 入ると地図が開く箱（くぼみの奥）と、くぼみ全体の箱
+	var trigger: AABB
+	var alcove: AABB
+	## そのワールドの地方が開いているか（本編は橋・階段で歩いて行ける。寄り道は秘密の入口も見つけた）
 	var open: bool
-	var cleared: bool
-	var hard: bool
-	var first: bool = false
-	## はじまりの草原（W1）で次に遊ぶステージ（開いていて、まだクリアしていない最初の枠）。光の柱で示す
-	## （docs/w1-teaching.md。初めての人が広場で迷わないように。W1 をクリアしきったら、どの門にも付かない）。
+	## クリアしたステージの数と、作ってあるステージの数（立て札の「鐘の谷 3/6」）
+	var cleared: int = 0
+	var total: int = 0
+	## 次に遊ぶとよいステージのワールド（光の柱と、口の明かりを強くする。OverworldLayout.recommended）
 	var next: bool = false
-	## ステージから戻ったときに立つ場所（4 人分。ポータルの前、入口の箱の外。PortalSpots）と、そこで向く向き
-	## （ポータルに背を向けて広場の側）。空なら出現地点へ戻す。
+	## ステージから戻ったときに立つ場所（4 人分。口の外、くぼみの外。CaveSpots）と、並ぶ向き（口に背を向けて外）
 	var returns: Array[Vector3] = []
 	var return_yaw: float = PI
-	## 戻ったときに体と視点を向ける向き（PortalSpots.view_yaw）。視点のカメラがポータルの門に入り込まず、
-	## 門が人の横に見える向き（「いまこの門から出てきた」）。広場の側を向くのは return_yaw と同じ。
+	## 戻ったときに体と視点を向ける向き（CaveSpots）。カメラが山に入り込まず、次の洞くつが見える向き
 	var return_view_yaw: float = PI
 
-
-class TeaserSpec:
-	var title: String
-	var position: Vector3
-	var facing: float = PI
+	## 立て札の文（ワールドの名前と進み具合。閉じていれば 2 行目に知らせ）。
+	func caption() -> String:
+		var head := "%s %d/%d" % [title, cleared, total]
+		return head if open else "%s\nまだ開いていない" % head
 
 
 class ResidentSpec:
@@ -87,6 +86,8 @@ class SecretSpec:
 class SignSpec:
 	var position: Vector3
 	var text: String
+	## 洞くつの立て札ならそのワールド（文は進み具合で変わる。CaveSpec.caption）。地方の道の立て札は ""
+	var world_id: String = ""
 
 	func _init(at: Vector3, p_text: String) -> void:
 		position = at
@@ -99,28 +100,37 @@ static func region_of(position: Vector3) -> String:
 	return HubPlan.region_of(position)
 
 
-## 次に遊ぶとよいポータル（広場へ戻ったとき、体と視点をこれへ向ける。PortalSpots.face_next）。
-## はじまりの草原の「つぎはここ」（next。光の柱の門）があればそれ。無ければ、本編のワールドの順で、開いていて
-## まだクリアしていない最初のポータル。どれも無ければ null。
-func recommended() -> PortalSpec:
-	for p in portals:
-		if p.next:
-			return p
-	for p in portals:
-		var slot := CampaignPlan.slot(p.stage_id)
-		if slot == null or not p.open or p.cleared:
-			continue
-		var world := CampaignPlan.world(slot.world_id)
-		if world != null and not world.optional:
-			return p
+## 次に遊ぶとよいステージ（広場へ戻ったとき、体と視点をその洞くつへ向ける。地図ではそのステージを光らせる）。
+## はじまりの草原から、本編のワールドの順で、開いていてまだクリアしていない最初のステージ。無ければ ""。
+static func recommended_stage(state: OverworldState) -> String:
+	for w in CampaignPlan.main_worlds():
+		for s in CampaignPlan.built_slots(w):
+			if state.is_stage_open(s.stage_id) and not state.has_cleared(s.stage_id):
+				return s.stage_id
+	return ""
+
+
+## 次に遊ぶとよいステージの洞くつ（無ければ null）。
+func recommended() -> CaveSpec:
+	for c in caves:
+		if c.next:
+			return c
 	return null
 
 
-func portal(stage_id: String) -> PortalSpec:
-	for p in portals:
-		if p.stage_id == stage_id:
-			return p
+func cave(world_id: String) -> CaveSpec:
+	for c in caves:
+		if c.world_id == world_id:
+			return c
 	return null
+
+
+## その場所が、どの洞くつの地図が開く箱の中か（無ければ ""）。
+func cave_at(at: Vector3) -> String:
+	for c in caves:
+		if c.trigger.has_point(at + Vector3(0.0, 0.1, 0.0)):
+			return c.world_id
+	return ""
 
 
 func resident(stage_id: String) -> ResidentSpec:

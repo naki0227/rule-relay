@@ -22,7 +22,6 @@ const MODELS: Array[String] = [
 	"hub_bench",
 	"critter_bunny",
 	"critter_lamb",
-	"portal_arch",
 	"ow_house",
 	"ow_windmill",
 	"ow_fountain",
@@ -117,8 +116,8 @@ func test_moving_models_have_a_skeleton_and_their_animations() -> void:
 				)
 
 
-func test_windmill_and_portal_move_by_animation() -> void:
-	for pair: Array in [["ow_windmill", &"spin"], ["portal_arch", &"swirl"]]:
+func test_windmill_moves_by_animation() -> void:
+	for pair: Array in [["ow_windmill", &"spin"]]:
 		var model := ModelLibrary.instantiate(String(pair[0]))
 		_keep(model)
 		var players := model.find_children("*", "AnimationPlayer", true, false)
@@ -189,35 +188,29 @@ func test_kit_uses_its_own_model() -> void:
 	assert_ne(model.find_child("Kit", true, false), null, "child creature mesh")
 
 
-## 広場（オーバーワールド）は飾り付けられ、入口はどれもワープの門（ポータル）。閉じた門は渦が灰色。
-func test_overworld_is_dressed_and_entrances_are_portals() -> void:
+## 広場（オーバーワールド）は飾り付けられ、ワールドごとに洞くつの口が 1 つ（ポータルの門は無い）。開いている
+## 洞くつは奥が光り、閉じている洞くつ（寄り道は入口を見つけるまで）は暗い。次に遊ぶ洞くつには光の柱。
+func test_overworld_is_dressed_and_each_world_has_a_cave_mouth() -> void:
 	var world := StageWorld.new()
 	_keep(world)
 	world.setup(Overworld.build(OverworldState.first_visit()))
 	tree.root.add_child(world)
 	var dressing := world.get_node_or_null("OverworldDressing")
 	assert_ne(dressing, null)
-	assert_gt(OverworldDressing.prop_count(dressing), 40, "trees, flowers, lamps, benches")
-	var portals := dressing.find_children("Portal_*", "OverworldPortal", false, false)
-	assert_eq(portals.size(), world.def.entrances.size(), "one portal per entrance")
-	var intro := dressing.get_node("Portal_%s" % StageCatalog.INTRO_ID) as OverworldPortal
-	var relay := dressing.get_node("Portal_%s" % StageCatalog.RELAY_ID) as OverworldPortal
-	assert_true(intro.is_open())
-	assert_true(intro.caption().contains("はじめはここから"))
-	assert_false(relay.is_open())
-	assert_true(relay.caption().contains("まだ開いていない"))
-	var swirl_color := _override_color(relay, "SwirlDeep")
-	assert_eq(swirl_color, OverworldPortal.DIM_SWIRL, "a locked portal is dim")
-	# 寄り道のワールドは、ステージを作ってあればポータル（入口を見つけるまで閉じている）、無ければ準備中の門
+	assert_gt(OverworldDressing.prop_count(dressing), 40, "trees, flowers, the town")
+	assert_eq(dressing.find_children("Portal_*", "", true, false).size(), 0, "no portal arches")
+	var mouths := dressing.find_children("Cave_*", "CaveMouth", false, false)
+	assert_eq(mouths.size(), CampaignPlan.worlds().size(), "one cave per world")
+	var w1 := dressing.get_node("Cave_w1") as CaveMouth
+	var w2 := dressing.get_node("Cave_w2") as CaveMouth
+	assert_true(w1.has_glow(), "the open W1 cave glows")
+	assert_true(w1.has_next_beam(), "and has the orange beam")
+	assert_false(w2.has_glow(), "a closed cave is dark")
+	assert_false(w2.has_next_beam())
 	for w in CampaignPlan.worlds():
-		if not w.optional:
-			continue
-		var built := CampaignPlan.built_slots(w)
-		if built.is_empty():
-			assert_ne(dressing.get_node_or_null("Teaser_%s" % w.display_name), null, w.id)
-			continue
-		var first := dressing.get_node("Portal_%s" % built[0].stage_id) as OverworldPortal
-		assert_false(first.is_open(), "%s is sealed until its secret entrance is found" % w.id)
+		if w.optional:
+			var mouth := dressing.get_node("Cave_%s" % w.id) as CaveMouth
+			assert_false(mouth.has_glow(), "%s is dark until its secret entrance is found" % w.id)
 
 
 func _override_color(root: Node, material_name: String) -> Color:

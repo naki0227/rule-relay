@@ -43,8 +43,6 @@ var prohibitions: Array[RuleAction.Kind] = []
 ## 参加人数 → その人数のときに置く補助（PlacementSpec の配列）。無い人数は補助なし。
 var helpers: Dictionary[int, Array] = {}
 var clear_condition: ClearCondition = ClearCondition.none()
-## ハブだけが使う: ステージの入口（探索して見つける。引き継ぎ仕様 2-2）。
-var entrances: Array[EntranceSpec] = []
 ## チェックポイントの台座の位置（ID は "cp0"・"cp1"… の順）。1人が触れたらチーム共通になる。
 var checkpoints: Array[Vector3] = []
 ## 帰り道の台座（F で出現地点＝広場へ戻る）。手分けするステージで、枝道の奥から広場へ戻るため。
@@ -177,17 +175,6 @@ class HintSpot:
 
 
 ## ハブのステージ入口。area に入るとそのステージへ入れる（入り方の UI は実行時の層が決める）。
-class EntranceSpec:
-	var stage_id: String
-	var position: Vector3
-	var area: AABB
-
-	func _init(p_stage_id: String, p_position: Vector3, p_area: AABB) -> void:
-		stage_id = p_stage_id
-		position = p_position
-		area = p_area
-
-
 ## 参加順 index のプレイヤーのホットバー（スロット順の行動）。
 func loadout_for(index: int) -> Array[RuleAction.Kind]:
 	var result: Array[RuleAction.Kind] = []
@@ -222,8 +209,9 @@ func block(key: String) -> BlockSpec:
 	return null
 
 
+## 広場（オーバーワールド）か。ステージは広場の洞くつの地図から選ぶ（docs/adr/0027）。
 func is_hub() -> bool:
-	return not entrances.is_empty()
+	return overworld != null
 
 
 ## 定義の矛盾を列挙する（テスト用）。空なら正常。

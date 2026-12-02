@@ -6,8 +6,8 @@ extends RefCounted
 ##
 ## 開き方（docs/campaign-plan.md「寄り道のワールドの開き方」）: opened_by のステージをクリアし、さらに広場の
 ## 秘密の入口（庭・小島）に誰かが入ると、その発見が進行に保存され（PlayerProgress.found_secrets）、
-## 寄り道の 1 つ目のポータルが開く。あとは本編と同じく、前のステージをクリアすると次が開く。
-## ポータルは入口の庭（小島）の中に弧で並べる（HubPlan。となりと 6 m 以上。docs/adr/0025）。
+## 寄り道の 1 つ目のステージが開く。あとは本編と同じく、前のステージをクリアすると次が開く。
+## ステージは入口の庭（小島）の洞くつの地図で選ぶ（HubPlan。docs/adr/0027）。
 
 const IDS: PackedStringArray = ["o1", "o2", "o3"]
 ## 各ステージの仕掛けの組み合わせ（docs/campaign-plan.md の表に出る短い説明）
@@ -55,7 +55,7 @@ static func secret(id: String) -> String:
 	return "はじまりの草原の南西、札の門の奥の庭（門の札を回収して手放してから A を渡す）"
 
 
-## [題, 新しい仕掛け・組み合わせ, 住む生き物] の並び（ステージの順）。ポータルの場所は広場の庭・小島の弧
+## [題, 新しい仕掛け・組み合わせ, 住む生き物] の並び（ステージの順）。洞くつの場所は広場の庭・小島（HubPlan）
 ## （HubPlan）。
 static func slots(id: String) -> Array:
 	match id:

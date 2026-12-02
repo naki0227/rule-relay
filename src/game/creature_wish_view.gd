@@ -270,11 +270,11 @@ func _fit_on(cam: Camera3D, point: Vector3, half_m: Vector2) -> Vector2:
 	return Vector2(fit.x, fit.y * on_screen_alpha(center, half_px, view))
 
 
-## カメラからのきょりでの [画面での大きさを止める倍率, 濃さ]（門の文字と同じ決まり。OverworldPortal.fit_label）。
+## カメラからのきょりでの [画面での大きさを止める倍率, 濃さ]（3D の文字と同じ決まり。KeyLabel3D.fit）。
 static func near_fit(distance: float) -> Vector2:
-	var scale := clampf(distance / OverworldPortal.LABEL_FULL_AT, 0.05, 1.0)
-	var span := OverworldPortal.LABEL_FADE_FROM - OverworldPortal.LABEL_GONE_AT
-	return Vector2(scale, clampf((distance - OverworldPortal.LABEL_GONE_AT) / span, 0.0, 1.0))
+	var scale := clampf(distance / KeyLabel3D.FULL_AT, 0.05, 1.0)
+	var span := KeyLabel3D.FADE_FROM - KeyLabel3D.GONE_AT
+	return Vector2(scale, clampf((distance - KeyLabel3D.GONE_AT) / span, 0.0, 1.0))
 
 
 ## 画面の中心 center・半分の大きさ half_px（ピクセル）の四角が、画面 view にどれだけ入っているかでの濃さ（0〜1）。

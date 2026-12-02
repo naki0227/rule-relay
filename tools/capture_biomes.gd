@@ -40,12 +40,11 @@ func _run() -> void:
 		var region := HubPlan.region(target)
 		var plaza := Vector3(region.plaza.x, float(region.height), region.plaza.y)
 		world.player.global_position = plaza + Vector3(0.0, 0.2, 0.0)
-		# 弧の真ん中の門の反対側（広場の手前）から、弧と地方の縁を入れる
-		var mid := deg_to_rad(
-			(region.arc_from + region.arc_to) * 0.5 if region.angles.is_empty() else 0.0
-		)
-		var toward := Vector3(sin(mid), 0.0, -cos(mid))
-		var reach := maxf(region.arc_radius.x, region.arc_radius.y)
+		# 地方の広場の手前から、その地方の洞くつの山と地方の縁を入れる
+		var cave := world.def.overworld.cave(target)
+		var toward := Vector3(cave.position.x - plaza.x, 0.0, cave.position.z - plaza.z)
+		toward = toward.normalized() if toward.length() > 1.0 else Vector3.FORWARD
+		var reach := 14.0
 		camera.look_at_from_position(
 			plaza - toward * (reach * 0.9) + Vector3(0.0, reach * 0.62, 0.0),
 			plaza + toward * (reach * 0.45),

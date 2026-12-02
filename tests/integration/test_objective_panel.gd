@@ -75,7 +75,7 @@ func test_the_pause_menu_shows_them_and_can_leave_the_stage() -> void:
 	await wait_physics_frames(5)
 	assert_false(tree.paused)
 	assert_eq(game.director.stage_id, StageCatalog.HUB_ID, "left the stage")
-	var portal := game.director.world.def.overworld.portal(ROLLING)
+	var portal := game.director.world.def.overworld.cave(CampaignPlan.slot(ROLLING).world_id)
 	var at := game.director.world.player.global_position
 	assert_lt(Vector2(at.x - portal.returns[0].x, at.z - portal.returns[0].z).length(), 0.3)
 
