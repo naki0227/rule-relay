@@ -73,10 +73,9 @@
 - 広場: `Biome.for_hub_position(position, region_lookup)`。いまは全部草原。広場の配置の作業が
   `OverworldLayout.region_of(position) -> world_id` を用意したら、`Biome.hub_region_lookup` にその関数を入れる
   （または `StageWorld.terrain_style_lookup` で `region_lookup` として渡す）。overworld 側のファイルを触らずにつなげる。
-  広場の空・霧は `OverworldDressing._soften_fog` の草原のまま。
-- まだのこと（TODO）: SEA・FOREST・FLOWER・CLOUD_RAINBOW・CLOCKWORK・NIGHT・GREENHOUSE の値の作り込み（FLOWER は
-  赤と橙を使わない。禁止と選択の色）、`decor_set` で選ぶ飾り（木・草花・岩・建物）、水の色（`WaterVisual`）、
-  ステージのまわりの景色、広場の地方ごとの空。
+  広場の空・霧は人のいる地方の値へ移る（ADR 0026。前は `OverworldDressing._soften_fog` が草原に固定していた）。
+- まだのこと（TODO）: 2026-12-02 の第 2 段階（ADR 0026）で済んだ。10 のバイオームの値・飾りの組（`BiomeDecor`）・
+  水の色・ステージのまわりの景色（`BiomeScenery`）・広場の地方ごとの空（人のいる地方へなめらかに移す）。
 - 守ること: 色はセルごとに決まるので、地方の境目でも形のすき間はできない（かさは小さいほうにそろえる）。ルールの色
   （禁止の赤・選択の夕日・貸出のはちみつ）を地形に使わない。動かせない縁の岩は、ふつうの岩よりはっきり暗く。
 

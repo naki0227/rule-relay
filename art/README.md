@@ -11,6 +11,7 @@
 | `scripts/build_overworld.py` | 広場のワープの門（`portal_arch`、渦が回る）と、クリアで建つ建物 6 種（家・風車・噴水・畑・見晴らし台・屋台） |
 | `scripts/build_markers.py` | ゴールの旗と四隅の灯り・チェックポイントの台・入口の門・器のメダル（能力／禁止）・装備（ジャンプブーツ・クライミンググローブ）・ダッシュの羽根・生き物の巣（`creature_nest`。小枝を編んだ巣） |
 | `scripts/build_hub_props.py` | 広場の置物（街灯・柵・鉢植え・ベンチ） |
+| `scripts/build_biome_decor.py` | ワールド（バイオーム）ごとの飾り 26 種（サボテン・砂岩・ヤシ・小舟・貝・大きな木・きのこ・シダ・花の茂みと棚・雪の針葉樹・氷・雲・虹の結晶・歯車・管・三日月の灯り・星の結晶・鉢植え・ガラスの枠など。docs/adr/0026）。当たり判定の形は `src/stages/hub_props.gd` の SHAPES |
 | `scripts/build_contraptions.py` | 発射台と鐘（テクスチャを焼き込む） |
 | `scripts/build_nature.py` | 自然の仕掛けと新しい能力の拾える物: かざぐるま（`wind_fan`、骨格付き・羽根は `spin`）・風の木の葉・氷のセル・おもり（重い）・風船（浮く）・足ひれ（泳ぐ）（docs/adr/0015） |
 | `scripts/build_switches.py` | スイッチの仕掛け（重さの板・スイッチの扉・レバー・ワープの石・時の鐘の砂時計）。どれも部品ごとに作り、骨格とアニメーション付き（`docs/adr/0014`） |
@@ -27,6 +28,7 @@ blender -b --factory-startup --python art/scripts/build_assets.py -- block     #
 blender -b --factory-startup --python art/scripts/build_cast.py                # プレイヤー・生き物
 blender -b --factory-startup --python art/scripts/build_markers.py             # 目印・器・装備
 blender -b --factory-startup --python art/scripts/build_hub_props.py           # 広場の置物
+blender -b --factory-startup --python art/scripts/build_biome_decor.py         # ワールドごとの飾り
 blender -b --factory-startup --python art/scripts/build_overworld.py           # ポータル・建物
 blender -b --factory-startup --python art/scripts/build_nature.py             # 風・氷・水と重い・浮く・泳ぐ
 blender -b --factory-startup --python art/scripts/build_switches.py            # スイッチの仕掛け

@@ -3,7 +3,8 @@ extends Resource
 ## ワールドごとの見た目の値（地形の色・岩の層・縁の飾りの量・空・霧・日の光・水の色・飾りの組）。
 ## 値だけを持ち、ルール・当たり判定には何も効かない（docs/adr/0024-natural-terrain-and-biomes.md）。
 ## 作るのは Biome.style(id)。地形（TerrainMesher）は、セルごとにこの値から色と形の揺らぎを決める。
-## 空・霧・日の光は WorldLook.apply_style が使う（広場は草原のまま。ワールドごとの空は次の段階で足す）。
+## 空・霧・日の光・環境光・雲の色・舞う粒は WorldLook.apply_style が使う（広場は人のいる地方の値へなめらかに移す）。
+## まわりの景色（遠い島・下の雲の海や水・空の飾り）は BiomeScenery、飾りの組は BiomeDecor（docs/adr/0026）。
 
 ## 上面（草・砂・雪など）の色。dark と light の間を、広いむら（top_variation）とセルごとの揺らぎで混ぜる。
 @export var top_dark: Color = Color("#6faa4c")
@@ -34,19 +35,40 @@ extends Resource
 @export var root_color: Color = Color("#6f5236")
 ## 縁の小石の色。
 @export var pebble: Color = Color("#c9bca6")
+## どのバイオームか（Biome.Id。舞う粒・空の飾り・景色の形を選ぶ）。
+@export var id: int = 0
 ## 空と空気（WorldLook.apply_style）。
 @export var sky_top: Color = Color("#4a90e2")
 @export var sky_horizon: Color = Color("#cde4f3")
+## 地平線より下の空（島の下に見える色）。
+@export var sky_below: Color = Color("#c4def0")
 @export var fog_color: Color = Color("#cfe3f0")
 @export var fog_density: float = 0.0045
 @export var sun_color: Color = Color(1.0, 0.92, 0.79)
-## 日の光の高さ（度。水平からの角度）。
+## 日の光の高さ（度。水平からの角度）と向き（度。北 0 から時計回り）と強さ。
 @export var sun_elevation: float = 48.0
-## 水の色（WaterVisual。次の段階で使う）。
+@export var sun_yaw: float = -35.0
+@export var sun_energy: float = 1.1
+## 環境光（影の側の明るさ）。夜でもメダル・禁止・光の柱が読める明るさを残す。
+@export var ambient: Color = Color("#fff0da")
+@export var ambient_energy: float = 0.55
+## 島のまわりの遠い雲の色。
+@export var cloud: Color = Color("#fbfdff")
+## 水の色（WaterVisual の水面と、底へ向かう濃い色）。
 @export var water: Color = Color("#7cc4e4")
-## 飾りの組（木・草花・建物の選び方。次の段階で OverworldScenery とステージのまわりが使う）。
+@export var water_deep: Color = Color("#4f8fc0")
+## 島の下: &"haze"（霧だけ）・&"water"（水面。島が水から立つ）・&"clouds"（雲の海）。
+@export var below: StringName = &"haze"
+## 下の水面・雲の海の色。
+@export var below_color: Color = Color("#c4def0")
+## まわりの遠い地形の形（BiomeScenery）: &"hills"・&"mesas"・&"atolls"・&"tall_hills"・&"peaks"・
+## &"cloud_isles"・&"machine_isles"・&"star_isles"・&"glass_isles"。
+@export var scenery: StringName = &"hills"
+## 遠い島から落ちる滝の数（0 なら無し）。
+@export var waterfalls: int = 1
+## 飾りの組の名前（BiomeDecor.SETS は id で引く。名前は表示と確かめ用）。
 @export var decor_set: StringName = &"meadow"
-## 作りかけ（色だけ仮）なら true。次の段階で作り込む。
+## 作りかけ（色だけ仮）なら true。2026-12-02 の第 2 段階で全部を作り込んだので、いまは全部 false。
 @export var provisional: bool = false
 
 

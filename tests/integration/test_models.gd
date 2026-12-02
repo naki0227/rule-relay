@@ -80,6 +80,21 @@ func test_every_model_loads_with_a_mesh() -> void:
 		model.free()
 
 
+## ワールドごとの飾り（art/scripts/build_biome_decor.py。docs/adr/0026）も読み込めて、MultiMesh で並べられる。
+func test_every_biome_decor_model_loads_and_can_be_batched() -> void:
+	for model_name in BiomeDecor.all_models():
+		var model := ModelLibrary.instantiate(model_name)
+		assert_ne(model, null, "%s loads" % model_name)
+		if model == null:
+			continue
+		model.free()
+		assert_false(ModelLibrary.parts(model_name).is_empty(), "%s can be batched" % model_name)
+		var surfaces := 0
+		for part: Array in ModelLibrary.parts(model_name):
+			surfaces += (part[0] as Mesh).get_surface_count()
+		assert_lt(surfaces, 4, "%s: at most 3 materials (draw calls per batch)" % model_name)
+
+
 func test_moving_models_have_a_skeleton_and_their_animations() -> void:
 	for model_name: String in RIGGED:
 		var model := ModelLibrary.instantiate(model_name)

@@ -38,6 +38,9 @@ const TABLE := {
 	"sway": [false, true, true],
 	# 渡す・着地・跳ぶ・クリアの粒（つぶれて戻る動きは低でも出す。手応えの合図なので）
 	"burst": [false, true, true],
+	# ワールドの景色の動く物（カモメ・遠くの歯車の回転・湯気・森の光の筋。BiomeScenery。docs/adr/0026）。
+	# 低では止める・隠す（遠い島・雲の海・虹・星は動かないので低でも出す）
+	"ambient_fx": [false, true, true],
 	# --- 描画の重さ（2026-11-24 の性能の測定。docs/adr/0023） ---
 	# 日の光の影の分割（DirectionalLight3D.ShadowMode）。分割の数だけ、影を落とす物を描き直す
 	"shadow_mode":
@@ -137,10 +140,11 @@ static func measure_configs() -> Array:
 		"motes": 0,
 		"sway": false,
 		"burst": false,
+		"ambient_fx": false,
 		"dof": false,
 	}
 	var configs: Array = [["すべて切る", none]]
-	for key: String in ["glow", "ssao", "soft_shadow", "clouds", "sway", "dof"]:
+	for key: String in ["glow", "ssao", "soft_shadow", "clouds", "sway", "ambient_fx", "dof"]:
 		var one := none.duplicate()
 		one[key] = true
 		configs.append(["%s だけ" % key, one])

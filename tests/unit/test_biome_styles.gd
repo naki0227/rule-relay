@@ -1,0 +1,112 @@
+extends TestCase
+## ワールドごとの見た目の値（Biome・BiomeStyle・BiomeDecor。docs/adr/0026）: 10 のバイオームが作り込まれていて、
+## 大きな面に鮮やかな赤・だいだいを使わず、ルールの色（禁止・選択の夕日・はちみつ・鐘の光の柱）が地面と空の上で
+## 見分けられ、ワールドどうしがはっきり違うこと。
+
+## ルールの色（src/ui/ui_theme.gd・src/game/bell_beam.gd）
+const RULE_COLORS := {
+	"ban": Color("#e0644f"),
+	"selection": Color("#f09a45"),
+	"honey": Color("#e2a72e"),
+	"bell": Color("#5fbfb0"),
+}
+## ルールの色と大きな面の色の最小の差（RGB の距離）
+const RULE_GAP := 0.2
+## 2 つのワールドの見た目の差の最小（上面・崖・空・霧の色の差の合計）
+const WORLD_GAP := 0.35
+
+
+func _ids() -> Array:
+	return Biome.Id.values()
+
+
+## 大きな面の色（上面・崖・空・霧・島の下）。暗い茶（明るさ 0.7 以下）は禁止・選択の色に見えないので数えない。
+static func _large_areas(s: BiomeStyle) -> Array[Color]:
+	var result: Array[Color] = [
+		s.top_dark,
+		s.top_light,
+		s.soil,
+		s.rock,
+		s.sky_top,
+		s.sky_horizon,
+		s.fog_color,
+		s.below_color
+	]
+	result.append_array(s.strata)
+	return result
+
+
+static func _distance(a: Color, b: Color) -> float:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+
+
+func test_every_biome_is_finished() -> void:
+	for id: int in _ids():
+		var s := Biome.style(id)
+		assert_false(s.provisional, "%s is styled" % Biome.Id.keys()[id])
+		assert_eq(s.id, id)
+		assert_true(BiomeDecor.SETS.has(id), "%s has a decor set" % Biome.Id.keys()[id])
+		assert_false(BiomeDecor.solid_models(id).is_empty())
+		assert_false(BiomeDecor.clutter_models(id).is_empty())
+		assert_false(BiomeDecor.far_models(id).is_empty())
+	for world_id: String in Biome.WORLDS:
+		assert_eq(Biome.style(Biome.for_world(world_id)).id, Biome.WORLDS[world_id])
+
+
+func test_no_large_area_is_saturated_red_or_orange() -> void:
+	for id: int in _ids():
+		var s := Biome.style(id)
+		for c in _large_areas(s):
+			var hue := c.h * 360.0
+			var reddish := hue <= 45.0 or hue >= 345.0
+			assert_false(
+				reddish and c.s > 0.5 and c.v > 0.7,
+				"%s uses %s (hue %d, sat %.2f)" % [Biome.Id.keys()[id], c.to_html(false), hue, c.s]
+			)
+	for c in BiomeScenery.RAINBOW:
+		assert_lt(c.s, 0.3, "the rainbow stays pastel: %s" % c.to_html(false))
+
+
+func test_rule_colors_stand_out_on_every_ground_and_sky() -> void:
+	for id: int in _ids():
+		var s := Biome.style(id)
+		for area: Color in [s.top_dark, s.top_light, s.sky_top, s.sky_horizon]:
+			for rule: String in RULE_COLORS:
+				assert_gt(
+					_distance(area, RULE_COLORS[rule]),
+					RULE_GAP,
+					"%s: %s on %s" % [Biome.Id.keys()[id], rule, area.to_html(false)]
+				)
+
+
+func test_fixed_rock_is_clearly_darker_than_rock() -> void:
+	for id: int in _ids():
+		var s := Biome.style(id)
+		assert_lt(s.fixed_rock.get_luminance(), s.rock.get_luminance() - 0.1, Biome.Id.keys()[id])
+
+
+func test_every_two_worlds_look_different() -> void:
+	var ids := _ids()
+	for i in ids.size():
+		for j in range(i + 1, ids.size()):
+			var a := Biome.style(ids[i])
+			var b := Biome.style(ids[j])
+			var gap := (
+				_distance(a.top_color(0.5), b.top_color(0.5))
+				+ _distance(a.strata_color(0.0), b.strata_color(0.0))
+				+ _distance(a.sky_top, b.sky_top)
+				+ _distance(a.fog_color, b.fog_color)
+			)
+			if a.below != b.below or a.scenery != b.scenery:
+				gap += WORLD_GAP
+			assert_gt(
+				gap, WORLD_GAP, "%s vs %s" % [Biome.Id.keys()[ids[i]], Biome.Id.keys()[ids[j]]]
+			)
+
+
+func test_every_solid_decor_has_a_collision_shape_and_clutter_has_none() -> void:
+	for id: int in _ids():
+		for model: String in BiomeDecor.solid_models(id):
+			assert_true(HubProps.is_solid(model), "%s has collision" % model)
+		for model: String in BiomeDecor.clutter_models(id):
+			assert_true(HubProps.is_clutter(model), "%s is ground clutter" % model)

@@ -13,10 +13,16 @@ const SIGN_HEIGHT: float = 1.6
 ## （広場の置物は約 330 個・約 1200 の面で、1 つずつのノードだと描画の呼び出しが面の数だけ要った。
 ## 区画に分けるのは、カメラ・影の範囲の外の区画を描かないため。2026-11-24 の性能の測定）。
 const PROP_BATCH: float = 32.0
+## 広場の霧の薄さ（島の霧の濃さに掛ける。前の固定の 0.0016 と同じ。_soften_fog）
+const HUB_FOG_SCALE := 0.0016 / 0.0045
 
 
 static func build(world: Node3D, layout: OverworldLayout) -> void:
 	_soften_fog(world)
+	var stage := world as StageWorld
+	if stage != null and stage.def != null and world is GameWorld:
+		# 地方の外の遠い景色（見た目だけ。当たり判定なし。docs/adr/0026）
+		BiomeScenery.build_hub(world as GameWorld, stage.def)
 	var root := Node3D.new()
 	root.name = "OverworldDressing"
 	world.add_child(root)
@@ -187,14 +193,29 @@ static func refresh_portals(world: Node3D, state: OverworldState) -> void:
 			portal.refresh()
 
 
-## 広場は広いので、霧を薄くして遠くの地方まで見えるようにする（島の霧は近くの島に合わせた濃さ）。
-## 空と霧の色は島と同じ（WorldLook）。色だけ少し鮮やかにする（環境は広場の島ごとに作り直すので、ほかの島には
+## 広場は広いので、霧を薄くして遠くの地方まで見えるようにする（島の霧の濃さの HUB_FOG_SCALE 倍。前の
+## 0.0016 と同じ薄さ）。空・霧・日の光の色は、人のいる地方のバイオームへなめらかに移す（WorldLook.blend_lookup。
+## docs/adr/0026。前は草原に固定していた）。色だけ少し鮮やかにする（環境は広場の島ごとに作り直すので、ほかの島には
 ## 影響しない）。
+
+
 static func _soften_fog(world: Node) -> void:
 	for node in world.find_children("*", "WorldEnvironment", false, false):
 		var env := (node as WorldEnvironment).environment
-		env.fog_density = 0.0016
 		env.adjustment_saturation = 1.12
+	var look := WorldLook.of(world)
+	if look == null:
+		return
+	look.fog_scale = HUB_FOG_SCALE
+	var lookup := func(at: Vector3) -> BiomeStyle: return Biome.style(Biome.for_hub_position(at))
+	var game := world as GameWorld
+	var start := (
+		game.player.global_position
+		if game != null and game.player != null and game.player.is_inside_tree()
+		else Overworld.SPAWN_CENTER
+	)
+	look.apply_style(lookup.call(start) as BiomeStyle)
+	look.blend_lookup = lookup
 
 
 ## 建物に動く部分（風車の羽根など）のアニメーションがあれば、繰り返し再生する。

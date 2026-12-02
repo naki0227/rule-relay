@@ -34,6 +34,114 @@ const PUFFS_PER_CLOUD := 6
 const CLOUD_DRIFT := 0.006
 ## 雲の固定のシード（どの画面でも同じ並び）。
 const CLOUD_SEED := 20261124
+## 広場で人のいる地方の空・霧・光へ移る速さ（1 秒あたりの割合の目安。約 1.5 秒でほぼ移る）と、地方を見直す間隔。
+const BLEND_RATE := 2.2
+const BLEND_CHECK := 0.25
+## ワールドごとの舞う粒（docs/adr/0026）: [色 3 つ, 大きさ, 向き, 速さの下, 速さの上, 重力, 数の倍率]。
+## 草原は花びら・砂漠は砂・海は水しぶきの光・森は光の中のほこり・花は花びら（桃と薄紫）・雪は降る雪・
+## 雲と虹は淡い虹の光・からくりは真ちゅうの粉・夜はホタル・温室は花粉。禁止の赤・はちみつ・夕日は使わない。
+const MOTES := {
+	Biome.Id.MEADOW:
+	[
+		[Color("#fffaf0"), Color("#fde7ee"), Color("#d9efc4")],
+		0.09,
+		Vector3(0.4, -1.0, 0.15),
+		0.12,
+		0.35,
+		Vector3(0.05, -0.04, 0.0),
+		1.0
+	],
+	Biome.Id.DESERT:
+	[
+		[Color("#f6e4c0"), Color("#ead2a6"), Color("#fff4e0")],
+		0.06,
+		Vector3(1.0, 0.05, 0.3),
+		0.9,
+		1.7,
+		Vector3(0.25, -0.02, 0.05),
+		1.4
+	],
+	Biome.Id.SEA:
+	[
+		[Color("#ffffff"), Color("#dcf8f8"), Color("#f4fdff")],
+		0.06,
+		Vector3(0.3, 0.6, 0.1),
+		0.1,
+		0.3,
+		Vector3(0.04, 0.02, 0.0),
+		0.8
+	],
+	Biome.Id.FOREST:
+	[
+		[Color("#fbf6d6"), Color("#e6f2c8"), Color("#fffbe8")],
+		0.06,
+		Vector3(0.1, -0.3, 0.1),
+		0.04,
+		0.14,
+		Vector3(0.0, -0.01, 0.0),
+		1.0
+	],
+	Biome.Id.FLOWER:
+	[
+		[Color("#f7cde0"), Color("#dccaf4"), Color("#fff0f6")],
+		0.12,
+		Vector3(0.5, -1.0, 0.2),
+		0.15,
+		0.4,
+		Vector3(0.08, -0.05, 0.02),
+		1.4
+	],
+	Biome.Id.SNOW:
+	[
+		[Color("#ffffff"), Color("#f2f8ff"), Color("#e8f2fb")],
+		0.1,
+		Vector3(0.15, -1.0, 0.05),
+		0.6,
+		1.0,
+		Vector3(0.05, -0.3, 0.0),
+		2.2
+	],
+	Biome.Id.CLOUD_RAINBOW:
+	[
+		[Color("#fbd9e3"), Color("#d6f2dc"), Color("#dcd6fa")],
+		0.08,
+		Vector3(0.2, 0.3, 0.1),
+		0.05,
+		0.2,
+		Vector3(0.0, 0.01, 0.0),
+		1.0
+	],
+	Biome.Id.CLOCKWORK:
+	[
+		[Color("#f3e3b6"), Color("#e8dcc4"), Color("#fff6dc")],
+		0.05,
+		Vector3(0.2, 1.0, 0.1),
+		0.2,
+		0.5,
+		Vector3(0.03, 0.04, 0.0),
+		1.0
+	],
+	Biome.Id.NIGHT:
+	[
+		[Color("#eaffb4"), Color("#fff6c4"), Color("#c8fff0")],
+		0.1,
+		Vector3(0.3, 0.2, 0.3),
+		0.05,
+		0.25,
+		Vector3(0.0, 0.0, 0.0),
+		0.9
+	],
+	Biome.Id.GREENHOUSE:
+	[
+		[Color("#fff8da"), Color("#e8f6d8"), Color("#fffdf0")],
+		0.06,
+		Vector3(0.2, -0.2, 0.1),
+		0.04,
+		0.15,
+		Vector3(0.0, -0.01, 0.0),
+		1.0
+	],
+}
 
 static var _dot_texture: GradientTexture2D
 
@@ -43,7 +151,19 @@ var environment: Environment
 var sky_material: ProceduralSkyMaterial
 var juice: WorldJuice
 
+## 広場: 場所 → BiomeStyle（人のいる地方の空・霧・光へなめらかに移す。OverworldDressing が入れる）
+var blend_lookup: Callable = Callable()
+## 霧の濃さの倍率（広場は広いので薄くする。OverworldDressing が入れる）
+var fog_scale: float = 1.0
+## いま見せている空と空気の値（BiomeStyle の項目と同じ名前）と、移っていく先
+var current: Dictionary = {}
+var target_style: BiomeStyle
+
 var _clouds: MultiMeshInstance3D
+var _cloud_material: StandardMaterial3D
+var _motes_id: int = -1
+var _motes_factor: float = 1.0
+var _blend_wait: float = 0.0
 var _cloud_center: Vector3 = Vector3.ZERO
 var _motes: GPUParticles3D
 var _camera_attributes: CameraAttributesPractical
@@ -79,6 +199,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_blend(delta)
 	if _clouds != null and _clouds.visible:
 		_clouds.rotate_y(CLOUD_DRIFT * delta)
 	if _motes != null and _motes.emitting:
@@ -105,7 +226,7 @@ func apply_quality() -> void:
 	if _clouds != null:
 		_clouds.visible = bool(flags["clouds"])
 	if _motes != null:
-		var amount := int(flags["motes"])
+		var amount := int(round(int(flags["motes"]) * _motes_factor))
 		_motes.emitting = amount > 0
 		_motes.visible = amount > 0
 		if amount > 0 and _motes.amount != amount:
@@ -115,20 +236,115 @@ func apply_quality() -> void:
 	Foliage.set_enabled(bool(flags["sway"]))
 
 
-## ワールドの見た目の値（BiomeStyle）の空・霧・日の光を入れる（docs/adr/0024）。草原の値は上の定数と同じ。
+## ワールドの見た目の値（BiomeStyle）の空・霧・日の光・環境光・雲の色・舞う粒を、すぐに入れる
+## （docs/adr/0024・0026）。草原の値は上の定数と同じ。
 func apply_style(style: BiomeStyle) -> void:
 	if style == null:
 		return
+	target_style = style
+	current = air_of(style)
+	_push(current)
+	_set_motes(style.id)
+
+
+## 空と空気の値（混ぜられる数と色だけ）。
+static func air_of(style: BiomeStyle) -> Dictionary:
+	return {
+		"sky_top": style.sky_top,
+		"sky_horizon": style.sky_horizon,
+		"sky_below": style.sky_below,
+		"fog_color": style.fog_color,
+		"fog_density": style.fog_density,
+		"sun_color": style.sun_color,
+		"sun_elevation": style.sun_elevation,
+		"sun_yaw": style.sun_yaw,
+		"sun_energy": style.sun_energy,
+		"ambient": style.ambient,
+		"ambient_energy": style.ambient_energy,
+		"cloud": style.cloud,
+	}
+
+
+func _push(values: Dictionary) -> void:
 	if sky_material != null:
-		sky_material.sky_top_color = style.sky_top
-		sky_material.sky_horizon_color = style.sky_horizon
-		sky_material.ground_horizon_color = style.sky_horizon
+		sky_material.sky_top_color = values["sky_top"]
+		sky_material.sky_horizon_color = values["sky_horizon"]
+		sky_material.ground_horizon_color = values["sky_horizon"]
+		sky_material.ground_bottom_color = values["sky_below"]
 	if environment != null:
-		environment.fog_light_color = style.fog_color
-		environment.fog_density = style.fog_density
+		environment.fog_light_color = values["fog_color"]
+		environment.fog_density = float(values["fog_density"]) * fog_scale
+		environment.ambient_light_color = values["ambient"]
+		environment.ambient_light_energy = values["ambient_energy"]
 	if sun != null:
-		sun.light_color = style.sun_color
-		sun.rotation.x = deg_to_rad(-style.sun_elevation)
+		sun.light_color = values["sun_color"]
+		sun.light_energy = values["sun_energy"]
+		sun.rotation = Vector3(
+			deg_to_rad(-float(values["sun_elevation"])), deg_to_rad(float(values["sun_yaw"])), 0.0
+		)
+	if _cloud_material != null:
+		var cloud := values["cloud"] as Color
+		_cloud_material.albedo_color = cloud
+		_cloud_material.emission = cloud.lerp(values["sky_horizon"] as Color, 0.4)
+
+
+## 広場: 人のいる地方の値へ、なめらかに移す（橋・空の上ではその前の地方のまま）。
+func _blend(delta: float) -> void:
+	if not blend_lookup.is_valid() or current.is_empty():
+		return
+	_blend_wait -= delta
+	if _blend_wait <= 0.0:
+		_blend_wait = BLEND_CHECK
+		var focus := _focus()
+		if focus != null:
+			var found: Variant = blend_lookup.call(focus.global_position)
+			if found is BiomeStyle and found != target_style:
+				target_style = found as BiomeStyle
+				_set_motes(target_style.id)
+	if target_style == null:
+		return
+	var goal := air_of(target_style)
+	var t := 1.0 - exp(-BLEND_RATE * delta)
+	for key: String in goal:
+		var to: Variant = goal[key]
+		if to is Color:
+			current[key] = (current[key] as Color).lerp(to as Color, t)
+		else:
+			current[key] = lerpf(float(current[key]), float(to), t)
+	_push(current)
+
+
+## 地方を決める人（この画面の自分。いなければカメラ）。
+func _focus() -> Node3D:
+	var world := get_parent() as GameWorld
+	if world != null and world.player != null and world.player.is_inside_tree():
+		return world.player
+	return get_viewport().get_camera_3d() if is_inside_tree() else null
+
+
+## 舞う粒をワールドのものにする（色・大きさ・動き・数）。
+func _set_motes(id: int) -> void:
+	if _motes == null or id == _motes_id:
+		return
+	_motes_id = id
+	var spec: Array = MOTES.get(id, MOTES[Biome.Id.MEADOW])
+	var process := _motes.process_material as ParticleProcessMaterial
+	var tints := Gradient.new()
+	var colors := spec[0] as Array
+	tints.set_color(0, colors[0] as Color)
+	tints.set_color(1, colors[2] as Color)
+	tints.add_point(0.5, colors[1] as Color)
+	var tint_texture := GradientTexture1D.new()
+	tint_texture.gradient = tints
+	process.color_initial_ramp = tint_texture
+	process.direction = spec[2] as Vector3
+	process.initial_velocity_min = float(spec[3])
+	process.initial_velocity_max = float(spec[4])
+	process.gravity = spec[5] as Vector3
+	var quad := _motes.draw_pass_1 as QuadMesh
+	quad.size = Vector2.ONE * float(spec[1])
+	_motes_factor = float(spec[6])
+	apply_quality()
 
 
 func _build_light_and_sky(parent: Node) -> void:
@@ -229,6 +445,7 @@ func _build_clouds() -> void:
 	sphere.radial_segments = 14
 	sphere.rings = 7
 	var material := StandardMaterial3D.new()
+	_cloud_material = material
 	material.albedo_color = Color("#fbfdff")
 	material.roughness = 1.0
 	material.emission_enabled = true
@@ -267,6 +484,8 @@ func _build_clouds() -> void:
 	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_clouds.position = _cloud_center
 	add_child(_clouds)
+	if not current.is_empty():
+		_push(current)
 	apply_quality()
 
 
