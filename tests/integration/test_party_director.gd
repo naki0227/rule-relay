@@ -34,15 +34,13 @@ func _put(at: Vector3) -> void:
 	await wait_physics_frames(4)
 
 
+## 広場の W1 の洞くつの地図で導入を選ぶ（ゲームでは WorldMap が choose_stage を呼ぶ）。
 func _enter_intro() -> void:
-	var entrance: StageDef.EntranceSpec = director.world.def.entrances[0]
-	assert_eq(entrance.stage_id, StageCatalog.INTRO_ID)
-	await _put(entrance.position + Vector3(0.0, 0.1, 0.0))
-	director.world.interact(null)
+	director.choose_stage(StageCatalog.INTRO_ID)
 	await wait_physics_frames(5)
 
 
-func test_hub_entrance_starts_the_stage() -> void:
+func test_choosing_on_the_cave_map_starts_the_stage() -> void:
 	assert_false(director.in_stage())
 	await _enter_intro()
 	assert_true(director.in_stage())
@@ -104,13 +102,11 @@ func test_lending_jump_to_the_lift_clears_and_saves_rewards() -> void:
 	assert_false(director.in_stage(), "back to the hub")
 
 
-## 製品版の入口（all_stages_open = false）: 最初のステージは開いていて、次は前をクリアするまで閉じている。
+## 製品版の開き方（all_stages_open = false）: 最初のステージは開いていて、次は前をクリアするまで閉じている。
 ## 順番はキャンペーンのワールドの中の順（CampaignPlan。docs/adr/0013）。
-func test_locked_entrances_open_in_campaign_order() -> void:
+func test_locked_stages_open_in_campaign_order() -> void:
 	director.all_stages_open = false
-	var second: StageDef.EntranceSpec = director.world.def.entrances[1]
-	await _put(second.position + Vector3(0.0, 0.1, 0.0))
-	director.world.interact(null)
+	director.choose_stage(StageCatalog.RELAY_ID)
 	await wait_physics_frames(5)
 	assert_eq(director.stage_id, StageCatalog.HUB_ID, "the second stage is locked")
 	await _enter_intro()

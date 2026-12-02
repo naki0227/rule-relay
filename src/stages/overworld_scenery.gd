@@ -2,15 +2,15 @@ class_name OverworldScenery
 extends RefCounted
 ## 広場の置物（木・草花・小石・見晴らし台のベンチ）の場所を決める（純粋なデータ。固定シードで毎回同じ）。
 ## docs/adr/0025 の決まり:
-## - 足もとの小物（草花・草・小石。当たり判定なし）は地方のどこにでも少しだけ。ポータルの門・入口の箱・
+## - 足もとの小物（草花・草・小石。当たり判定なし）は地方のどこにでも少しだけ。洞くつの口のくぼみ・
 ##   戻った人の立ち位置・建物の区画の上には置かない
-## - 木（当たり判定あり）は地方の縁の帯だけに、HubClearance で門・道・戻る場所・区画・ほかの置物から離して置く
-##   （広場の真ん中と弧の内側は空ける）
+## - 木（当たり判定あり）は地方の縁の帯だけに、HubClearance で洞くつの口・道・戻る場所・区画・ほかの置物から離して
+##   置く（町と地方の広場は空ける）
 ## - 木と足もとの小物の種類は地方のバイオームの飾りの組（BiomeDecor。docs/adr/0026）: 砂漠はサボテンと砂岩・
 ##   海はヤシと小舟と貝・森は大きな木ときのことシダ・花は花の茂みと棚・雪は雪の針葉樹と氷・雲は雲のかたまりと
 ##   虹の結晶・からくりは歯車と管・夜は三日月の灯りと星の結晶・温室は鉢植えとガラスの枠。草原は前と同じ木と草花。
 ##   寄り道の庭・小島（長方形）は、壁ぞいの縁の帯（RECT_RIM マス）にだけ置く
-## - 置き場の無い飾り（ポータルごとの街灯・出現地点の鉢植えと街灯とベンチ・庭の鉢植え）はやめた
+## - 置き場の無い飾り（前のポータルごとの街灯・出現地点の鉢植えと街灯とベンチ・庭の鉢植え）はやめた
 ##   （2026-12-02 本人「こういうのじゃま」）。島の底の岩は地形（TerrainGrid）が作る
 
 const SEED := 20261121
@@ -22,8 +22,7 @@ const TREE_CHANCE := 0.22
 ## 寄り道の庭・小島（長方形の地方）で飾りを置く、壁ぞいの帯の幅（マス）と、そのマスに試す割合
 const RECT_RIM := 3
 const RECT_CHANCE := 0.3
-## 足もとの小物を避ける半径: 門の中心から・戻った人の立ち位置から
-const CLUTTER_PORTAL_CLEAR := 2.0
+## 足もとの小物を避ける半径: 戻った人の立ち位置から（口のくぼみの中には置かない）
 const CLUTTER_SPOT_CLEAR := 0.8
 
 
@@ -65,6 +64,7 @@ static func scatter(layout: OverworldLayout, field: HeightField, room: HubCleara
 				if (
 					roll > 1.0 - CLUTTER_CHANCE
 					and not _near(at, avoid)
+					and not _in_cave(layout, at)
 					and not room.under_solid(at)
 				):
 					var small := String(clutter[pick % clutter.size()])
@@ -99,17 +99,23 @@ static func _lookout(layout: OverworldLayout, room: HubClearance) -> void:
 		layout.props.append(OverworldLayout.PropSpec.new("flower", at, float(k), 1.2))
 
 
-## 足もとの小物を置かない円: [中心, 半径]（門・入口・戻った人の立ち位置・区画）。
+## 足もとの小物を置かない円: [中心, 半径]（戻った人の立ち位置・区画）。
 static func _clutter_avoid(layout: OverworldLayout) -> Array:
 	var result: Array = []
-	for p in layout.portals:
-		result.append([p.position, CLUTTER_PORTAL_CLEAR])
-		for spot in p.returns:
+	for c in layout.caves:
+		for spot in c.returns:
 			result.append([spot, CLUTTER_SPOT_CLEAR])
-	for r in HubPlan.regions():
-		for plot: Array in HubPlan.plots(r.id):
-			result.append([plot[0], HubPlan.PLOT_RADIUS])
+	for entry: Array in HubPlan.all_plots():
+		result.append([(entry[2] as Array)[0], HubPlan.PLOT_RADIUS])
 	return result
+
+
+## 洞くつの口のくぼみ（と口の前 1 m）の中か。
+static func _in_cave(layout: OverworldLayout, at: Vector3) -> bool:
+	for c in layout.caves:
+		if c.alcove.grow(1.0).has_point(at + Vector3(0.0, 0.1, 0.0)):
+			return true
+	return false
 
 
 static func _near(at: Vector3, circles: Array) -> bool:

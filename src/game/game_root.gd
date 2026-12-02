@@ -6,7 +6,7 @@ extends Node
 ## コマンドラインでタイトルを飛ばせる（試すとき用。`--` の後ろに書く）:
 ##   --solo / --host[=ポート] / --join=IPアドレス[:ポート] / --profile=名前
 ##   --allow-prohibition-give（部屋のオプション: 禁止をプレイヤーへ直接渡せる）
-##   --campaign（広場を製品版の開き方に）/ --open-all（広場の地方・ポータル・能力を全部開ける）
+##   --campaign（広場を製品版の開き方に）/ --open-all（広場の地方・ステージ・能力を全部開ける）
 ## Steam 版（機能タグ "steam" か `--steam`、かつ GodotSteam があるときだけ）は SteamGate が Steam 版の通信を作り、
 ## タイトルに Steam の項目が増える。それ以外（提出版・CI）は Steam に一切触れない（docs/adr/0012）。
 ## テストは PrototypeIsland や PartyDirector だけを木に追加し、HUD と入力なしで操作する。
@@ -155,13 +155,14 @@ func _make_director(profile: String) -> void:
 	_hints = HintMemory.for_profile(profile)
 	add_child(director)
 	director.world_changed.connect(_on_world_changed)
+	director.hub_pick_changed.connect(_on_hub_pick_changed)
 	_banner = PartyBanner.new()
 	_banner.director = director
 
 
-## 広場の開き方のオプション（docs/how-to-test.md）。既定は試遊の版（ポータルと地方は全部開く）。
-##   --campaign: 製品版と同じ開き方（クリアで次のポータル・地方が開く）
-##   --open-all: 全部開ける（ポータル・地方に加えて、広場で使える能力も全部）
+## 広場の開き方のオプション（docs/how-to-test.md）。既定は試遊の版（ステージと地方は全部開く）。
+##   --campaign: 製品版と同じ開き方（クリアで次のステージ・地方が開く）
+##   --open-all: 全部開ける（ステージ・地方に加えて、広場で使える能力も全部）
 func _apply_overworld_options(args: Dictionary) -> void:
 	if args.has("campaign"):
 		director.all_stages_open = false
@@ -221,6 +222,10 @@ func _on_world_changed(world: StageWorld) -> void:
 	if director.in_stage():
 		_hud.pause_menu.leave_request = director.request_leave_stage
 		_hud.pause_menu.refresh()
+	# 広場: 洞くつの奥に歩いて入ると、そのワールドの地図が開く（docs/adr/0027）
+	world.cave_entered.connect(open_world_map)
+	_hud.world_map.chosen.connect(director.choose_stage)
+	_hud.world_map.canceled.connect(func() -> void: world.step_out_of_cave(_hud.world_map.world_id))
 	# 参加者もホストから届いた島の作り直しでここを通るので、いまいる島の曲になる
 	music.play_scene(MusicPlayer.scene_for_stage(director.stage_id))
 	music.duck_source = _hud.is_menu_open
@@ -230,6 +235,22 @@ func _on_world_changed(world: StageWorld) -> void:
 	_input.hud = _hud
 	_input.party = self
 	add_child(_input)
+
+
+## 洞くつのワールドの地図を開く（自分の画面だけ。協力中も、だれでも開ける）。持ち物は閉じる。
+func open_world_map(world_id: String) -> void:
+	var w := CampaignPlan.world(world_id)
+	if _hud == null or w == null or director == null:
+		return
+	if _hud.is_inventory_open():
+		_hud.toggle_inventory()
+	_hud.world_map.open(world_id, w.display_name, director.map_entries(world_id))
+	_hud.world_map.set_pick(director.hub_pick)
+
+
+func _on_hub_pick_changed() -> void:
+	if _hud != null and _hud.world_map != null:
+		_hud.world_map.set_pick(director.hub_pick)
 
 
 ## いまの島の HUD と入力（島が変わるたびに作り直す。テスト用）。

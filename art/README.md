@@ -8,7 +8,7 @@
 | `scripts/build_assets.py` | 地形のセル・能力のブロック・木・草花などを生成する（共通の関数もここ） |
 | `scripts/rig.py` | 動くものの骨格（Armature）とアニメーション（Action）を作って書き出す部品（`armature` / `bind` / `action` / `save_and_export_rigged`） |
 | `scripts/build_cast.py` | プレイヤー（4色）・願いを持つ生き物・その子ども（kit）・広場の生き物 2 種（`critter_bunny`・`critter_lamb`）。どれも部品ごとに作り、骨格とアニメーション付き |
-| `scripts/build_overworld.py` | 広場のワープの門（`portal_arch`、渦が回る）と、クリアで建つ建物 6 種（家・風車・噴水・畑・見晴らし台・屋台） |
+| `scripts/build_overworld.py` | 広場の町とクリアで建つ建物 6 種（家・風車・噴水・畑・見晴らし台・屋台）。前のワープの門（`portal_arch`）は 2026-12-02 にやめた（洞くつの口は地形と `CaveMouth`。docs/adr/0027） |
 | `scripts/build_markers.py` | ゴールの旗と四隅の灯り・チェックポイントの台・入口の門・器のメダル（能力／禁止）・装備（ジャンプブーツ・クライミンググローブ）・ダッシュの羽根・生き物の巣（`creature_nest`。小枝を編んだ巣） |
 | `scripts/build_hub_props.py` | 広場の置物（街灯・柵・鉢植え・ベンチ） |
 | `scripts/build_biome_decor.py` | ワールド（バイオーム）ごとの飾り 26 種（サボテン・砂岩・ヤシ・小舟・貝・大きな木・きのこ・シダ・花の茂みと棚・雪の針葉樹・氷・雲・虹の結晶・歯車・管・三日月の灯り・星の結晶・鉢植え・ガラスの枠など。docs/adr/0026）。当たり判定の形は `src/stages/hub_props.gd` の SHAPES |
@@ -38,7 +38,7 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 ```
 
 ゲームの中での見え方は `tools/capture_models.gd`（lavapipe＋xvfb、`lineup` / `hub` / `nest`）と
-`tools/capture_overworld.gd`（広場。`first` / `all` × `spawn` / `aerial` / `meadow` / `portal` / `puzzle`）で撮って確かめる。
+`tools/capture_overworld.gd`（広場。`first` / `all` × `spawn` / `aerial` / `meadow` / `puzzle`）と `tools/capture_hub_town.gd`（町と洞くつ）で撮って確かめる。
 書き出した後は `godot --headless --import` で取り込み、警告が出ないことを確かめる。
 
 - 使った Blender: **4.5.16 LTS**（公式配布、SHA-256 を検証）。LTS のサポート期間が提出期限より長い版を選んだ。
@@ -76,7 +76,6 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 | `jump_boots` / `climbing_gloves` / `dash_feather` | build_markers | 拾える装備とダッシュ（`WorldItem`） |
 | `hub_lamp` / `hub_fence` / `hub_planter` / `hub_bench` | build_hub_props | 広場の飾り（`OverworldScenery`。当たり判定なし） |
 | `critter_bunny` / `critter_lamb` | build_cast | 広場に住む生き物（耳の長い生き物・もこもこの生き物）。骨格付き（`OverworldResident`） |
-| `portal_arch` | build_overworld | 広場のワープの門。渦（`Swirl`）が回り、クリアの印（`ClearedMark`）を出し入れする（`OverworldPortal`） |
 | `ow_house` / `ow_windmill` / `ow_fountain` / `ow_garden` / `ow_lookout` / `ow_stall` | build_overworld | クリアで広場に建つ建物（見た目だけ。風車は羽根が回る） |
 | `ability_block` | build_assets | 能力を受け取るブロック。枠＋色を変えるパネル＋四隅の鋲 |
 | `grass_cell` / `rock_cell` / `sandstone_cell` | build_assets | 地形の1セル（草・岩・砂岩） |

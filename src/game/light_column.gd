@@ -1,7 +1,7 @@
 class_name LightColumn
 extends MeshInstance3D
 ## 遠くからの目印の、柔らかい光の柱（巣の柱 WishMarker・目的の鐘の柱 BellBeam・広場の「つぎはここ」の柱
-## OverworldPortal）。見た目は WishMarker.BEAM_SHADER（カメラから柱までの水平の距離で近くは消え、遠くははっきり）。
+## CaveMouth）。見た目は WishMarker.BEAM_SHADER（カメラから柱までの水平の距離で近くは消え、遠くははっきり）。
 ## カメラが柱の中かすぐそばにあるときは、柱を描かない（2026-11-30 本人の判断。報告書 F13）。シェーダーの近くの
 ## 薄め方（fade_near）だけに任せず、ここでも消して、画面が柱の色で埋まらないことを決まりにする。
 ## shown は「出すかどうか」（願いがかなった・鐘が鳴ったら false）。実際の visible は shown かつカメラが中にいないとき。

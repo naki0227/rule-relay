@@ -1,12 +1,12 @@
 class_name OverworldDressing
 extends RefCounted
-## 広場（オーバーワールド）の見た目を StageWorld に置く: ポータル・寄り道の門・住む生き物・建物・置物・
-## 立て札。データは OverworldLayout（Overworld が OverworldState から作る）。
-## 足もとの小物以外の置物・立て札の柱・ポータルの柱は、形に合った箱・円柱の当たり判定を持つ（HubProps。地形と
+## 広場（オーバーワールド）の見た目を StageWorld に置く: 洞くつの口・住む生き物・町の建物・置物・立て札。
+## データは OverworldLayout（Overworld が OverworldState から作る）。山と口のくぼみは地形のセル（当たり判定あり）。
+## 足もとの小物以外の置物・立て札の柱は、形に合った箱・円柱の当たり判定を持つ（HubProps。地形と
 ## 同じ層なので、人・ブロック・カメラのばねが当たる）。どれも 1 つの StaticBody3D（PropCollision）に、ノードを
 ## 作らずに形を足す（shape owner。置物は 100 を超えるので、ノードの予算を使わない）。どの形が何かは
 ## メタデータ shape_labels（形の持ち主の id → "Prop_<番号>" など）に残す（テスト用）。
-## 門の上の文字は PortalLabels が、近い門・狙った門だけ全部出し、ほかは番号だけにする（docs/adr/0025）。
+## 立て札の文字は HubLabels が、遠い文字を消し、画面で重なる文字を隠す（docs/adr/0025・0027）。
 
 const SIGN_HEIGHT: float = 1.6
 ## 置物をまとめて描く区画の大きさ（マス）。同じモデルの置物は、この区画ごとに 1 つの MultiMesh にする
@@ -31,19 +31,13 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 	solid.collision_layer = Tuning.LAYER_TERRAIN
 	solid.collision_mask = 0
 	root.add_child(solid)
-	var labels := PortalLabels.new()
-	labels.name = "PortalLabels"
+	var labels := HubLabels.new()
+	labels.name = "HubLabels"
 	root.add_child(labels)
-	for p in layout.portals:
-		var portal := OverworldPortal.new()
-		portal.setup_portal(p)
-		root.add_child(portal)
-		labels.portals.append(portal)
-		_add_pillars(solid, p)
-	for t in layout.teasers:
-		var teaser := OverworldPortal.new()
-		teaser.setup_teaser(t)
-		root.add_child(teaser)
+	for c in layout.caves:
+		var mouth := CaveMouth.new()
+		mouth.setup(c)
+		root.add_child(mouth)
 	for r in layout.residents:
 		var resident := OverworldResident.new()
 		resident.setup(r)
@@ -98,7 +92,12 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 		var text := PrototypeIsland.add_label(
 			root, sign.position + Vector3(0.0, SIGN_HEIGHT + 1.0, 0.0), sign.text
 		)
-		labels.signs.append(text)
+		text.fit_to_camera = false  # HubLabels が大きさと濃さを決める
+		if sign.world_id != "":
+			text.name = "CaveSign_%s" % sign.world_id
+			labels.caves[sign.world_id] = text
+		else:
+			labels.signs.append(text)
 	if not posts.is_empty():
 		_add_batch(props, "hub_lamp", "signs", posts, false)  # 立て札の柱は置物に数えない
 
@@ -110,22 +109,6 @@ static func _add_collision(
 	var found := HubProps.collision(spec)
 	if not found.is_empty():
 		_add_shape(body, label, found[0] as Shape3D, found[1] as Transform3D)
-
-
-## ポータルの 2 本の柱（OverworldPortal の節と同じ向き）。
-static func _add_pillars(body: StaticBody3D, p: OverworldLayout.PortalSpec) -> void:
-	var turn := Basis(Vector3.UP, p.facing - PI)
-	for side: float in [-1.0, 1.0]:
-		var box := BoxShape3D.new()
-		box.size = OverworldPortal.PILLAR_SIZE
-		var local := Vector3(
-			side * OverworldPortal.PILLAR_X,
-			OverworldPortal.PILLAR_SIZE.y * 0.5,
-			OverworldPortal.PILLAR_Z
-		)
-		_add_shape(
-			body, "Pillar_%s" % p.stage_id, box, Transform3D(turn, p.position + turn * local)
-		)
 
 
 static func _add_shape(
@@ -181,16 +164,19 @@ static func prop_count(dressing: Node) -> int:
 	return count
 
 
-## 進行が変わった（寄り道のワールドの入口を見つけた）ときに、ポータルの開き方を作り直す。
-static func refresh_portals(world: Node3D, state: OverworldState) -> void:
+## 進行が変わった（寄り道のワールドの入口を見つけた）ときに、洞くつの開き方と立て札を作り直す。
+static func refresh_caves(world: Node3D, state: OverworldState) -> void:
 	var root := world.get_node_or_null("OverworldDressing")
 	if root == null:
 		return
-	for portal: OverworldPortal in root.find_children("Portal_*", "OverworldPortal", false, false):
-		var open := state.is_stage_open(portal.spec.stage_id)
-		if portal.spec.open != open:
-			portal.spec.open = open
-			portal.refresh()
+	var labels := root.get_node_or_null("HubLabels") as HubLabels
+	for mouth: CaveMouth in root.find_children("Cave_*", "CaveMouth", false, false):
+		var open := state.is_region_open(mouth.spec.world_id)
+		if mouth.spec.open != open:
+			mouth.spec.open = open
+			mouth.refresh()
+		if labels != null and labels.caves.has(mouth.spec.world_id):
+			labels.caves[mouth.spec.world_id].template = mouth.spec.caption()
 
 
 ## 広場は広いので、霧を薄くして遠くの地方まで見えるようにする（島の霧の濃さの HUB_FOG_SCALE 倍。前の

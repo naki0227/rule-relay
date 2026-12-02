@@ -1,14 +1,12 @@
-"""広場（オーバーワールド）のモデル: ワープの門（ポータル）と、クリアで増える建物 6 種を作る。
+"""広場（オーバーワールド）のモデル: 町とクリアで増える建物 6 種を作る（前のワープの門は 2026-12-02 にやめた。
+洞くつの口は地形のセルとゲーム側の CaveMouth。docs/adr/0027）。
 
     blender -b --factory-startup --python art/scripts/build_overworld.py              # 全部
-    blender -b --factory-startup --python art/scripts/build_overworld.py -- portal    # 一部（BUILDERS）
+    blender -b --factory-startup --python art/scripts/build_overworld.py -- house    # 一部（BUILDERS）
 
 方針（docs/art-direction.md・docs/adr/0013）:
 - ゆるふわで温かい箱庭。丸い形の部品（palette.py）だけで作り、色は palette.py の定数から取る。
-- 原点は足もと、正面は +Y（Godot の -Z）。当たり判定はゲーム側（建物は無し。見た目だけ）。
-- ポータル: 石の台・木と石のアーチ・中の渦（Swirl）・てっぺんのクリアの印（ClearedMark）。
-  ゲーム側（OverworldPortal）が、鍵のかかった門は渦を暗く、クリア済みは印を出す。渦は「swirl」の
-  アニメーション（オブジェクトの回転）で回る。
+- 原点は足もと、正面は +Y（Godot の -Z）。当たり判定はゲーム側（HubProps の箱・円柱。docs/adr/0025）。
 - 風車の羽根（Sails）は「spin」のアニメーションで回る。動く部分は、コードで回さずアニメーションにする
   （2026-11-21 本人の指示）。
 - 特定の作品の建物に寄せない。屋根・窓・扉の形は一般的な丸い小屋のもの。
@@ -74,87 +72,6 @@ def spin(obj, name, frames, axis_index, turns=1.0):
     track.strips.new(name, 1, act)
     track.mute = True
     obj.animation_data.action = None
-
-
-# --- ポータル ---------------------------------------------------------------------
-
-
-def build_portal():
-    """ワープの門: 丸い石の台、葉の絡んだアーチ、中で回る空色の渦、てっぺんにクリアの印。"""
-    base.reset_scene()
-    stone = mat("PortalStone", pal.STONE, 0.85)
-    stone_deep = mat("PortalStoneDeep", pal.STONE_DEEP, 0.9)
-    wood = mat("Wood", pal.WOOD, 0.75)
-    leaf = mat("Leaf", pal.LEAF, 0.75)
-    lamp = mat("Lamp", pal.LAMP, 0.4, emission=pal.LAMP, strength=1.6)
-    swirl_deep = mat("SwirlDeep", pal.SKY_DEEP, 0.4, emission=pal.SKY_DEEP, strength=1.2)
-    swirl_light = mat("SwirlLight", "#d6eefa", 0.3, emission="#d6eefa", strength=1.6)
-    honey = mat("Mark", pal.HONEY, 0.4, emission=pal.HONEY, strength=0.8)
-    ring_glow = mat("PortalGlow", pal.SKY, 0.4, emission=pal.SKY, strength=1.0)
-    mats = [stone, stone_deep, wood, leaf, lamp, swirl_deep, swirl_light, honey, ring_glow]
-    ST, SD, WD, LF, LA, SW, SL, MK, RG = range(9)
-    span, post_h, depth = 1.05, 1.5, -0.55
-
-    def arch(bm):
-        pal.lathe(bm, pal.rounded_profile(1.15, 0.16, 0.06), 36, SD)
-        pal.lathe(bm, pal.rounded_profile(1.0, 0.08, 0.03, bottom=0.12), 36, ST)
-        pal.torus(bm, 0.93, 0.03, (0, 0, 0.2), 40, 8, RG)
-        for sx in (-1, 1):
-            # 石を積んだ柱（下ほど太い）
-            for k, (r, h) in enumerate(((0.22, 0.34), (0.19, 0.34), (0.17, 0.34), (0.16, 0.36))):
-                z = 0.16 + k * 0.34
-                pal.lathe(bm, pal.rounded_profile(r, h - 0.02, 0.07, bottom=z), 18,
-                          ST if k % 2 == 0 else SD, (sx * span, depth, 0))
-            pal.ellipsoid(bm, 0.09, (sx * span, depth + 0.16, 1.2), (1, 1, 1.2), (14, 10), LA)
-        # 半円のアーチ（石の輪＋木の縁）
-        ring = pal.torus(bm, span, 0.16, (0, 0, 0), 36, 12, ST, arc=math.pi)
-        rv = _verts(ring)
-        bmesh.ops.rotate(bm, verts=rv, cent=(0, 0, 0), matrix=rot(90, "X"))
-        bmesh.ops.translate(bm, vec=Vector((0, depth, post_h)), verts=rv)
-        trim = pal.torus(bm, span - 0.17, 0.045, (0, 0, 0), 36, 8, WD, arc=math.pi)
-        tv = _verts(trim)
-        bmesh.ops.rotate(bm, verts=tv, cent=(0, 0, 0), matrix=rot(90, "X"))
-        bmesh.ops.translate(bm, vec=Vector((0, depth + 0.05, post_h)), verts=tv)
-        # アーチに絡む葉
-        for k in range(9):
-            a = math.pi * (0.08 + 0.84 * k / 8)
-            at = Vector((math.cos(a) * (span + 0.08), depth + 0.12, post_h + math.sin(a) * (span + 0.08)))
-            faces = pal.ellipsoid(bm, 0.09 if k % 2 else 0.07, (0, 0, 0), (1.0, 0.4, 0.62), (12, 8), LF)
-            lv = _verts(faces)
-            bmesh.ops.rotate(bm, verts=lv, cent=(0, 0, 0), matrix=rot(30 + k * 41, "Y"))
-            bmesh.ops.translate(bm, vec=at, verts=lv)
-
-    def swirl(bm):
-        # 渦: 奥の円盤と、手前に重ねた細い腕（回して渦に見せる）。原点は渦の中心
-        disc = pal.ellipsoid(bm, span - 0.17, (0, 0, 0), (1.0, 1.0, 0.04), (36, 8), SW)
-        bmesh.ops.rotate(bm, verts=_verts(disc), cent=(0, 0, 0), matrix=rot(90, "X"))
-        for k in range(3):
-            arm = pal.torus(bm, 0.18 + 0.2 * k, 0.035, (0, 0, 0), 24, 6, SL, arc=math.radians(200))
-            av = _verts(arm)
-            bmesh.ops.rotate(bm, verts=av, cent=(0, 0, 0), matrix=rot(k * 130, "Z"))
-            bmesh.ops.rotate(bm, verts=av, cent=(0, 0, 0), matrix=rot(90, "X"))
-            bmesh.ops.translate(bm, vec=Vector((0, 0.05, 0)), verts=av)
-        pal.ellipsoid(bm, 0.12, (0, 0.06, 0), (1, 0.4, 1), (14, 8), SL)
-
-    def mark(bm):
-        # クリアの印: 5 枚の花びらの金色の花（てっぺんの上）
-        for k in range(5):
-            a = math.tau * k / 5 + math.pi / 2
-            faces = pal.ellipsoid(bm, 0.11, (0, 0, 0), (1.0, 0.35, 0.6), (12, 8), MK)
-            fv = _verts(faces)
-            bmesh.ops.translate(bm, vec=Vector((0, 0, 0.12)), verts=fv)
-            bmesh.ops.rotate(bm, verts=fv, cent=(0, 0, 0), matrix=rot(math.degrees(a) - 90, "Y"))
-        pal.ellipsoid(bm, 0.07, (0, 0.03, 0), (1, 0.6, 1), (12, 8), LA)
-
-    arch_obj = part("PortalArch", mats, arch)
-    swirl_obj = part("Swirl", mats, swirl)
-    swirl_obj.location = (0, depth + 0.02, post_h - 0.05)
-    # 渦は門の中で縦に立つ。円盤の面は XZ なので、Y 軸まわりに回すと渦巻いて見える
-    mark_obj = part("ClearedMark", mats, mark)
-    mark_obj.location = (0, depth, post_h + span + 0.38)
-    spin(swirl_obj, "swirl", 72, 1, -1.0)
-    root = _root("PortalRoot", [arch_obj, swirl_obj, mark_obj])
-    rigmod.save_and_export_rigged("portal_arch", [root, arch_obj, swirl_obj, mark_obj])
 
 
 # --- 建物 -------------------------------------------------------------------------
@@ -386,7 +303,6 @@ def build_stall():
 
 
 BUILDERS = {
-    "portal": build_portal,
     "house": build_house,
     "windmill": build_windmill,
     "fountain": build_fountain,

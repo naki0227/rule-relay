@@ -3,8 +3,8 @@ extends TestCase
 ## 確かめるもの。入力はゲームと同じ PlayerInput を通す（Input.parse_input_event / Input.action_press）。
 ## - 単発で貸した W/A/S/D を起動した押し下げでは、自分は歩かない（「動かした瞬間は自分は歩かない」）。
 ##   押し続けると PlayerInput.WALK_AFTER_FIRE 秒の後にふつうに歩く
-## ほかの 3 つ: カメラの支点は test_camera_pivot.gd、広場へ戻ったときの向きは test_portal_return.gd と
-## tests/unit/test_portal_return.gd、拾った能力の行き先は test_first_ten_minutes.gd と
+## ほかの 3 つ: カメラの支点は test_camera_pivot.gd、広場へ戻ったときの向きは test_cave_entry.gd と
+## tests/unit/test_cave_return.gd、拾った能力の行き先は test_first_ten_minutes.gd と
 ## test_throw_pickup_shuttle.gd。
 
 const PROFILE := "zz_test_ux_decisions"

@@ -1,14 +1,15 @@
 extends TestCase
-## 広場の置き場所と当たり判定と文字（docs/adr/0025。2026-12-02 本人「こういうのじゃま。無駄に当たり判定もないし
-## ちゃんとした置き場ないのにやめてほしい」）。
-## - 置物・建物は門・門の前・戻る場所・道・ほかの置物と重ならない（HubClearance と別の、ゆるめの数で測る）
+## 広場の置き場所と当たり判定と文字（docs/adr/0025・0027。2026-12-02 本人「こういうのじゃま。無駄に当たり判定も
+## ないしちゃんとした置き場ないのにやめてほしい」「町みたいにしてくれたらいいのに」）。
+## - 置物・建物は洞くつの口とその前・戻る場所・道・ほかの置物と重ならない（HubClearance と別の、ゆるめの数で測る）
 ## - 足もとの小物以外の置物は、形に合った当たり判定を持つ
-## - どの進み具合でも、開いている地方のポータルと秘密の入口へ歩いて行ける（0.5 m の格子で道を探す）
-## - 門の上の文字は重ならず、全部の文字が出るのは 1 つの門だけ
-## 歩いて行けることの物理での確かめは test_hub_walks.gd。
+## - どの進み具合でも、開いている地方の洞くつ（口の奥の地図が開く箱）と秘密の入口へ歩いて行け、閉じた本編の地方の
+##   洞くつへは行けない（0.5 m の格子で道を探す）
+## - 洞くつの立て札・道の立て札の文字は重ならない
+## 歩いて行けることの物理での確かめは test_hub_walks.gd、洞くつの形は test_hub_caves.gd。
 
 ## 測るときのすき間（置くときの HubClearance より少しゆるい）
-const PORTAL_CLEAR := 1.3
+const MOUTH_CLEAR := 1.5
 const SPOT_CLEAR := 0.5
 const PATH_CLEAR := 1.3
 const PROP_GAP := 0.8
@@ -50,32 +51,39 @@ static func _flat(v: Vector3) -> Vector2:
 # --- 置き場所 ---------------------------------------------------------------------
 
 
-func test_props_and_buildings_keep_clear_of_portals_spots_paths_and_each_other() -> void:
+func test_props_and_buildings_keep_clear_of_caves_spots_paths_and_each_other() -> void:
 	var paths := HubPlan.paths()
 	for state in _states():
 		var def := Overworld.build(state)
 		var layout := def.overworld
 		assert_eq(layout.rejected, PackedStringArray(), "every fixed prop found its place")
-		var solids: Array = []  # [中心, 半径, 名前]
+		var solids: Array = []  # [中心, 半径, 名前, 高さ]
 		for p in layout.props:
 			if HubProps.is_solid(p.model):
-				solids.append([_flat(p.position), HubProps.footprint(p.model, p.scale), p.model])
+				solids.append(
+					[_flat(p.position), HubProps.footprint(p.model, p.scale), p.model, p.position.y]
+				)
 		for s in layout.signs:
-			solids.append([_flat(s.position), HubProps.footprint("hub_lamp"), "sign"])
+			solids.append([_flat(s.position), HubProps.footprint("hub_lamp"), "sign", s.position.y])
 		for solid: Array in solids:
 			var at := solid[0] as Vector2
 			var r := float(solid[1])
 			var what := "%s at %s" % [solid[2], at]
-			for portal in layout.portals:
-				var gate := _flat(portal.position)
+			for cave in layout.caves:
+				if float(solid[3]) >= cave.position.y + HubPlan.MOUTH_HEIGHT:
+					continue  # 山の上（口の天井より上）の飾り
+				var face := _flat(cave.position)
+				var ahead := Basis(Vector3.UP, cave.facing) * Vector3.FORWARD
+				var flat := Vector2(ahead.x, ahead.z)
+				var back := face - flat * float(HubPlan.MOUTH_DEPTH)
+				var front := face + flat * 3.5
+				var near := Geometry2D.get_closest_point_to_segment(at, back, front)
 				assert_gt(
-					at.distance_to(gate), r + PORTAL_CLEAR, "%s vs %s" % [what, portal.stage_id]
+					at.distance_to(near),
+					r + MOUTH_CLEAR,
+					"%s blocks the %s cave" % [what, cave.world_id]
 				)
-				var ahead := Basis(Vector3.UP, portal.facing) * Vector3.FORWARD
-				var front := gate + Vector2(ahead.x, ahead.z) * 3.5
-				var near := Geometry2D.get_closest_point_to_segment(at, gate, front)
-				assert_gt(at.distance_to(near), r + 1.0, "%s blocks the approach" % what)
-				for spot in portal.returns:
+				for spot in cave.returns:
 					assert_gt(
 						at.distance_to(_flat(spot)), r + SPOT_CLEAR, "%s on a return spot" % what
 					)
@@ -91,41 +99,59 @@ func test_props_and_buildings_keep_clear_of_portals_spots_paths_and_each_other()
 					assert_gt(gap, PROP_GAP, "%s overlaps %s" % [what, other[2]])
 
 
-## 建物は地方の建物の区画にだけ建ち、ポータルのすき間には建たない。住む生き物は区画の前の庭で暮らす。
-func test_buildings_stand_only_on_their_plots() -> void:
+## 建物は区画にだけ建つ（本編のワールドの区画は町、寄り道の 2 つは庭）。町には最初から噴水・家・店先がある。
+## 住む生き物は区画の前の庭で暮らし（本編のワールドの生き物は町へ越してくる）、建物と洞くつの口から離れている。
+func test_the_town_grows_on_its_plots() -> void:
+	var first := Overworld.build(OverworldState.first_visit())
+	assert_eq(first.overworld.buildings().size(), 0, "no plot is built on the first visit")
+	var town := first.overworld.props.filter(
+		func(p: OverworldLayout.PropSpec) -> bool: return p.model.begins_with("ow_")
+	)
+	assert_eq(town.size(), HubPlan.TOWN.size(), "the town stands from the start")
+	for p: OverworldLayout.PropSpec in town:
+		assert_eq(OverworldLayout.region_of(p.position), "w1", "%s is in the town" % p.model)
+	assert_eq(OverworldLayout.region_of(Overworld.SPAWN_CENTER), "w1", "spawn in the town")
+	var fountain := _flat(HubPlan.town()[0][1] as Vector3)
+	assert_lt(_flat(Overworld.SPAWN_CENTER).distance_to(fountain), 8.0, "spawn on the plaza")
 	var def := Overworld.build(OverworldState.everything(true))
 	var plots: Array[Vector2] = []
-	for r in HubPlan.regions():
-		for plot: Array in HubPlan.plots(r.id):
-			plots.append(_flat(plot[0] as Vector3))
+	for entry: Array in HubPlan.all_plots():
+		plots.append(_flat((entry[2] as Array)[0] as Vector3))
 	var buildings := def.overworld.buildings()
-	assert_gt(buildings.size(), 10, "a developed hub has buildings")
-	assert_lt(buildings.size(), CampaignPlan.slots().size() / 2, "but not one per stage")
+	assert_eq(buildings.size(), plots.size(), "every plot is built when everything is cleared")
+	var in_town := 0
 	for b in buildings:
 		assert_true(plots.has(_flat(b.position)), "%s at %s is on a plot" % [b.model, b.position])
+		in_town += 1 if OverworldLayout.region_of(b.position) == "w1" else 0
+	assert_eq(in_town, CampaignPlan.main_worlds().size(), "one building per main world in the town")
+	var in_town_residents := 0
 	for resident in def.overworld.residents:
 		var home := _flat(resident.home)
-		for b in buildings:
-			var room := HubProps.footprint(b.model) + OverworldResident.WANDER_RADIUS
-			assert_gt(home.distance_to(_flat(b.position)), room, "%s home" % resident.stage_id)
-		for p in def.overworld.portals:
-			var room := PORTAL_CLEAR + OverworldResident.WANDER_RADIUS
-			assert_gt(
-				home.distance_to(_flat(p.position)), room, "%s by a portal" % resident.stage_id
-			)
+		in_town_residents += 1 if OverworldLayout.region_of(resident.home) == "w1" else 0
+		for b in def.overworld.props:
+			if HubProps.is_solid(b.model) and b.model.begins_with("ow_"):
+				var room := HubProps.footprint(b.model) + OverworldResident.WANDER_RADIUS * 0.5
+				assert_gt(home.distance_to(_flat(b.position)), room, "%s home" % resident.stage_id)
+		for c in def.overworld.caves:
+			var room := MOUTH_CLEAR + OverworldResident.WANDER_RADIUS
+			assert_gt(home.distance_to(_flat(c.position)), room, "%s by a cave" % resident.stage_id)
+	assert_gt(in_town_residents, 40, "the rescued animals of the main worlds move into the town")
 
 
-## ポータルは地方ごとに弧に並び、となりと 6 m 以上あく。どの門もその地方の地面に立つ（region_of）。
-func test_portals_stand_in_spaced_arcs_inside_their_regions() -> void:
+## 洞くつはワールドごとに 1 つ、その地方の地面に口を開ける（region_of）。ポータルの門は無い。
+func test_one_cave_per_world_inside_its_region() -> void:
 	var def := Overworld.build(OverworldState.everything(true))
-	for p in def.overworld.portals:
-		var slot := CampaignPlan.slot(p.stage_id)
-		assert_eq(OverworldLayout.region_of(p.position), slot.world_id, "%s region" % p.stage_id)
-		for q in def.overworld.portals:
-			if q != p:
-				assert_gt(
-					p.position.distance_to(q.position), 6.0, "%s vs %s" % [p.stage_id, q.stage_id]
-				)
+	assert_eq(def.overworld.caves.size(), CampaignPlan.worlds().size(), "one cave per world")
+	for c in def.overworld.caves:
+		assert_eq(OverworldLayout.region_of(c.position), c.world_id, c.world_id)
+	var dressing := _hub(OverworldState.everything(true))
+	await tree.process_frame
+	assert_eq(dressing.find_children("Portal_*", "", true, false).size(), 0, "no portal arches")
+	assert_eq(
+		dressing.find_children("Cave_*", "CaveMouth", true, false).size(),
+		CampaignPlan.worlds().size(),
+		"a cave mouth per world"
+	)
 
 
 func test_region_of_names_the_world_under_a_position() -> void:
@@ -188,13 +214,6 @@ func test_every_visible_prop_but_ground_clutter_has_collision_that_matches_it() 
 	for i in world.def.overworld.signs.size():
 		var post := world.def.overworld.signs[i].position + Vector3(0.0, 0.5, 0.0)
 		assert_eq(_shape_at(world, post), "Sign_%d" % i, "sign post %d" % i)
-	for p in world.def.overworld.portals:
-		var turn := Basis(Vector3.UP, p.facing - PI)
-		var pillar := (
-			p.position + turn * Vector3(OverworldPortal.PILLAR_X, 1.0, OverworldPortal.PILLAR_Z)
-		)
-		assert_eq(_shape_at(world, pillar), "Pillar_%s" % p.stage_id, "%s pillar" % p.stage_id)
-		assert_eq(_shape_at(world, p.position + Vector3(0.0, 1.0, 0.0)), "", "walk into the arch")
 
 
 ## 箱の当たり判定は、モデルの大きさ（横と奥行き）とほぼ同じ。
@@ -255,7 +274,7 @@ static func _tops(def: StageDef) -> Dictionary:
 	return tops
 
 
-## 当たり判定のある形（置物・立て札・ポータルの柱）を、人の体の半径だけ広げて、平らな形にする。
+## 当たり判定のある形（置物・立て札の柱）を、人の体の半径だけ広げて、平らな形にする。
 static func _obstacles(def: StageDef) -> Array:
 	var result: Array = []  # [逆変換, 半分の大きさ（x, z）か半径（円柱は y = -1）]
 	var specs: Array = def.overworld.props.duplicate()
@@ -274,13 +293,6 @@ static func _obstacles(def: StageDef) -> Array:
 			result.append(
 				[place.affine_inverse(), Vector2((shape as CylinderShape3D).radius, -1.0)]
 			)
-	for p in def.overworld.portals:
-		var turn := Basis(Vector3.UP, p.facing - PI)
-		for side: float in [-1.0, 1.0]:
-			var local := Vector3(side * OverworldPortal.PILLAR_X, 0.0, OverworldPortal.PILLAR_Z)
-			var place := Transform3D(turn, p.position + turn * local)
-			var half := Vector2(OverworldPortal.PILLAR_SIZE.x, OverworldPortal.PILLAR_SIZE.z) * 0.5
-			result.append([place.affine_inverse(), half])
 	return result
 
 
@@ -288,6 +300,8 @@ static func _blocked(obstacles: Array, at: Vector3) -> bool:
 	for o: Array in obstacles:
 		var local := (o[0] as Transform3D) * at
 		var size := o[1] as Vector2
+		if absf(local.y) > 3.0:
+			continue  # 高さの違う置物（洞くつの山の上の飾り）
 		if size.y < 0.0:
 			if Vector2(local.x, local.z).length() < size.x + BODY:
 				return true
@@ -354,23 +368,26 @@ static func _sky_jumps() -> Dictionary:
 	return jumps
 
 
-func test_every_portal_and_secret_is_reachable_in_every_campaign_state() -> void:
+## 開いている地方の洞くつは、口の前・口の奥（地図が開く箱）・戻る場所まで歩いて行ける。閉じている本編の地方の
+## 洞くつへは行けない（寄り道の庭・小島は、秘密の入口を見つける前でも仕掛けを解けば入れる）。
+func test_every_open_cave_and_secret_is_reachable_and_closed_caves_are_not() -> void:
 	for state in _states():
 		var def := Overworld.build(state)
 		var seen := _reachable(def, _sky_jumps() if state.is_region_open("w3") else {})
-		for p in def.overworld.portals:
-			var slot := CampaignPlan.slot(p.stage_id)
-			var w := CampaignPlan.world(slot.world_id)
+		for c in def.overworld.caves:
+			var w := CampaignPlan.world(c.world_id)
 			var reachable_region := (
 				state.is_region_open(w.id) or (w.optional and _yard_open(state, w))
 			)
+			var inside := c.trigger.get_center()
 			if not reachable_region:
+				assert_false(seen.has(_cell(inside)), "%s is closed off" % c.world_id)
 				continue
-			assert_true(seen.has(_cell(p.position)), "%s is reachable" % p.stage_id)
-			var ahead := Basis(Vector3.UP, p.facing) * Vector3.FORWARD
-			assert_true(seen.has(_cell(p.position + ahead * 2.0)), "%s front" % p.stage_id)
-			for spot in p.returns:
-				assert_true(seen.has(_cell(spot)), "%s return spot %s" % [p.stage_id, spot])
+			assert_true(seen.has(_cell(inside)), "%s: walk into the cave" % c.world_id)
+			var ahead := Basis(Vector3.UP, c.facing) * Vector3.FORWARD
+			assert_true(seen.has(_cell(c.position + ahead * 2.0)), "%s front" % c.world_id)
+			for spot in c.returns:
+				assert_true(seen.has(_cell(spot)), "%s return spot %s" % [c.world_id, spot])
 		for id in OptionalWorldPlan.IDS:
 			if id == "o2" and not state.is_region_open("w3"):
 				continue
@@ -405,73 +422,61 @@ func test_the_sky_islet_stays_across_a_five_wide_gap() -> void:
 	assert_eq(narrowest, 5, "the narrowest sky gap to the islet")
 
 
-# --- 門の上の文字 -------------------------------------------------------------------
+# --- 立て札の文字 -------------------------------------------------------------------
 
 
-func test_portal_labels_never_pile_up() -> void:
+## 洞くつの立て札は 1 つずつ（ワールドの名前と進み具合）。
+func test_each_cave_has_one_sign_with_its_progress() -> void:
+	var state := OverworldState.of(PackedStringArray([StageCatalog.INTRO_ID]), false, false, false)
+	var def := Overworld.build(state)
+	for c in def.overworld.caves:
+		var signs := def.overworld.signs.filter(
+			func(s: OverworldLayout.SignSpec) -> bool: return s.world_id == c.world_id
+		)
+		assert_eq(signs.size(), 1, "%s has one sign" % c.world_id)
+		var sign := signs[0] as OverworldLayout.SignSpec
+		assert_true(sign.text.begins_with("%s %d/%d" % [c.title, c.cleared, c.total]), sign.text)
+		assert_lt(_flat(sign.position).distance_to(_flat(c.position)), 6.0, "beside the mouth")
+	assert_eq(def.overworld.cave("w1").caption(), "はじまりの草原 1/6")
+	assert_true(def.overworld.cave("w2").caption().contains("まだ開いていない"), "closed")
+
+
+func test_hub_labels_never_pile_up() -> void:
 	var world := _hub(OverworldState.everything(true))
-	var labels := world.get_node("OverworldDressing/PortalLabels") as PortalLabels
+	var labels := world.get_node("OverworldDressing/HubLabels") as HubLabels
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	world.add_child(cam)
 	cam.current = true
 	await tree.process_frame
-	var views: Array = []  # [目, 見る先, 自分の位置]
-	for p in world.def.overworld.portals:
-		var spot := p.returns[0]
-		var eye := PortalSpots.camera_point(spot, p.return_view_yaw)
-		var look := Basis(Vector3.UP, p.return_view_yaw) * Vector3.FORWARD
-		views.append([eye, spot + look * 6.0 + Vector3(0.0, 1.0, 0.0), spot])
-	for r in HubPlan.regions():
+	var views: Array = []  # [目, 見る先]
+	for c in world.def.overworld.caves:
+		var spot := c.returns[0]
+		var eye := CaveSpots.camera_point(spot, c.return_view_yaw)
+		var look := Basis(Vector3.UP, c.return_view_yaw) * Vector3.FORWARD
+		views.append([eye, spot + look * 6.0 + Vector3(0.0, 1.0, 0.0)])
+		var r := HubPlan.region(c.world_id)
 		var center := Vector3(r.plaza.x, r.height + 1.7, r.plaza.y)
-		for s in CampaignPlan.world(r.id).slots:
-			views.append([center, s.portal + Vector3(0.0, 2.0, 0.0), center])
+		views.append([center, c.position + Vector3(0.0, 2.0, 0.0)])
 	var spawn := world.def.spawn_point(0)
-	views.append([spawn + Vector3(0.0, 2.5, 5.2), spawn + Vector3(0.0, 1.5, -6.0), spawn])
+	views.append([spawn + Vector3(0.0, 2.5, 5.2), spawn + Vector3(0.0, 1.5, -6.0)])
+	views.append([Vector3(14.0, 40.0, 50.0), Vector3(14.0, 0.0, -10.0)])
 	var checked := 0
 	for view: Array in views:
 		cam.look_at_from_position(view[0] as Vector3, view[1] as Vector3)
-		labels.update(cam, view[2] as Vector3)
+		labels.update(cam)
 		await tree.process_frame  # 文字を変えた看板の大きさを測り直す
-		labels.update(cam, view[2] as Vector3)
+		labels.update(cam)
 		var rects: Array[Rect2] = []
-		var full := 0
-		for portal in labels.portals:
-			if not portal.label.visible:
-				continue
-			if portal.label_mode == OverworldPortal.LabelMode.FULL:
-				full += 1
-			var rect := PortalLabels.screen_rect(cam, portal.label)
-			if rect.size != Vector2.ZERO:
-				rects.append(rect)
-		for sign in labels.signs:
-			if sign.visible:
-				var rect := PortalLabels.screen_rect(cam, sign)
+		var all_labels: Array = labels.caves.values()
+		all_labels.append_array(labels.signs)
+		for label: KeyLabel3D in all_labels:
+			if label.visible:
+				var rect := HubLabels.screen_rect(cam, label)
 				if rect.size != Vector2.ZERO:
 					rects.append(rect)
-		assert_lt(full, 2, "at most one full label from %s" % view[0])
 		for i in rects.size():
 			for j in range(i + 1, rects.size()):
 				assert_false(rects[i].intersects(rects[j]), "labels overlap from %s" % view[0])
 		checked += rects.size()
-	assert_gt(checked, 50, "labels were on screen to check")
-
-
-## 近い門・狙った門が全部の文字、ほかは番号だけ。
-func test_the_near_or_aimed_portal_gets_the_full_label() -> void:
-	var positions := PackedVector3Array([Vector3(0, 0, 0), Vector3(8, 0, 0), Vector3(16, 0, 0)])
-	var eye := Vector3(8.0, 1.7, 10.0)
-	assert_eq(PortalLabels.choose_focus(positions, Vector3(7.0, 0, 3.0), eye, Vector3.FORWARD), 1)
-	var aim := (positions[2] + Vector3(0.0, 1.5, 0.0) - eye).normalized()
-	assert_eq(PortalLabels.choose_focus(positions, Vector3(8.0, 0, 10.0), eye, aim), 2, "aimed")
-	assert_eq(
-		PortalLabels.choose_focus(positions, Vector3(8.0, 0, 10.0), eye, Vector3.BACK), -1, "none"
-	)
-	var portal := OverworldPortal.new()
-	portal.spec = OverworldLayout.PortalSpec.new()
-	portal.spec.label = "1-3"
-	portal.spec.title = "持ち上げ台の段々"
-	portal.spec.open = true
-	assert_eq(portal.short_caption(), "1-3")
-	assert_true(portal.caption().contains("持ち上げ台の段々"))
-	portal.free()
+	assert_gt(checked, 15, "labels were on screen to check")

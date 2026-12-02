@@ -125,8 +125,6 @@ static func _busy_points(def: StageDef) -> Array:
 		points.append(item.position)
 	for hint in def.hint_spots:
 		points.append(hint.position)
-	for e in def.entrances:
-		points.append(e.position)
 	var m := def.mechanisms
 	for p in m.plates:
 		points.append(Vector3(p.cell) + Vector3(0.5, 1.0, 0.5))

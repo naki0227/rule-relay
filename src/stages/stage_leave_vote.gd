@@ -4,7 +4,7 @@ extends RefCounted
 ## 権威だけが数える）。
 ## - ひとり・ホストが選んだら投票しない（PartyDirector がその場で全員を動かす。ホストが決める）
 ## - 参加者が選ぶと投票が開く。母数と過半数は「チェックポイントからやり直す」投票と同じ
-##   （PartyLifecycle.eligible_voters・majority_of）。揃ったら全員で、出る（ポータルの前へ）か最初からやり直す
+##   （PartyLifecycle.eligible_voters・majority_of）。揃ったら全員で、出る（洞くつの前へ）か最初からやり直す
 ## - 開いてから「チェックポイントからやり直す」投票と同じ秒数（PartyLifecycle.vote_time_limit、30 秒）で閉じる
 ## - 開いている投票と違う方を選んだら、新しい投票に置き換える（2 つを同時に数えない）
 ## - クリアした後は数えない（お祝いのあとに自動で戻る）
@@ -78,7 +78,7 @@ static func menu_label(of: Action) -> String:
 
 
 ## 権威: 出る・最初からやり直すを全員で行う（ホストが選んだとき・投票が揃ったとき）。
-## 最初からは、同じステージを新しい回として作り直す。進行（クリア・報酬・最後に入ったポータル）には触らない
+## 最初からは、同じステージを新しい回として作り直す。進行（クリア・報酬・最後に入ったワールド）には触らない
 ## （enter_stage は進行を書き換えず、報酬はクリアのときだけ配るので）。
 static func carry_out(director: PartyDirector, wanted: Action) -> void:
 	if not director.in_stage() or director.is_cleared():

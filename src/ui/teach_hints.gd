@@ -6,7 +6,7 @@ extends RefCounted
 ## - その操作を HintMemory.LEARN_AFTER 回したら出なくなる（記録は遊ぶ人ごと。協力中も各自の画面と記録）
 ## - ステージに入った直後の目的の札（ObjectivePanel が大きく出ている 3 秒）とは重ねない
 ## - どこで何を教えるかは、ステージの「教える場所」（StageDef.HintSpot）でも決められる
-## 選ぶ順（上ほど急ぐ）: その場の動作（入口・拾う）→ 貸した単発を使う → 取り戻す → 鐘 → レバー → 投げる（遠くを狙った）→
+## 選ぶ順（上ほど急ぐ）: その場の動作（拾う）→ 貸した単発を使う → 取り戻す → 鐘 → レバー → 投げる（遠くを狙った）→
 ## 動物に移動をあげる → かばんの能力をホットバーへ → ステージの教える場所 → 発射台に投げるをえらぶ → 渡す（選ぶ）→ 装備 →
 ## 保存 → 足もとの禁止 → 段差でジャンプ → 歩く・見回す → やり直し・メニュー。
 ## W2・W3 の新しいこと（docs/w2-w3-teaching.md）: 発射台（2-1）・信号（2-2）・ダッシュ（3-1）・風（3-4）・レバー（3-5）。
@@ -15,8 +15,6 @@ extends RefCounted
 
 ## 段差の案内を出す、足もとから段差までの水平の距離（m。近い順に調べる）。
 const STEP_AHEAD: Array[float] = [0.7, 1.4]
-
-static var _stage_names: Dictionary[String, String] = {}
 
 
 static func pick(hud: Hud, target: Node3D, in_reach: bool, on_checkpoint: bool) -> Array:
@@ -125,17 +123,11 @@ static func _lever_states(w: GameWorld) -> Array:
 	return [] if m == null else m.levers.map(func(l: SwitchLever) -> bool: return l.on)
 
 
-## 足もとの物・ハブの入口（慣れても出す。そこで何ができるかの案内）。
+## 足もとの物（慣れても出す。そこで何ができるかの案内）。広場の洞くつは歩いて入るだけで地図が開くので、
+## キーの案内は要らない（docs/adr/0027）。
 static func _place(hud: Hud) -> Array:
-	var w := hud.world
-	if w.nearest_world_item() != null:
+	if hud.world.nearest_world_item() != null:
 		return ["F", "拾う"]
-	var stage_world := w as StageWorld
-	if stage_world == null:
-		return []
-	var entrance := stage_world.entrance_at(w.player.global_position)
-	if entrance != "":
-		return ["F", "「%s」へ" % _stage_name(entrance)]
 	return []
 
 
@@ -463,10 +455,3 @@ static func _free_slot_of(w: GameWorld, matches: Callable) -> int:
 			if t.is_prohibition or not w.ledger.player_prohibited(t.action, me):
 				return slot
 	return -1
-
-
-static func _stage_name(stage_id: String) -> String:
-	if not _stage_names.has(stage_id):
-		var stage := StageCatalog.by_id(stage_id)
-		_stage_names[stage_id] = stage.display_name if stage != null else stage_id
-	return _stage_names[stage_id]

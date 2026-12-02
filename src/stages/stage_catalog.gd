@@ -56,7 +56,7 @@ static var _builder_of: Dictionary[String, Callable] = {}
 static var _ordered: Array[Callable] = []
 
 
-## すべてのステージ（目安のクリア時間の短い順）。広場のポータルの場所は CampaignPlan の枠が決める。
+## すべてのステージ（目安のクリア時間の短い順）。広場の洞くつの地図に並ぶ順は CampaignPlan の枠が決める。
 ## 新しいステージは _builders に足し、CampaignPlan の同じ stage_id の枠で広場に現れる。
 ## 呼ぶたびにすべての定義を新しく作る（書き換えても次の呼び出しに混ざらない）。
 static func all_stages() -> Array[StageDef]:
@@ -290,7 +290,7 @@ static func bell_valley() -> StageDef:
 
 ## ハブ = 広場（オーバーワールド。クリア条件なし）。2026-11-21 に一列の入口の広場から、歩き回れる
 ## ひとつながりの広場に変えた（docs/adr/0013）。中身は Overworld が OverworldState から組み立てる。
-## ここで作るのは試遊の版の既定（ポータルと地方は全部開く・何もクリアしていない）。進行に合わせた広場は
+## ここで作るのは試遊の版の既定（ステージと地方は全部開く・何もクリアしていない）。進行に合わせた広場は
 ## PartyDirector が Overworld.build(その時の状態) で作る。
 static func hub() -> StageDef:
 	return Overworld.build(OverworldState.new())

@@ -1,13 +1,13 @@
 class_name OverworldState
 extends RefCounted
 ## 広場（オーバーワールド）の様子を決める入力（純粋なデータ）。協力中はホストの進行で決め、参加者へ配る
-## （docs/adr/0013）。広場の地形・ポータル・住む生き物・建物・開始時の能力は、これだけから決まる。
+## （docs/adr/0013）。広場の地形・洞くつ・住む生き物・建物・開始時の能力は、これだけから決まる。
 
 ## クリアしたステージ（ホストの進行。PlayerProgress.cleared_stages）
 var cleared: PackedStringArray = PackedStringArray()
 ## 見つけた寄り道のワールドの入口（ホストの進行。PlayerProgress.found_secrets）
 var found: PackedStringArray = PackedStringArray()
-## 試遊の版: ポータルを全部開ける（PartyDirector.all_stages_open）
+## 試遊の版: ステージを全部開ける（PartyDirector.all_stages_open）
 var all_stages_open: bool = true
 ## 試遊の版・デバッグ: 地方を全部つなぐ（橋・階段を全部出し、岩をどける）
 var all_regions_open: bool = true

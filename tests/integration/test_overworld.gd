@@ -1,6 +1,6 @@
 extends "res://tests/integration/island_playthrough.gd"
-## 広場（オーバーワールド）: ポータルでステージへ入る・閉じた地方がクリアで開く・願いをかなえた生き物が住む・
-## 広場の能力にクリアで開いた能力が入る・小さな仕掛けを歩いて解ける（docs/adr/0013）。
+## 広場（オーバーワールド）: 洞くつの地図でステージへ入る・閉じた地方がクリアで開く・願いをかなえた生き物が
+## 町に住む・広場の能力にクリアで開いた能力が入る・小さな仕掛けを歩いて解ける（docs/adr/0013・0027）。
 ## 2 人の広場は test_overworld_net.gd。
 
 const LIFT := "ow_lift"
@@ -34,40 +34,37 @@ func _cell_top(x: int, z: int) -> float:
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -100.0
 
 
-func test_a_portal_enters_its_stage() -> void:
+## 洞くつの奥（地図が開く箱）に立つと地図が開く場所で、地図からそのワールドのステージに入る。
+func test_a_cave_leads_to_its_stages() -> void:
 	await _enter(StageCatalog.HUB_ID)
-	var portal := w.def.overworld.portal(StageCatalog.BELL_ID)
-	assert_ne(
-		_dressing().get_node_or_null("Portal_%s" % StageCatalog.BELL_ID), null, "portal model"
-	)
-	_me().global_position = portal.position + Vector3(0.0, 0.1, 0.0)
-	await wait_physics_frames(4)
-	assert_eq(w.entrance_at(_me().global_position), StageCatalog.BELL_ID)
-	w.interact(null)
+	var cave := w.def.overworld.cave("w2")
+	assert_ne(_dressing().get_node_or_null("Cave_w2"), null, "the cave mouth is dressed")
+	assert_eq(w.def.overworld.cave_at(cave.trigger.get_center()), "w2", "the map opens in there")
+	var ids := director.map_entries("w2").map(func(e: WorldMap.Entry) -> String: return e.stage_id)
+	assert_true(ids.has(StageCatalog.BELL_ID), "the bell valley is on the W2 map")
+	director.choose_stage(StageCatalog.BELL_ID)
 	await wait_physics_frames(5)
-	assert_eq(director.stage_id, StageCatalog.BELL_ID, "entered the stage behind the portal")
+	assert_eq(director.stage_id, StageCatalog.BELL_ID, "entered the stage chosen on the map")
 
 
 func test_a_locked_region_opens_after_the_required_clear() -> void:
 	_campaign()
 	await _enter(StageCatalog.HUB_ID)
 	assert_lt(_cell_top(25, 5), -50.0, "no bridge over the gap to the bell vale")
-	var portal := w.def.overworld.portal(StageCatalog.BELL_ID)
-	assert_false(portal.open)
-	_me().global_position = portal.position + Vector3(0.0, 0.1, 0.0)
-	await wait_physics_frames(4)
-	w.interact(null)
+	assert_false(w.def.overworld.cave("w2").open)
+	director.choose_stage(StageCatalog.BELL_ID)
 	await wait_physics_frames(5)
-	assert_eq(director.stage_id, StageCatalog.HUB_ID, "the locked portal does not open")
+	assert_eq(director.stage_id, StageCatalog.HUB_ID, "the locked world does not open")
 	_clear(StageCatalog.QUARRY_ID)
 	await _enter(StageCatalog.HUB_ID)
 	assert_almost(_cell_top(25, 5), 0.0, 0.05, "the bridge appeared")
-	assert_true(w.def.overworld.portal(StageCatalog.BELL_ID).open, "the first portal there opens")
+	assert_true(w.def.overworld.cave("w2").open, "the W2 cave opens")
+	assert_true(director.map_entries("w2")[0].open, "and its first stage")
 	_me().global_position = Vector3(20.5, 0.1, 5.5)
 	assert_true(await _walk_to(Vector3(31.5, 0.0, 5.5)), "walked across the new bridge")
 
 
-func test_a_rescued_creature_moves_in_after_the_clear() -> void:
+func test_a_rescued_creature_moves_into_the_town_after_the_clear() -> void:
 	await _enter(StageCatalog.HUB_ID)
 	assert_eq(_dressing().find_children("Resident_*", "", false, false).size(), 0)
 	_clear(StageCatalog.HILL_ID)
@@ -75,23 +72,23 @@ func test_a_rescued_creature_moves_in_after_the_clear() -> void:
 	var resident := _dressing().get_node_or_null("Resident_%s" % StageCatalog.HILL_ID)
 	assert_ne(resident, null, "the hill top's creature lives in the overworld")
 	var home := w.def.overworld.resident(StageCatalog.HILL_ID).home
+	assert_eq(OverworldLayout.region_of(home), "w1", "in the town")
 	assert_ne(resident.find_children("*", "Skeleton3D", true, false).size(), 0, "a rigged model")
 	assert_eq((resident as OverworldResident).rig.current, RigAnimator.HAPPY, "happy to arrive")
 	await wait_physics_frames(400)
 	var pos := (resident as Node3D).global_position
 	assert_lt(Vector2(pos.x - home.x, pos.z - home.z).length(), 1.8, "wanders near home")
 	var building := _dressing().find_children("Building_*", "", true, false)
-	assert_eq(building.size(), 0, "buildings go up on the plots at the middle and last clears")
-	_clear("w1_lift_steps")
+	assert_eq(building.size(), 0, "a plot is built when its world is finished")
+	for s in CampaignPlan.built_slots(CampaignPlan.world("w1")):
+		if s.stage_id != StageCatalog.HILL_ID:
+			_clear(s.stage_id)
 	await _enter(StageCatalog.HUB_ID)
 	building = _dressing().find_children("Building_*", "", true, false)
-	assert_eq(building.size(), 1, "the middle clear built on the first plot")
+	assert_eq(building.size(), 1, "finishing W1 built on its plot in the town")
 	var plot := HubPlan.plots("w1")[0][0] as Vector3
 	assert_almost((building[0] as Node3D).global_position.distance_to(plot), 0.0, 0.01, "on it")
-	var mark := _dressing().get_node("Portal_%s" % StageCatalog.HILL_ID).find_child(
-		"ClearedMark", true, false
-	)
-	assert_true((mark as Node3D).visible, "the cleared portal shows its mark")
+	assert_true(w.def.overworld.cave("w1").caption().begins_with("はじまりの草原 6/6"), "the sign")
 
 
 func test_overworld_loadout_has_unlocked_abilities() -> void:
