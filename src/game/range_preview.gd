@@ -6,7 +6,8 @@ extends Node3D
 ## ブロックやセルごとの枠・角の印・文字は出さない（2026-11-21 本人: 「UI がごちゃごちゃしてるのがいらん」）。
 ## 円板は層の上面（layer + 1）に置くので、地面に範囲で渡すときは、選ばれるセルの面がそのまま薄く色づく。
 
-const LIFT: float = 0.03
+## 地形の上面は見た目だけ少し起伏する（TerrainMesher.JITTER_UP）ので、その上に浮かせる。
+const LIFT: float = 0.06
 const RING_WIDTH: float = 0.05
 
 var lent: bool = false

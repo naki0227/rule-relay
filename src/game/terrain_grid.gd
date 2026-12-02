@@ -26,7 +26,7 @@ const FOUNDATION_DEPTH: int = 3
 ## 1 マスあたり 約 4 ms かかり、範囲付与の 81 マスで 0.3 秒止まった。2026-11-24 の性能の測定）。
 const BATCH_DETACH_ROWS: int = 4
 ## 見た目のメッシュの区画の大きさ（東西・南北のマス。高さは分けない）。
-const CHUNK: int = 16
+const CHUNK: int = 8
 ## この高さ以下から始まる列を「島の地面」とみなし、土台を付ける（IslandMap の地面は y = -1 まで埋める）。
 const GROUNDED_Y: int = -1
 
@@ -35,6 +35,8 @@ var cells: Dictionary[Vector3i, String] = {}
 var foundation: Dictionary[Vector3i, String] = {}
 ## 動かせない縁のセル（能力を渡せない。build の fixed_cells）。
 var fixed: Dictionary[Vector3i, bool] = {}
+## セル → 見た目の値（BiomeStyle）。build の前に入れる（StageWorld）。空なら草原。見た目だけ。
+var style_lookup: Callable = Callable()
 ## 直前の作り直しで作った区画のメッシュの数（性能の予算のテスト用。tests/integration/test_perf_budget.gd）。
 var rebuilt_chunks: int = 0
 ## 地形から抜けた（動くブロックになった）セル。その下の土台の上面を見せるために覚えておく。
@@ -55,6 +57,8 @@ var _chunks: Dictionary[Vector2i, MeshInstance3D] = {}
 var _dirty_chunks: Dictionary[Vector2i, bool] = {}
 var _visual: Node3D
 var _dirty: bool = false
+## メッシュを作るときに引く情報（TerrainMesher.Context。島の底の深さは組み立てるときに一度だけ計算する）
+var _mesh_context: TerrainMesher.Context
 ## begin_batch の入れ子の深さと、その間に作り直しを待っている行。
 var _batch: int = 0
 var _batch_rows: Dictionary[Vector2i, bool] = {}
@@ -95,6 +99,7 @@ func build(boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
 	_add_foundation_and_bedrock()
 	add_child(_body)
 	_index_foundation()
+	_build_mesh_context()
 	rebuild()
 
 
@@ -209,7 +214,7 @@ func _rebuild_dirty() -> void:
 			view.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
 			_visual.add_child(view)
 			_chunks[chunk] = view
-		view.mesh = TerrainMesher.build_chunk(cells, foundation, under, list, base)
+		view.mesh = TerrainMesher.build_chunk(_mesh_context, under, list, base)
 	_dirty_chunks.clear()
 
 
@@ -227,6 +232,49 @@ func _mark_dirty(cell: Vector3i) -> void:
 	if not _dirty:
 		_dirty = true
 		_rebuild_dirty.call_deferred()
+
+
+## そのセルの見た目の値（BiomeStyle）。
+func style_for(cell: Vector3i) -> BiomeStyle:
+	if style_lookup.is_valid():
+		var found: Variant = style_lookup.call(cell)
+		if found is BiomeStyle:
+			return found
+	return Biome.style(Biome.Id.MEADOW)
+
+
+## メッシュを作るときに引く情報をまとめる。島の底のすぼまりの深さ（土台の列ごとの、縁からのマスの数）は
+## 土台が変わらないので、ここで一度だけ幅優先で数える。
+func _build_mesh_context() -> void:
+	_mesh_context = TerrainMesher.Context.new()
+	_mesh_context.cells = cells
+	_mesh_context.foundation = foundation
+	_mesh_context.fixed = fixed
+	_mesh_context.style_at = style_for
+	var bottom: Dictionary[Vector2i, int] = {}
+	for cell: Vector3i in foundation:
+		var column := Vector2i(cell.x, cell.z)
+		bottom[column] = mini(bottom.get(column, cell.y), cell.y)
+	var depth: Dictionary[Vector2i, int] = {}
+	var queue: Array[Vector2i] = []
+	var steps: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for column: Vector2i in bottom:
+		for d in steps:
+			if not bottom.has(column + d):
+				depth[column] = 1
+				queue.append(column)
+				break
+	var head := 0
+	while head < queue.size():
+		var column := queue[head]
+		head += 1
+		for d in steps:
+			var next := column + d
+			if bottom.has(next) and not depth.has(next):
+				depth[next] = depth[column] + 1
+				queue.append(next)
+	_mesh_context.under_depth = depth
+	_mesh_context.under_bottom = bottom
 
 
 ## 土台のマスを区画ごとに分けておく（土台は変わらない。見た目は表のセルと同じ区画のメッシュに入れる）。

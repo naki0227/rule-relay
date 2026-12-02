@@ -12,6 +12,8 @@ signal landed(impact_speed: float)
 signal stepped
 
 const SIZE: float = 1.0
+## 地形のセルのモデル名 → 地形の種類（動くブロックにしたセルを TerrainMesher で作る。氷は Blender のモデル）。
+const TERRAIN_PIECES := {"grass_cell": "grass", "rock_cell": "rock", "sandstone_cell": "sand"}
 
 var entity_id: int = -1
 var velocity_y: float = 0.0
@@ -415,12 +417,32 @@ func _update_outline() -> void:
 	_outline.scale = Vector3.ONE * (1.0 if _assigned else 0.97)
 
 
+## 地形から動くブロックにしたセルの見た目: その地形のひとかたまり（TerrainMesher.build_piece。草のかさを
+## かぶった土・岩）。色はその場所の BiomeStyle。地形のセルのモデルでなければ null（Blender のモデルを使う）。
+func _terrain_piece(model_name: String) -> Node3D:
+	var kind := String(TERRAIN_PIECES.get(model_name, ""))
+	if kind == "":
+		return null
+	var world := get_parent() as GameWorld
+	var style := Biome.style(Biome.Id.MEADOW)
+	if world != null and world.terrain != null:
+		style = world.terrain.style_for(cell())
+	var piece := Node3D.new()
+	var view := MeshInstance3D.new()
+	view.name = "Piece"
+	view.mesh = TerrainMesher.build_piece(kind, style)
+	piece.add_child(view)
+	return piece
+
+
 func _build_visuals() -> void:
 	var color: Color = get_meta("color", Color(0.85, 0.65, 0.35))
 	# 見た目は Blender のモデル（art/source/*.blend）。能力のブロックは各面のパネルをブロックの色にする。
 	# 地形から動くブロックにしたセルは、その種類のセルの形（grass_cell など）
 	var model_name := String(get_meta("model", "ability_block"))
-	var model := ModelLibrary.instantiate(model_name)
+	var model := _terrain_piece(model_name)
+	if model == null:
+		model = ModelLibrary.instantiate(model_name)
 	model.name = "Model"
 	if model_name == "ability_block":
 		ModelLibrary.tint_material(model, "Panel", color)
