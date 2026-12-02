@@ -177,9 +177,11 @@ func terrain_target(cell: Vector3i) -> TerrainCell:
 
 
 ## 動かない地形を作る。boxes: [[最小のセル, 最大のセル, 種類], ...]（種類は grass / rock / sand / ice）。
-## どのセルも、能力を渡すと動くブロックになる（TerrainPromotion）。
-func build_terrain(boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
-	TerrainPromotion.build(self, boxes, fixed_cells)
+## どのセルも、能力を渡すと動くブロックになる（TerrainPromotion）。style_lookup はセルの見た目の値（docs/adr/0024）。
+func build_terrain(
+	boxes: Array, fixed_cells: Array[Vector3i] = [], style_lookup := Callable()
+) -> void:
+	TerrainPromotion.build(self, boxes, fixed_cells, style_lookup)
 	nature.terrain = terrain
 
 

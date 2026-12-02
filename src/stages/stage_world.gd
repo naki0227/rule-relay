@@ -44,8 +44,10 @@ func _ready() -> void:
 	# チェックポイント・落下は PartyDirector が受け持つ（GameWorld の1人用の保存と復元を使わない）
 	networked = true
 	PrototypeIsland.build_environment(self)
+	if def.overworld == null and WorldLook.of(self) != null:
+		WorldLook.of(self).apply_style(Biome.style_for_stage(def.stage_id))  # ワールドごとの空と光
 	# 地形のどのセルにも能力を渡せる（渡したセルは動くブロックになる）
-	build_terrain(def.terrain_boxes, def.fixed_cells)
+	build_terrain(def.terrain_boxes, def.fixed_cells, terrain_style_lookup(def))
 	NatureBuilder.build(self, def.nature)
 	for b in def.blocks:
 		var block := (
@@ -102,6 +104,15 @@ func _ready() -> void:
 	if def.festival:
 		SummitFestival.build(self, goal)  # 最終ステージのお祝い（見た目と知らせだけ）
 	spawn_player(def.spawn_point(0))
+
+
+## 地形の見た目の値（docs/adr/0024）: 広場は場所（地方）ごと、ステージはそのワールドのバイオーム。
+static func terrain_style_lookup(stage: StageDef) -> Callable:
+	if stage.overworld != null:
+		return func(cell: Vector3i) -> BiomeStyle:
+			return Biome.style(Biome.for_hub_position(Vector3(cell) + Vector3(0.5, 0.5, 0.5)))
+	var style := Biome.style_for_stage(stage.stage_id)
+	return func(_cell: Vector3i) -> BiomeStyle: return style
 
 
 func _physics_process(delta: float) -> void:
