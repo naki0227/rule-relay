@@ -115,6 +115,22 @@ func apply_quality() -> void:
 	Foliage.set_enabled(bool(flags["sway"]))
 
 
+## ワールドの見た目の値（BiomeStyle）の空・霧・日の光を入れる（docs/adr/0024）。草原の値は上の定数と同じ。
+func apply_style(style: BiomeStyle) -> void:
+	if style == null:
+		return
+	if sky_material != null:
+		sky_material.sky_top_color = style.sky_top
+		sky_material.sky_horizon_color = style.sky_horizon
+		sky_material.ground_horizon_color = style.sky_horizon
+	if environment != null:
+		environment.fog_light_color = style.fog_color
+		environment.fog_density = style.fog_density
+	if sun != null:
+		sun.light_color = style.sun_color
+		sun.rotation.x = deg_to_rad(-style.sun_elevation)
+
+
 func _build_light_and_sky(parent: Node) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
