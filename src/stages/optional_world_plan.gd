@@ -7,7 +7,7 @@ extends RefCounted
 ## 開き方（docs/campaign-plan.md「寄り道のワールドの開き方」）: opened_by のステージをクリアし、さらに広場の
 ## 秘密の入口（庭・小島）に誰かが入ると、その発見が進行に保存され（PlayerProgress.found_secrets）、
 ## 寄り道の 1 つ目のポータルが開く。あとは本編と同じく、前のステージをクリアすると次が開く。
-## ポータルは入口の庭（小島）の中に並べる（本編のポータルより間隔が狭い。4 m 以上）。
+## ポータルは入口の庭（小島）の中に弧で並べる（HubPlan。となりと 6 m 以上。docs/adr/0025）。
 
 const IDS: PackedStringArray = ["o1", "o2", "o3"]
 ## 各ステージの仕掛けの組み合わせ（docs/campaign-plan.md の表に出る短い説明）
@@ -46,11 +46,6 @@ static func opened_by(id: String) -> String:
 	return StageCatalog.FORT_ID
 
 
-## 寄り道のワールドの入口（秘密の場所の真ん中。1 つ目のポータルの位置）。
-static func teaser(id: String) -> Vector3:
-	return slots(id)[0][2] as Vector3
-
-
 static func secret(id: String) -> String:
 	match id:
 		"o1":
@@ -60,29 +55,30 @@ static func secret(id: String) -> String:
 	return "はじまりの草原の南西、札の門の奥の庭（門の札を回収して手放してから A を渡す）"
 
 
-## [題, 新しい仕掛け・組み合わせ, ポータルの位置, 住む生き物] の並び（ステージの順）。
+## [題, 新しい仕掛け・組み合わせ, 住む生き物] の並び（ステージの順）。ポータルの場所は広場の庭・小島の弧
+## （HubPlan）。
 static func slots(id: String) -> Array:
 	match id:
 		"o1":
 			return [
-				["歯車の渡し", O1_1, Vector3(19.5, 0.0, -12.5), "wish"],
-				["時計じかけの回廊", O1_2, Vector3(17.5, 0.0, -16.5), "kit"],
-				["重さくらべの秤", O1_3, Vector3(21.5, 0.0, -16.5), "lamb"],
-				["札の歯車", O1_4, Vector3(17.5, 0.0, -20.5), "bunny"],
-				["大からくり", O1_5, Vector3(21.5, 0.0, -20.5), "wish"],
+				["歯車の渡し", O1_1, "wish"],
+				["時計じかけの回廊", O1_2, "kit"],
+				["重さくらべの秤", O1_3, "lamb"],
+				["札の歯車", O1_4, "bunny"],
+				["大からくり", O1_5, "wish"],
 			]
 		"o2":
 			return [
-				["風見の段々", O2_1, Vector3(62.5, 0.0, -48.5), "bunny"],
-				["雲の筏", O2_2, Vector3(66.5, 0.0, -45.5), "lamb"],
-				["落ちる島々", O2_3, Vector3(66.5, 0.0, -51.5), "kit"],
-				["さかさまの塔", O2_4, Vector3(62.5, 0.0, -43.5), "wish"],
-				["空の大渦", O2_5, Vector3(62.5, 0.0, -53.5), "wish"],
+				["風見の段々", O2_1, "bunny"],
+				["雲の筏", O2_2, "lamb"],
+				["落ちる島々", O2_3, "kit"],
+				["さかさまの塔", O2_4, "wish"],
+				["空の大渦", O2_5, "wish"],
 			]
 	return [
-		["氷の温室", O3_1, Vector3(-14.5, 0.0, 18.5), "bunny"],
-		["水路の花壇", O3_2, Vector3(-19.5, 0.0, 17.5), "lamb"],
-		["札の苗床", O3_3, Vector3(-23.5, 0.0, 20.5), "kit"],
-		["凍った池", O3_4, Vector3(-19.5, 0.0, 22.5), "bunny"],
-		["大温室", O3_5, Vector3(-14.5, 0.0, 22.5), "wish"],
+		["氷の温室", O3_1, "bunny"],
+		["水路の花壇", O3_2, "lamb"],
+		["札の苗床", O3_3, "kit"],
+		["凍った池", O3_4, "bunny"],
+		["大温室", O3_5, "wish"],
 	]

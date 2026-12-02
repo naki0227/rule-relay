@@ -7,7 +7,13 @@ extends Node3D
 ## - 上の文字は、カメラが近いと大きくなりすぎないように、LABEL_FULL_AT より近いと画面での大きさを止め
 ##   （近づくほど小さく描く）、LABEL_FADE_FROM より近いと薄くして消す（戻った直後・門のそばを通ったとき）。
 ##   LABEL_FAR_FADE_FROM より遠い門の文字も薄くして消す（読めない小さな文字を広場に散らかさない）
+## - 広場では PortalLabels が文字の出し方（label_mode）を決める: 近い門・狙った門の 1 つだけが全部（番号・名前・
+##   目安時間・クリア済み）、ほかは番号だけ、遠い門は何も出さない。文字どうしは重ねない（docs/adr/0025）
+## - 柱に当たり判定（箱 2 つ。OverworldDressing が置物と同じ体に足す）。門の中（入口の箱）は通れる
 ## モデルは art/scripts/build_overworld.py の portal_arch。
+
+## 門の上の文字の出し方（PortalLabels が決める）
+enum LabelMode { FULL, SHORT, HIDDEN }
 
 const MODEL := "portal_arch"
 const LABEL_HEIGHT: float = 3.55
@@ -29,7 +35,20 @@ const NEXT_BEAM_TINT := Color("#f09a45")
 const NEXT_BEAM_FADE_NEAR: float = 3.0
 const NEXT_BEAM_FADE_FAR: float = 9.0
 
+## 番号だけの文字の大きさと、消えるきょり
+const SHORT_FONT_SIZE := 30
+const FULL_FONT_SIZE := 40
+const SHORT_FAR_FADE_FROM: float = 18.0
+const SHORT_FAR_GONE_AT: float = 26.0
+## 柱の当たり判定（門の節の中の位置。モデルを半回転させた後。OverworldDressing が使う）
+const PILLAR_SIZE := Vector3(0.5, 2.4, 0.45)
+const PILLAR_X := 1.02
+const PILLAR_Z := -0.55
+
 var spec: OverworldLayout.PortalSpec
+var label_mode: LabelMode = LabelMode.FULL
+## PortalLabels が文字を決めている（自分では毎フレーム合わせない）
+var managed: bool = false
 ## 寄り道のワールドの入口（まだステージが無い）なら、その名前
 var teaser_title: String = ""
 var label: KeyLabel3D
@@ -83,6 +102,9 @@ func _build_look() -> void:
 		_unlit(_model)
 	label = PrototypeIsland.add_label(self, Vector3(0.0, LABEL_HEIGHT, 0.0), caption())
 	label.fit_to_camera = false  # 遠くでも消す門の決まり（fit_label）で描く
+	var mode := label_mode
+	label_mode = LabelMode.FULL
+	set_label_mode(mode)
 	if spec != null and spec.next:
 		_add_next_beam()
 
@@ -108,8 +130,25 @@ func has_next_beam() -> bool:
 	return get_node_or_null(^"NextBeam") != null
 
 
+## 文字の出し方を変える（同じなら何もしない）。
+func set_label_mode(mode: LabelMode) -> void:
+	if mode == label_mode or label == null:
+		label_mode = mode
+		return
+	label_mode = mode
+	label.template = short_caption() if mode == LabelMode.SHORT else caption()
+	label.font_size = SHORT_FONT_SIZE if mode == LabelMode.SHORT else FULL_FONT_SIZE
+	if mode == LabelMode.HIDDEN:
+		label.visible = false
+
+
+## 番号だけの文字（遠くの門・近くに別の門があるとき）。
+func short_caption() -> String:
+	return spec.label if spec != null else teaser_title
+
+
 func _process(_delta: float) -> void:
-	if label == null or not is_inside_tree():
+	if managed or label == null or not is_inside_tree():
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -119,9 +158,14 @@ func _process(_delta: float) -> void:
 
 ## カメラとのきょりに合わせて、文字の大きさと濃さを決める（テストからも呼ぶ）。
 func fit_label(distance: float) -> void:
+	if label_mode == LabelMode.HIDDEN:
+		label.visible = false
+		return
 	label.scale = Vector3.ONE * clampf(distance / LABEL_FULL_AT, 0.05, 1.0)
 	var alpha := clampf((distance - LABEL_GONE_AT) / (LABEL_FADE_FROM - LABEL_GONE_AT), 0.0, 1.0)
-	var far := (LABEL_FAR_GONE_AT - distance) / (LABEL_FAR_GONE_AT - LABEL_FAR_FADE_FROM)
+	var far_from := LABEL_FAR_FADE_FROM if label_mode == LabelMode.FULL else SHORT_FAR_FADE_FROM
+	var far_gone := LABEL_FAR_GONE_AT if label_mode == LabelMode.FULL else SHORT_FAR_GONE_AT
+	var far := (far_gone - distance) / (far_gone - far_from)
 	alpha = minf(alpha, clampf(far, 0.0, 1.0))
 	label.modulate.a = alpha
 	label.outline_modulate.a = 0.95 * alpha

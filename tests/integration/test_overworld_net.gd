@@ -27,7 +27,7 @@ func _has_bridge(def: StageDef) -> bool:
 	for box: Array in def.terrain_boxes:
 		var lo := box[0] as Vector3i
 		var hi := box[1] as Vector3i
-		if lo.x <= 25 and hi.x >= 25 and lo.z <= 0 and hi.z >= 0:
+		if lo.x <= 25 and hi.x >= 25 and lo.z <= 5 and hi.z >= 5:
 			return true
 	return false
 

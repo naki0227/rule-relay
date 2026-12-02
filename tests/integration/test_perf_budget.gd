@@ -116,18 +116,22 @@ func test_promoting_many_cells_at_once_keeps_collision_right() -> void:
 	await tree.physics_frame
 	await tree.physics_frame
 	var space := world.get_world_3d().direct_space_state
+	var props := (world.get_node("OverworldDressing/PropCollision") as StaticBody3D).get_rid()
 	for cell: Vector3i in [cells[0], cells[cells.size() / 2], cells[cells.size() - 1]]:
-		var top := _ground_top(space, cell)
+		var top := _ground_top(space, cell, props)
 		assert_almost(top, -1.0, 0.01, "%s: open down to the foundation" % cell)
 	var outside := Vector3i(floori(center.x) + 7, -1, floori(center.z))
 	if world.terrain.has_cell(outside):
-		assert_almost(_ground_top(space, outside), 0.0, 0.01, "a cell outside the range stays")
+		assert_almost(
+			_ground_top(space, outside, props), 0.0, 0.01, "a cell outside the range stays"
+		)
 
 
-static func _ground_top(space: PhysicsDirectSpaceState3D, cell: Vector3i) -> float:
+## 地形だけの上面（置物の当たり判定 props は見ない）。
+static func _ground_top(space: PhysicsDirectSpaceState3D, cell: Vector3i, props: RID) -> float:
 	var from := Vector3(cell.x + 0.5, 6.0, cell.z + 0.5)
 	var query := PhysicsRayQueryParameters3D.create(
-		from, from + Vector3.DOWN * 20.0, Tuning.LAYER_TERRAIN
+		from, from + Vector3.DOWN * 20.0, Tuning.LAYER_TERRAIN, [props]
 	)
 	var hit := space.intersect_ray(query)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
@@ -139,7 +143,7 @@ func test_range_cells_match_a_full_scan() -> void:
 	await tree.process_frame
 	var radius := BlockRules.DEFAULT_RANGE_RADIUS
 	for center: Vector3 in [
-		Vector3(2.5, -0.5, 15.5), Vector3(-14.2, 1.5, 8.7), Vector3(40, -0.5, -40)
+		Vector3(2.5, -0.5, 15.5), Vector3(16.8, 1.5, 9.7), Vector3(60, -0.5, -40)
 	]:
 		var layer := floori(center.y - 0.5 + 0.001)
 		var expected: Array[Vector3i] = []
