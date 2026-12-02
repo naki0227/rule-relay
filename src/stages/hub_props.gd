@@ -40,7 +40,7 @@ static func footprint(model: String, scale: float = 1.0) -> float:
 	return float(SHAPES[model][3]) * scale if SHAPES.has(model) else 0.0
 
 
-## 当たり判定の形（置物の位置・向き・大きさに置いたもの）: [Shape3D, 置物の根からの変換]。形が無ければ空。
+## 当たり判定の形（置物の位置・向き・大きさに置いたもの）: [Shape3D, 広場の中での変換]。形が無ければ空。
 static func collision(spec: OverworldLayout.PropSpec) -> Array:
 	if not SHAPES.has(spec.model):
 		return []
@@ -58,5 +58,7 @@ static func collision(spec: OverworldLayout.PropSpec) -> Array:
 		cylinder.height = size.y * s
 		shape = cylinder
 	var offset := (entry[2] as Vector3) * s
-	var place := Transform3D(Basis(Vector3.UP, spec.yaw), spec.position + (Basis(Vector3.UP, spec.yaw) * offset))
+	var place := Transform3D(
+		Basis(Vector3.UP, spec.yaw), spec.position + (Basis(Vector3.UP, spec.yaw) * offset)
+	)
 	return [shape, place]

@@ -50,10 +50,14 @@ static func scatter(layout: OverworldLayout, field: HeightField, room: HubCleara
 					continue
 				var at := Vector3(x + 0.5, float(h), z + 0.5)
 				if not r.is_rect() and TREE_REGIONS.has(r.id) and roll < TREE_CHANCE:
-					var d := Vector2((at.x - r.center.x) / r.radius.x, (at.z - r.center.y) / r.radius.y)
+					var d := Vector2(
+						(at.x - r.center.x) / r.radius.x, (at.z - r.center.y) / r.radius.y
+					)
 					if d.length() > RIM:
 						var kind := "tree_round" if pick % 3 != 0 else "tree_tall"
-						if room.place(layout, OverworldLayout.PropSpec.new(kind, at, spin, size), false):
+						if room.place(
+							layout, OverworldLayout.PropSpec.new(kind, at, spin, size), false
+						):
 							continue
 				if roll > 1.0 - CLUTTER_CHANCE and not _near(at, avoid):
 					var small := CLUTTER[pick % CLUTTER.size()]

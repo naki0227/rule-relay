@@ -68,13 +68,17 @@ func test_props_and_buildings_keep_clear_of_portals_spots_paths_and_each_other()
 			var what := "%s at %s" % [solid[2], at]
 			for portal in layout.portals:
 				var gate := _flat(portal.position)
-				assert_gt(at.distance_to(gate), r + PORTAL_CLEAR, "%s vs %s" % [what, portal.stage_id])
+				assert_gt(
+					at.distance_to(gate), r + PORTAL_CLEAR, "%s vs %s" % [what, portal.stage_id]
+				)
 				var ahead := Basis(Vector3.UP, portal.facing) * Vector3.FORWARD
 				var front := gate + Vector2(ahead.x, ahead.z) * 3.5
 				var near := Geometry2D.get_closest_point_to_segment(at, gate, front)
 				assert_gt(at.distance_to(near), r + 1.0, "%s blocks the approach" % what)
 				for spot in portal.returns:
-					assert_gt(at.distance_to(_flat(spot)), r + SPOT_CLEAR, "%s on a return spot" % what)
+					assert_gt(
+						at.distance_to(_flat(spot)), r + SPOT_CLEAR, "%s on a return spot" % what
+					)
 			for spawn in def.spawn_points:
 				assert_gt(at.distance_to(_flat(spawn)), r + SPOT_CLEAR, "%s on the spawn" % what)
 			for path in paths:
@@ -106,7 +110,9 @@ func test_buildings_stand_only_on_their_plots() -> void:
 			assert_gt(home.distance_to(_flat(b.position)), room, "%s home" % resident.stage_id)
 		for p in def.overworld.portals:
 			var room := PORTAL_CLEAR + OverworldResident.WANDER_RADIUS
-			assert_gt(home.distance_to(_flat(p.position)), room, "%s by a portal" % resident.stage_id)
+			assert_gt(
+				home.distance_to(_flat(p.position)), room, "%s by a portal" % resident.stage_id
+			)
 
 
 ## ポータルは地方ごとに弧に並び、となりと 6 m 以上あく。どの門もその地方の地面に立つ（region_of）。
@@ -117,7 +123,9 @@ func test_portals_stand_in_spaced_arcs_inside_their_regions() -> void:
 		assert_eq(OverworldLayout.region_of(p.position), slot.world_id, "%s region" % p.stage_id)
 		for q in def.overworld.portals:
 			if q != p:
-				assert_gt(p.position.distance_to(q.position), 6.0, "%s vs %s" % [p.stage_id, q.stage_id])
+				assert_gt(
+					p.position.distance_to(q.position), 6.0, "%s vs %s" % [p.stage_id, q.stage_id]
+				)
 
 
 func test_region_of_names_the_world_under_a_position() -> void:
@@ -172,7 +180,9 @@ func test_every_visible_prop_but_ground_clutter_has_collision_that_matches_it() 
 		var reach := HubProps.footprint(p.model, p.scale) + 0.35
 		for side: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
 			var outside := p.position + side * reach + Vector3(0.0, 0.3, 0.0)
-			assert_ne(_shape_at(world, outside), "Prop_%d" % i, "%s: no bigger than it is" % p.model)
+			assert_ne(
+				_shape_at(world, outside), "Prop_%d" % i, "%s: no bigger than it is" % p.model
+			)
 		solid += 1
 	assert_gt(solid, 30, "trees and buildings")
 	for i in world.def.overworld.signs.size():
@@ -180,7 +190,9 @@ func test_every_visible_prop_but_ground_clutter_has_collision_that_matches_it() 
 		assert_eq(_shape_at(world, post), "Sign_%d" % i, "sign post %d" % i)
 	for p in world.def.overworld.portals:
 		var turn := Basis(Vector3.UP, p.facing - PI)
-		var pillar := p.position + turn * Vector3(OverworldPortal.PILLAR_X, 1.0, OverworldPortal.PILLAR_Z)
+		var pillar := (
+			p.position + turn * Vector3(OverworldPortal.PILLAR_X, 1.0, OverworldPortal.PILLAR_Z)
+		)
 		assert_eq(_shape_at(world, pillar), "Pillar_%s" % p.stage_id, "%s pillar" % p.stage_id)
 		assert_eq(_shape_at(world, p.position + Vector3(0.0, 1.0, 0.0)), "", "walk into the arch")
 
@@ -259,7 +271,9 @@ static func _obstacles(def: StageDef) -> Array:
 			var size := (shape as BoxShape3D).size
 			result.append([place.affine_inverse(), Vector2(size.x, size.z) * 0.5])
 		else:
-			result.append([place.affine_inverse(), Vector2((shape as CylinderShape3D).radius, -1.0)])
+			result.append(
+				[place.affine_inverse(), Vector2((shape as CylinderShape3D).radius, -1.0)]
+			)
 	for p in def.overworld.portals:
 		var turn := Basis(Vector3.UP, p.facing - PI)
 		for side: float in [-1.0, 1.0]:
@@ -347,7 +361,9 @@ func test_every_portal_and_secret_is_reachable_in_every_campaign_state() -> void
 		for p in def.overworld.portals:
 			var slot := CampaignPlan.slot(p.stage_id)
 			var w := CampaignPlan.world(slot.world_id)
-			var reachable_region := state.is_region_open(w.id) or (w.optional and _yard_open(state, w))
+			var reachable_region := (
+				state.is_region_open(w.id) or (w.optional and _yard_open(state, w))
+			)
 			if not reachable_region:
 				continue
 			assert_true(seen.has(_cell(p.position)), "%s is reachable" % p.stage_id)

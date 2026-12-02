@@ -28,7 +28,9 @@ func test_every_w1_portal_and_puzzle_is_a_walk_away_in_a_developed_hub() -> void
 	for s in CampaignPlan.built_slots(CampaignPlan.world("w1")):
 		var portal := w.def.overworld.portal(s.stage_id)
 		var ahead := Basis(Vector3.UP, portal.facing) * Vector3.FORWARD
-		assert_true(await _walk_to(portal.position + ahead * 2.0, 0.4), "in front of %s" % s.stage_id)
+		assert_true(
+			await _walk_to(portal.position + ahead * 2.0, 0.4), "in front of %s" % s.stage_id
+		)
 		assert_true(await _walk_to(portal.position, 0.4, 240), "into %s" % s.stage_id)
 		assert_eq(w.entrance_at(_me().global_position), s.stage_id, "standing in %s" % s.stage_id)
 		assert_true(await _walk_to(portal.position + ahead * 3.0, 0.5), "back out")

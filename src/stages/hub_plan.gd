@@ -13,6 +13,7 @@ extends RefCounted
 ## - region_of は、見た目を地方ごとに変える人（地形の色・草花）のための窓口
 ## 座標: 1 マス = 1 m、北 = -Z、角度は北 0・東 90（度）。
 
+
 ## 地方 1 つ分。
 class Region:
 	var id: String
@@ -56,6 +57,12 @@ const HOME_SPREAD := 1.3
 ## 道の幅の半分（置物はここから離す）
 const PATH_HALF := 1.5
 
+## 地方の足し塗り（島の形のほかに、その地方に入る地面）: [地方, 長方形]。
+const EXTRA_GROUND: Array = [
+	["w1", Rect2i(8, -16, 10, 8)],  # 鐘の立つ地面（鐘の扉の前）
+	["w3", Rect2i(70, -42, 5, 9)],  # 寄り道 O2 の小島へ跳ぶ浜（幅 5 の空の手前）
+]
+
 static var _regions: Array[Region] = []
 
 
@@ -86,13 +93,6 @@ static func region_of(at: Vector3) -> String:
 		if (extra[1] as Rect2i).has_point(Vector2i(x, z)):
 			return String(extra[0])
 	return ""
-
-
-## 地方の足し塗り（島の形のほかに、その地方に入る地面）: [地方, 長方形]。
-const EXTRA_GROUND: Array = [
-	["w1", Rect2i(8, -16, 10, 8)],  # 鐘の立つ地面（鐘の扉の前）
-	["w3", Rect2i(70, -42, 5, 9)],  # 寄り道 O2 の小島へ跳ぶ浜（幅 5 の空の手前）
-]
 
 
 ## ポータルの場所と向き: [[位置, 向き（ラジアン。0 は北を向く）], ...]（地方の弧に count 個）。

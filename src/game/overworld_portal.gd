@@ -12,6 +12,9 @@ extends Node3D
 ## - 柱に当たり判定（箱 2 つ。OverworldDressing が置物と同じ体に足す）。門の中（入口の箱）は通れる
 ## モデルは art/scripts/build_overworld.py の portal_arch。
 
+## 門の上の文字の出し方（PortalLabels が決める）
+enum LabelMode { FULL, SHORT, HIDDEN }
+
 const MODEL := "portal_arch"
 const LABEL_HEIGHT: float = 3.55
 const DIM_SWIRL := Color("#a9a39a")
@@ -31,9 +34,6 @@ const NEXT_BEAM_BASE: float = 4.6
 const NEXT_BEAM_TINT := Color("#f09a45")
 const NEXT_BEAM_FADE_NEAR: float = 3.0
 const NEXT_BEAM_FADE_FAR: float = 9.0
-
-## 門の上の文字の出し方（PortalLabels が決める）
-enum LabelMode { FULL, SHORT, HIDDEN }
 
 ## 番号だけの文字の大きさと、消えるきょり
 const SHORT_FONT_SIZE := 30

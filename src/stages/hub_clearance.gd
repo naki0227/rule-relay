@@ -34,7 +34,12 @@ func _init(layout: OverworldLayout, def: StageDef) -> void:
 		_discs.append([at, PORTAL_RADIUS, "portal %s" % p.stage_id])
 		var ahead := Basis(Vector3.UP, p.facing) * Vector3.FORWARD
 		_segments.append(
-			[at, at + Vector2(ahead.x, ahead.z) * APPROACH, APPROACH_HALF, "approach %s" % p.stage_id]
+			[
+				at,
+				at + Vector2(ahead.x, ahead.z) * APPROACH,
+				APPROACH_HALF,
+				"approach %s" % p.stage_id
+			]
 		)
 		for spot in p.returns:
 			var cam := PortalSpots.camera_point(spot, p.return_view_yaw)
@@ -87,13 +92,18 @@ func blocker(at: Vector3, radius: float, skip: String = "") -> String:
 
 ## 置物を置く（当たり判定のある置物は、置ける場所でだけ）。置けたら true。fixed なら置けなかった物を
 ## layout.rejected に残す（建物・立て札など、決まった場所の置物。テストで落とす）。
-func place(layout: OverworldLayout, spec: OverworldLayout.PropSpec, fixed: bool, skip := "") -> bool:
+func place(
+	layout: OverworldLayout, spec: OverworldLayout.PropSpec, fixed: bool, skip := ""
+) -> bool:
 	if HubProps.is_solid(spec.model):
 		var radius := HubProps.footprint(spec.model, spec.scale)
 		if not fits(spec.position, radius, skip):
 			if fixed:
 				layout.rejected.append(
-					"%s at %s: %s" % [spec.model, spec.position, blocker(spec.position, radius, skip)]
+					(
+						"%s at %s: %s"
+						% [spec.model, spec.position, blocker(spec.position, radius, skip)]
+					)
 				)
 			return false
 		_solids.append([Vector2(spec.position.x, spec.position.z), radius])

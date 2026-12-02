@@ -39,6 +39,8 @@ const _PASSIVES: Array[RuleAction.Kind] = [
 
 
 static func build(state: OverworldState) -> StageDef:
+	# 地形の見た目を地方ごとに変える窓口（docs/adr/0024・0025）。地方の形は HubPlan
+	Biome.hub_region_lookup = OverworldLayout.region_of
 	var def := StageDef.new()
 	def.stage_id = StageCatalog.HUB_ID
 	def.display_name = "広場"
@@ -87,7 +89,9 @@ static func _map(state: OverworldState) -> IslandMap:
 	# 地方（本編の島は楕円、寄り道の庭・小島は長方形。HubPlan）
 	for r in HubPlan.regions():
 		if r.is_rect():
-			m.fill(r.rect.position.x, r.rect.position.y, r.rect.end.x - 1, r.rect.end.y - 1, r.height)
+			m.fill(
+				r.rect.position.x, r.rect.position.y, r.rect.end.x - 1, r.rect.end.y - 1, r.height
+			)
 		else:
 			_blob(m, r.center, r.radius, r.height)
 	for extra: Array in HubPlan.EXTRA_GROUND:  # 鐘の立つ地面・O2 へ跳ぶ浜

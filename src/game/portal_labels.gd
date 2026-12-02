@@ -65,11 +65,13 @@ func update(cam: Camera3D, player: Vector3) -> void:
 	for i in portals.size():
 		var portal := portals[i]
 		portal.managed = true
-		var mode := OverworldPortal.LabelMode.FULL if i == focus else OverworldPortal.LabelMode.SHORT
+		var mode := (
+			OverworldPortal.LabelMode.FULL if i == focus else OverworldPortal.LabelMode.SHORT
+		)
 		portal.set_label_mode(mode)
 		var distance := cam.global_position.distance_to(portal.label.global_position)
 		portal.fit_label(distance)
-		order.append([(0.0 if i == focus else 1000.0 + distance), portal.label])
+		order.append([0.0 if i == focus else 1000.0 + distance, portal.label])
 	for sign in signs:
 		sign.fit_to_camera = false
 		var distance := cam.global_position.distance_to(sign.global_position)

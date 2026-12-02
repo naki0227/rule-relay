@@ -61,7 +61,8 @@ func _capture() -> void:
 				if is_zero_approx(b.position.y):
 					near.append(b.position)
 			near.sort_custom(
-				func(a: Vector3, b: Vector3) -> bool: return a.distance_to(spawn) < b.distance_to(spawn)
+				func(a: Vector3, b: Vector3) -> bool:
+					return a.distance_to(spawn) < b.distance_to(spawn)
 			)
 			var target := ((near[0] as Vector3) + (near[1] as Vector3)) * 0.5
 			_look(camera, target + Vector3(-4.0, 8.0, 15.0), target, 62.0)

@@ -98,7 +98,9 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 
 
 ## 置物の当たり判定（足もとの小物には無い）。
-static func _add_collision(body: StaticBody3D, label: String, spec: OverworldLayout.PropSpec) -> void:
+static func _add_collision(
+	body: StaticBody3D, label: String, spec: OverworldLayout.PropSpec
+) -> void:
 	var found := HubProps.collision(spec)
 	if not found.is_empty():
 		_add_shape(body, label, found[0] as Shape3D, found[1] as Transform3D)
@@ -115,10 +117,14 @@ static func _add_pillars(body: StaticBody3D, p: OverworldLayout.PortalSpec) -> v
 			OverworldPortal.PILLAR_SIZE.y * 0.5,
 			OverworldPortal.PILLAR_Z
 		)
-		_add_shape(body, "Pillar_%s" % p.stage_id, box, Transform3D(turn, p.position + turn * local))
+		_add_shape(
+			body, "Pillar_%s" % p.stage_id, box, Transform3D(turn, p.position + turn * local)
+		)
 
 
-static func _add_shape(body: StaticBody3D, label: String, shape: Shape3D, place: Transform3D) -> void:
+static func _add_shape(
+	body: StaticBody3D, label: String, shape: Shape3D, place: Transform3D
+) -> void:
 	var owner := body.create_shape_owner(body)
 	body.shape_owner_add_shape(owner, shape)
 	body.shape_owner_set_transform(owner, place)
