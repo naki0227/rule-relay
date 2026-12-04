@@ -154,9 +154,11 @@ func is_throwing() -> bool:
 
 
 ## 手を離す瞬間の右手の位置（throw の 7 フレーム目。体の向きから求める）。
+## 値は art/scripts/build_traveler_tripo.py の measure_hand() で測った（Tripo のモデル。右肩の高さは 0.58 m）。
+## モデルを作り直したら、スクリプトが出す "HAND throw@7" の godot=(x, y, z) に合わせる。
 func hand_position() -> Vector3:
 	var basis := Basis(Vector3.UP, _facing)
-	return global_position + basis * Vector3(0.28, 1.5, -0.2)
+	return global_position + basis * Vector3(0.36, 0.38, 0.22)
 
 
 ## 体の向き（ラジアン、Y軸回り）。

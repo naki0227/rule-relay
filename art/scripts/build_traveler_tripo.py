@@ -278,9 +278,33 @@ def render_grid(out_dir, rig, obj):
     (out / "_tmp.png").unlink()
 
 
+def measure_hand(rig, obj, action="throw", frame=7):
+    """throw の frame フレーム目の右手（右腕の重みが大きい頂点のうち肩から最も遠い点の位置）を測る。
+    Blender の座標 (x, y, z) → Godot の (x, z, -y)。player_avatar.gd の hand_position() の値に使う。"""
+    act = bpy.data.actions[action]
+    rig.animation_data.action = act
+    if hasattr(rig.animation_data, "action_slot") and len(act.slots) > 0:
+        rig.animation_data.action_slot = act.slots[0]
+    bpy.context.scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = ev.to_mesh()
+    co = vertex_array(mesh)
+    ev.to_mesh_clear()
+    group = obj.vertex_groups["b_arm_r"].index
+    wt = np.array([next((g.weight for g in v.groups if g.group == group), 0.0) for v in obj.data.vertices])
+    pts = co[wt > 0.5]
+    shoulder = np.array(JOINTS["b_arm_r"])
+    far = pts[np.argsort(np.linalg.norm(pts - shoulder, axis=1))[-20:]]  # 手の先の 20 点の平均
+    hand = far.mean(axis=0)
+    print(f"HAND {action}@{frame}: blender=({hand[0]:.3f}, {hand[1]:.3f}, {hand[2]:.3f}) "
+          f"godot=({hand[0]:.3f}, {hand[2]:.3f}, {-hand[1]:.3f})")
+
+
 def main():
     obj, rig = build()
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    measure_hand(rig, obj)
     if argv and argv[0] == "check":
         render_grid(argv[1], rig, obj)
 
