@@ -39,7 +39,8 @@ const RIGGED: Dictionary[String, Array] = {
 }
 ## 骨格付きのモデルの部品（別々のメッシュのまま骨で動かす）。
 const PARTS: Dictionary[String, Array] = {
-	"traveler": ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"],
+	# プレイヤーは Tripo のモデル 1 メッシュ（art/scripts/build_traveler_tripo.py）。手足は骨の重みで動く
+	"traveler": ["Body"],
 	"creature_wish": ["Body", "WingL", "WingR", "FootL", "FootR", "Sprout"],
 	"critter_bunny": ["Body", "Head", "EarL", "EarR", "Tail", "FootL", "FootR"],
 	"critter_lamb": ["Body", "Head", "EarL", "EarR", "Tail", "LegFL", "LegFR", "LegBL", "LegBR"],
@@ -129,8 +130,10 @@ func test_windmill_moves_by_animation() -> void:
 func test_player_model_has_joints_and_takes_each_players_color() -> void:
 	var model := ModelLibrary.instantiate("traveler")
 	_keep(model)
-	for joint: String in ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"]:
-		assert_ne(model.find_child(joint, true, false), null, "joint %s" % joint)
+	assert_ne(model.find_child("Body", true, false), null, "mesh Body")
+	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for joint: String in ["b_root", "b_torso", "b_head", "b_arm_l", "b_arm_r", "b_leg_l", "b_leg_r"]:
+		assert_ne(skeleton.find_bone(joint), -1, "bone %s" % joint)
 	for player_id in range(1, 5):
 		ArtPalette.tint_player(model, player_id)
 		var color := _override_color(model, ArtPalette.ACCENT)

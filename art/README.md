@@ -8,6 +8,7 @@
 | `scripts/build_assets.py` | 地形のセル・能力のブロック・木・草花などを生成する（共通の関数もここ） |
 | `scripts/rig.py` | 動くものの骨格（Armature）とアニメーション（Action）を作って書き出す部品（`armature` / `bind` / `action` / `save_and_export_rigged`） |
 | `scripts/build_cast.py` | プレイヤー（4色）・願いを持つ生き物・その子ども（kit）・広場の生き物 2 種（`critter_bunny`・`critter_lamb`）。どれも部品ごとに作り、骨格とアニメーション付き |
+| `scripts/build_traveler_tripo.py` | プレイヤー `traveler` の今のモデル。Tripo（3D生成AI）の `source/tripo/traveler_tripo.glb` を取り込み、向き・大きさ・原点を合わせ、骨の重みを付け、空色の面を `Accent` に分けて `assets/models/traveler.glb` に書き出す（`build_cast.py` の後に実行する。docs/ai-usage.md） |
 | `scripts/build_overworld.py` | 広場の町とクリアで建つ建物 6 種（家・風車・噴水・畑・見晴らし台・屋台）。前のワープの門（`portal_arch`）は 2026-12-02 にやめた（洞くつの口は地形と `CaveMouth`。docs/adr/0027） |
 | `scripts/build_markers.py` | ゴールの旗と四隅の灯り・チェックポイントの台・入口の門・器のメダル（能力／禁止）・装備（ジャンプブーツ・クライミンググローブ）・ダッシュの羽根・生き物の巣（`creature_nest`。小枝を編んだ巣） |
 | `scripts/build_hub_props.py` | 広場の置物（街灯・柵・鉢植え・ベンチ） |
@@ -26,6 +27,7 @@
 blender -b --factory-startup --python art/scripts/build_assets.py              # 全部
 blender -b --factory-startup --python art/scripts/build_assets.py -- block     # 一部（名前は BUILDERS を参照）
 blender -b --factory-startup --python art/scripts/build_cast.py                # プレイヤー・生き物
+blender -b --factory-startup --python art/scripts/build_traveler_tripo.py      # プレイヤー（Tripo。build_cast の後。-- check build/tv で確認用の画像）
 blender -b --factory-startup --python art/scripts/build_markers.py             # 目印・器・装備
 blender -b --factory-startup --python art/scripts/build_hub_props.py           # 広場の置物
 blender -b --factory-startup --python art/scripts/build_biome_decor.py         # ワールドごとの飾り
@@ -57,7 +59,8 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
   部品の名前は残すので、`find_child("Body")` などはそのまま使える。当たり判定はゲーム側の箱・カプセルのまま。
 - 回る部品（風車の羽根 `Sails` の `spin`、ポータルの渦 `Swirl` の `swirl`）はオブジェクトのアニメーションにする。
 - ブロックの色は、マテリアル名 `Panel` をゲーム側で色違いの複製に置き換えて変える。名前を変えるときは `ModelLibrary.tint_material` の呼び出しも直す。
-- プレイヤーの色違いは、マテリアル名 `Accent`（布）と `AccentDeep`（縁・裏地）を `ArtPalette.tint_player` が差し替える。4色の値は `palette.py` の `PLAYER_COLORS` と `src/game/art_palette.gd` で同じにする。
+- **例外: プレイヤー `traveler`（2026-12-05〜）は Tripo の 1 メッシュ**（`Body`）で、手足の部品は無い。骨の名前とアクションは前と同じで、重みは頂点の位置から付ける（`build_traveler_tripo.py`）。高さ 1.7 m・足元が原点・正面 +Y。
+- プレイヤーの色違いは、マテリアル名 `Accent`（布）と `AccentDeep`（縁・裏地）を `ArtPalette.tint_player` が差し替える。Tripo の `traveler` は、テクスチャの空色の面（上着とフード）を `Accent`（色だけ）に分けてあり、`AccentDeep` は無い。顔・荷物・靴・ひもは Tripo のテクスチャのまま色替えしない。4色の値は `palette.py` の `PLAYER_COLORS` と `src/game/art_palette.gd` で同じにする。
 - ゴールの旗は、布の `Flag` という子オブジェクトをゲーム側（`GoalMarker`）が竿を軸に揺らす。
 - 器のメダルは正面が ±Y。記号はモデルに刻まず、ゲームが `glyph_*.png` を面に重ねる（記号を増やしてもモデルは1つ）。
 - 色を変える（世界観が決まって塗り直す）ときは `palette.py` を直して全スクリプトを実行し直す。形は変えない。
@@ -66,7 +69,7 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 
 | ファイル | 生成 | 用途・ゲームでの使い道 |
 |---|---|---|
-| `traveler` | build_cast | プレイヤー。フードと丸い上着、背中の小さな荷物、頭の房と縫い目。1つのモデルを4色で使う（`PlayerAvatar`・持ち物の画面） |
+| `traveler` | build_traveler_tripo（Tripo） | プレイヤー。空色のフード付きの上着、頭の房、黄色い荷物と靴のちびキャラ（2026-12-05 に自作から Tripo のモデルに置き換え。自作版は `build_cast.py` の `build_player`）。上着とフードを4色で使う（`PlayerAvatar`・持ち物の画面） |
 | `creature_wish` | build_cast | 願いを持つ生き物。丸いからだ・小さな羽・頭の開いた芽（`Creature`） |
 | `creature_kit` | build_cast | 巣へ運ぶ子ども（`kit`）。小さく、芽がまだつぼみ（`CreatureSpec.look`） |
 | `goal_flag` / `goal_corner` | build_markers | ゴール。夕日色の旗に「集まる」印（真ん中の丸を4つの丸が囲む）、範囲の四隅に灯りの杭（`GoalMarker`） |
@@ -95,4 +98,4 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 
 2026-11-20 に `goal_beacon`（石の柱と回る結晶）をやめ、`goal_flag` に置き換えた。
 
-すべて生成スクリプトで作った自作のモデルで、外部素材・3D生成AI（Tripo など）は使っていない。Tripo を使うときは、出力の利用規約と、コンテストの AI 利用ガイドラインに沿って `docs/ai-usage.md` に記録する。
+`traveler` 以外は生成スクリプトで作った自作のモデルで、外部素材・3D生成AIは使っていない。`traveler` は Tripo（3D生成AI）で作ったモデルを加工したもの（`docs/ai-usage.md` に記録）。Tripo を使うときは、出力の利用規約と、コンテストの AI 利用ガイドラインに沿って `docs/ai-usage.md` に記録する。

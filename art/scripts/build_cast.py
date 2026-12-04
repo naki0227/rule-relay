@@ -147,16 +147,24 @@ def build_player():
     rigmod.save_and_export_rigged("traveler", [root, rig] + objects)
 
 
-def _traveler_rig(objects):
-    """旅の人の骨格（腰・胴・頭・腕・脚）と動き（idle / walk / jump / throw / happy）。"""
+def _traveler_rig(objects, joints=None):
+    """旅の人の骨格（腰・胴・頭・腕・脚）と動き（idle / walk / jump / throw / happy）。
+
+    joints は {骨の名前: 関節の位置} で、既定の位置を差し替える（Tripo 版 build_traveler_tripo.py が使う。
+    objects を空にすれば、部品への結びつけはしない）。
+    """
+    joints = joints or {}
     rig = rigmod.armature("TravelerRig", [
-        ("b_root", (0, 0, 0), None, 0.2),
-        ("b_torso", (0, 0, 0.42), "b_root", 0.4),
-        ("b_head", (0, 0, 1.06), "b_torso", 0.3),
-        ("b_arm_l", (-0.23, 0, 0.92), "b_torso", 0.1),
-        ("b_arm_r", (0.23, 0, 0.92), "b_torso", 0.1),
-        ("b_leg_l", (-0.105, 0, 0.44), "b_root", 0.1),
-        ("b_leg_r", (0.105, 0, 0.44), "b_root", 0.1),
+        (name, joints.get(name, head), parent, length)
+        for name, head, parent, length in [
+            ("b_root", (0, 0, 0), None, 0.2),
+            ("b_torso", (0, 0, 0.42), "b_root", 0.4),
+            ("b_head", (0, 0, 1.06), "b_torso", 0.3),
+            ("b_arm_l", (-0.23, 0, 0.92), "b_torso", 0.1),
+            ("b_arm_r", (0.23, 0, 0.92), "b_torso", 0.1),
+            ("b_leg_l", (-0.105, 0, 0.44), "b_root", 0.1),
+            ("b_leg_r", (0.105, 0, 0.44), "b_root", 0.1),
+        ]
     ])
     bones = {"Body": "b_torso", "Head": "b_head", "ArmL": "b_arm_l", "ArmR": "b_arm_r",
              "LegL": "b_leg_l", "LegR": "b_leg_r"}
