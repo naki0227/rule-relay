@@ -285,4 +285,5 @@ def main():
         render_grid(argv[1], rig, obj)
 
 
-main()
+if __name__ == "__main__":
+    main()

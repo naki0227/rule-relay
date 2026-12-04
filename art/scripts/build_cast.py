@@ -6,6 +6,8 @@
 方針（docs/art-direction.md）:
 - ゆるふわで温かい、丸いシルエット。子どもっぽくしすぎない（目は小さめ・口は描かない）。
 - 世界観が未定なので、特定の設定（職業・種族・時代）を示す飾りは付けない。色は palette.py から取る。
+- プレイヤー（`player`）は Tripo のモデルを取り込む（build_traveler_tripo.py）。自作の旧版は
+  `player_handmade` で、traveler_handmade.glb にだけ書き出す（traveler.glb を上書きしない）。
 - プレイヤーは1つのモデルを4色で使う。布の部分はマテリアル "Accent"・"AccentDeep" で、
   ゲーム側（ArtPalette.tint_player）が色を差し替える。
 - 部品（プレイヤーは Body Head ArmL ArmR LegL LegR）は別オブジェクトで、原点を関節に置く。
@@ -50,8 +52,12 @@ def group(name, children):
 # --- プレイヤー ------------------------------------------------------------------
 
 
-def build_player():
-    """フードをかぶった小柄な旅の人。大きめの頭・丸い胴・背中の小さな荷物で、遠くからでも人と分かる。"""
+def build_player(out_name="traveler_handmade"):
+    """自作版のプレイヤー（旧モデル）。フードをかぶった小柄な旅の人。
+
+    今のゲームの traveler.glb は Tripo 版（build_player_tripo）なので、これは別名
+    （既定 traveler_handmade）でだけ書き出し、traveler.glb・traveler.blend を上書きしない。
+    """
     base.reset_scene()
     accent = mat(pal.ACCENT, pal.PLAYER_COLORS[0], 0.85)
     accent_deep = mat(pal.ACCENT_DEEP, pal.PLAYER_COLORS_DEEP[0], 0.85)
@@ -144,7 +150,14 @@ def build_player():
 
     rig = _traveler_rig(objects)
     root = group("Traveler", [rig])
-    rigmod.save_and_export_rigged("traveler", [root, rig] + objects)
+    rigmod.save_and_export_rigged(out_name, [root, rig] + objects)
+
+
+def build_player_tripo():
+    """今のプレイヤー（traveler）。Tripo のモデルを取り込んで骨格を付ける（build_traveler_tripo.py）。"""
+    import build_traveler_tripo  # build_cast を読むので、ここで読む（循環を避ける）
+
+    build_traveler_tripo.build()
 
 
 def _traveler_rig(objects, joints=None):
@@ -606,7 +619,8 @@ def build_lamb():
 
 
 BUILDERS = {
-    "player": build_player,
+    "player": build_player_tripo,
+    "player_handmade": build_player,
     "creature": build_creature,
     "kit": build_kit,
     "bunny": build_bunny,
