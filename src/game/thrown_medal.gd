@@ -95,6 +95,18 @@ func _physics_process(delta: float) -> void:
 func _release() -> void:
 	_origin = _thrower.hand_position() if is_instance_valid(_thrower) else chest
 	global_position = _origin
+	# 手は体（当たり判定の半径）より外にある。体の軸から手までを先に調べ、壁に遮られていれば手前で着弾にする
+	if is_instance_valid(_thrower):
+		var body := Vector3(_thrower.global_position.x, _origin.y, _thrower.global_position.z)
+		var blocked := MedalThrow.cast(_world, body, _origin, _thrower)
+		if not blocked.is_empty():
+			_origin = blocked["position"] as Vector3
+			global_position = _origin
+			phase = Phase.FLYING
+			_visual.visible = true
+			_visual.advance(0.0, _origin)
+			MedalThrow.land(_world, self, blocked)
+			return
 	if not is_instance_valid(aimed):
 		aimed = null
 	if aimed != null:
@@ -141,7 +153,8 @@ func start_return() -> void:
 func _return(delta: float) -> void:
 	_age += delta
 	var k := clampf(_age / RETURN_TIME, 0.0, 1.0)
-	var home := _thrower.hand_position() if is_instance_valid(_thrower) else chest
+	# 戻る先は、その時点の手（投げ終わった通常姿勢の右手）に追従する
+	var home := _thrower.resting_hand_position() if is_instance_valid(_thrower) else chest
 	var at := _return_from.lerp(home, k * k)
 	global_position = at
 	_visual.advance(delta, at)

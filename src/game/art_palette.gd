@@ -38,3 +38,13 @@ static func tint_player(model: Node, player_id: int) -> void:
 	var index := player_index(player_id)
 	ModelLibrary.tint_material(model, ACCENT, PLAYER_COLORS[index])
 	ModelLibrary.tint_material(model, ACCENT_DEEP, PLAYER_COLORS_DEEP[index])
+	# 色を変えた複製は、モデルが消えるまで持っておく。重みで骨に結んだメッシュ（Tripo 版）は、複製が先に
+	# 解放されると、片づけのときに headless の描画が「material is null」の ERROR を出す（テストが落ちる）
+	var tinted: Array[Material] = []
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		for i in mesh_instance.mesh.get_surface_count():
+			var override := mesh_instance.get_surface_override_material(i)
+			if override != null:
+				tinted.append(override)
+	model.set_meta(&"tinted_materials", tinted)

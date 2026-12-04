@@ -132,8 +132,9 @@ def cycle(frames, values):
     return out
 
 
-def save_and_export_rigged(name, objects):
-    """骨格付きのモデルを .blend と .glb（骨・皮・アクションごとのアニメーション）に書き出す。"""
+def save_and_export_rigged(name, objects, image_format="AUTO"):
+    """骨格付きのモデルを .blend と .glb（骨・皮・アクションごとのアニメーション）に書き出す。
+    テクスチャ付きのモデルは image_format="JPEG" にすると .glb が小さくなる。"""
     base.SOURCE_DIR.mkdir(parents=True, exist_ok=True)
     base.EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     bpy.context.scene.render.fps = FPS
@@ -151,6 +152,7 @@ def save_and_export_rigged(name, objects):
         export_extras=False,
         export_cameras=False,
         export_lights=False,
+        export_image_format=image_format,
         export_skins=True,
         export_animations=True,
         export_animation_mode="ACTIONS",
