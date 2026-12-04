@@ -143,6 +143,41 @@ func test_a_range_throw_centers_on_what_it_hit() -> void:
 	assert_eq(t.mode, TriggerMode.Kind.REPEAT, "the chosen mode is kept")
 
 
+## 手は体の外にある。体のすぐ横の壁に手が埋まるとき、メダルは壁の向こうへ抜けず、手前で着弾して戻る。
+func test_a_throw_hugging_a_wall_does_not_pass_through() -> void:
+	var block := island.mover
+	await stand_west_of(block, 8.0)
+	island.select_slot(JUMP_SLOT)
+	assert_eq(island.lend_to(block, false), RuleLedger.LendResult.OK)
+	var body := island.player.global_position
+	var hand := island.player.hand_position()
+	var out := Vector3(hand.x - body.x, 0.0, hand.z - body.z)
+	var dir := out.normalized()
+	# 体の軸から 0.35 m（体の半径のすぐ外）に、手と同じ向きの薄い壁を立てる
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Tuning.LAYER_TERRAIN
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.1, 6.0, 6.0)
+	shape.shape = box
+	wall.add_child(shape)
+	island.add_child(wall)
+	wall.global_position = Vector3(body.x, body.y + 1.0, body.z) + dir * 0.35
+	wall.rotation.y = atan2(-dir.z, dir.x)  # 薄い面（ローカル X）が手の向きを向く
+	await wait_physics_frames(int(60 * MedalThrow.RELEASE_DELAY) + 3)
+	var medals := MedalThrow.flying(island)
+	assert_eq(medals.size(), 1, "the medal is back in hand, not flying away")
+	if medals.size() == 1:
+		var medal: ThrownMedal = medals[0]
+		assert_eq(medal.phase, ThrownMedal.Phase.RETURNING, "it landed on the wall at once")
+		var flat := Vector3(medal.global_position.x - body.x, 0.0, medal.global_position.z - body.z)
+		assert_lt(flat.length(), 0.45, "it stopped in front of the wall, near the body")
+	assert_true(await wait_throws(island), "the medal comes back")
+	assert_true(island.ledger.tokens_on(block.entity_id).is_empty(), "nothing got through the wall")
+	assert_true(jump_token().is_in_vessel(), "the jump is still in hand")
+	wall.queue_free()
+
+
 func test_a_miss_returns_the_medal_to_the_thrower() -> void:
 	var block := island.add_block(Vector3i(13, 0, 2))
 	await wait_physics_frames(4)
