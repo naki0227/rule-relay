@@ -199,6 +199,20 @@ func test_a_bell_in_the_way_sends_the_medal_back() -> void:
 	var at := bell.global_position + Vector3(0.0, 1.0, 0.0)
 	MedalThrow.land(island, medal, {"collider": bell, "position": at, "normal": Vector3.LEFT})
 	assert_eq(medal.phase, ThrownMedal.Phase.RETURNING, "the medal heads back")
+	# 戻り終わるまで追う。消える直前の位置は、通常姿勢の右手（腰のあたり）で、発射の高さより低い
+	var last := medal.global_position
+	var frames := 0
+	while is_instance_valid(medal) and frames < 120:
+		last = medal.global_position
+		await wait_physics_frames(1)
+		frames += 1
+	var hand: Vector3 = island.player.resting_hand_position()
+	assert_lt(last.distance_to(hand), 0.25, "the medal comes back to the hand at rest")
+	assert_lt(
+		hand.y - island.player.global_position.y,
+		island.player.hand_position().y - island.player.global_position.y,
+		"the rest hand is below the release pose"
+	)
 	assert_true(await wait_throws(island))
 	assert_true(jump_token().is_in_vessel(), "the jump is still in hand")
 	assert_false(bell.is_ringing(), "a medal does not ring the bell")

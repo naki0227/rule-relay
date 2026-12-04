@@ -301,8 +301,10 @@ def add_actions(rig):
     rigmod.action(rig, "walk", 16, {
         "b_leg_l": rot_keys(16, [0.0, 0.6, 0.0, -0.6]),
         "b_leg_r": rot_keys(16, [0.0, -0.6, 0.0, 0.6]),
+        # 骨のローカル Y は鉛直（腕を水平に回す = 前後へ振る）。肩から手までの X が左右で逆なので、
+        # 同じ符号のキーは左右で前後が逆になる（左右が交互・それぞれ反対側の脚と同調。check_walk で確かめる）
         "b_arm_l": rot_keys(16, [0.0, 0.5, 0.0, -0.5], 1),
-        "b_arm_r": rot_keys(16, [0.0, -0.5, 0.0, 0.5], 1),
+        "b_arm_r": rot_keys(16, [0.0, 0.5, 0.0, -0.5], 1),
         "b_root": up_keys(16, [0.0, 0.04, 0.0, 0.04]),
         "b_head": [(f, (v, 0.0, 0.0), None, None) for f, v in c(16, [0.0, 0.04, 0.0, 0.04])],
     })
@@ -380,6 +382,43 @@ def measure_hand(rig, body, w, frame):
     return at, (at[0], at[2], -at[1])
 
 
+def check_walk(rig, body, w):
+    """検査: walk で左右の腕が交互に前後へ振れ、それぞれ反対側の脚と同調する（手・足の先の前後位置 = Y で見る）。"""
+    rest = np.array([v.co[:] for v in body.data.vertices])
+
+    def tip(values, side):
+        # 腕は肩から最も遠い頂点、脚は最も低い頂点
+        idx = np.nonzero(values > 0.99)[0]
+        if side == "arm":
+            reach = np.linalg.norm(rest[idx] - np.array(SHOULDER), axis=1)
+        else:
+            reach = -rest[idx, 2]
+        return idx[reach >= np.percentile(reach, 96)]
+
+    groups = {name: tip(w[name], "arm" if name.startswith("b_arm") else "leg") for name in ("b_arm_l", "b_arm_r", "b_leg_l", "b_leg_r")}
+    rig.animation_data_create()
+    rig.animation_data.action = bpy.data.actions["walk"]
+    forward = {}
+    for frame in (1, 5, 9, 13):
+        bpy.context.scene.frame_set(frame)
+        mesh_obj = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh = mesh_obj.to_mesh()
+        forward[frame] = {n: float(np.mean([mesh.vertices[i].co.y for i in ids])) for n, ids in groups.items()}
+        mesh_obj.to_mesh_clear()
+    rig.animation_data.action = None
+    bpy.context.scene.frame_set(1)
+    for pose_bone in rig.pose.bones:
+        pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+        pose_bone.location = (0.0, 0.0, 0.0)
+    for frame, y in forward.items():
+        print("walk frame %d: Y arm L %.3f R %.3f / leg L %.3f R %.3f" % (frame, y["b_arm_l"], y["b_arm_r"], y["b_leg_l"], y["b_leg_r"]))
+    for frame in (5, 13):
+        y = forward[frame]
+        assert (y["b_arm_l"] - y["b_arm_r"]) * (y["b_leg_l"] - y["b_leg_r"]) < 0, "腕が反対側の脚と同調していない（フレーム %d）" % frame
+        assert (y["b_arm_l"] - forward[1]["b_arm_l"]) * (y["b_arm_r"] - forward[1]["b_arm_r"]) < 0, "左右の腕が同時に同じ向きへ振れている（フレーム %d）" % frame
+    print("walk swing ok")
+
+
 def main():
     body = import_tripo()
     place(body)
@@ -390,7 +429,8 @@ def main():
     check_weights(pts, w)
     rig = build_rig(body, w)
     add_actions(rig)
-    for frame in (4, 7, 9):
+    check_walk(rig, body, w)
+    for frame in (1, 4, 7, 9):
         blender_at, godot_at = measure_hand(rig, body, w, frame)
         print("throw frame %d: right hand Blender (%.3f, %.3f, %.3f) = Godot Vector3(%.2f, %.2f, %.2f)" % (frame, *blender_at, *godot_at))
     root = group("Traveler", [rig])

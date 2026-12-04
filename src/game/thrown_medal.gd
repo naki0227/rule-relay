@@ -141,7 +141,8 @@ func start_return() -> void:
 func _return(delta: float) -> void:
 	_age += delta
 	var k := clampf(_age / RETURN_TIME, 0.0, 1.0)
-	var home := _thrower.hand_position() if is_instance_valid(_thrower) else chest
+	# 戻る先は、その時点の手（投げ終わった通常姿勢の右手）に追従する
+	var home := _thrower.resting_hand_position() if is_instance_valid(_thrower) else chest
 	var at := _return_from.lerp(home, k * k)
 	global_position = at
 	_visual.advance(delta, at)
