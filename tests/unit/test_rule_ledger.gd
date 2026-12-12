@@ -134,3 +134,28 @@ func test_vessel_in_inventory_can_stay_lent() -> void:
 	assert_true(ledger.can_initiate(BLOCK_A, JUMP), "moving the vessel does not recall")
 	ledger.recall_from_entity(BLOCK_A)
 	assert_false(ledger.player_can(JUMP), "back in vessel but vessel is not on the hotbar")
+
+
+## 最初から信号で置かれた能力は回収できない。取って渡し直すと鐘なしで動かせてしまうため（2026-12-01 本人確定）。
+## 信号以外の方式で置いた能力と、置かれた禁止は、今までどおり取れる。
+func test_placed_signal_abilities_cannot_be_recalled() -> void:
+	var signal_jump := ledger.place_on_entity(JUMP, false, BLOCK_A, TriggerMode.Kind.SIGNAL)
+	assert_true(signal_jump.fixed)
+	assert_false(signal_jump.is_recallable())
+	assert_false(ledger.recall(signal_jump.id), "F does not take a bell-driven ability")
+	assert_true(ledger.recall_from_entity(BLOCK_A).is_empty())
+	assert_eq(ledger.tokens_on(BLOCK_A).size(), 1, "it stays on the block")
+	var repeat_w := ledger.place_on_entity(FORWARD, false, BLOCK_B, REPEAT)
+	assert_false(repeat_w.fixed)
+	assert_true(ledger.recall(repeat_w.id), "other placed modes can still be taken")
+	var ban := ledger.place_on_entity(JUMP, true, CREATURE, TriggerMode.Kind.SIGNAL)
+	assert_false(ban.fixed, "placed bans are never fixed")
+
+
+func test_fixed_survives_a_snapshot_round_trip() -> void:
+	var signal_jump := ledger.place_on_entity(JUMP, false, BLOCK_A, TriggerMode.Kind.SIGNAL)
+	var copy := RuleToken.from_dict(signal_jump.to_dict())
+	assert_true(copy.fixed)
+	var legacy := signal_jump.to_dict()
+	legacy.erase("fixed")
+	assert_false(RuleToken.from_dict(legacy).fixed, "old snapshots load as not fixed")

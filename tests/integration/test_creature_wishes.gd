@@ -258,3 +258,27 @@ func test_kit_heads_for_the_nest_and_asks_for_a_jump_then_climbs() -> void:
 	var ledge := AABB(Vector3(-7.0, 1.9, -6.0), Vector3(15.0, 1.0, 6.0))
 	assert_true(await _wait_creature_in("kit", ledge, 900), "hops up the step once it has a jump")
 	assert_ne(kit.bubble_key(), CreatureWishView.KEY_NEED_JUMP, "no longer asks for a jump")
+
+
+## クリアの条件ではない生き物（巣が無い手伝い役）は、頼みごとに見える一文を出さない。木の実を持っていれば
+## 「木の実で鐘を鳴らしたい」、何も持っていなければ「高いところが好き」（2026-12-01 の試遊「遠くへ行きたいと
+## 言っている生き物をスルーしてもゴールできる」。巣の無い生き物にも「高いところへ行きたい」と出ていた）。
+func test_helper_creatures_without_a_nest_do_not_look_like_objectives() -> void:
+	var helpers := 0
+	for def in StageCatalog.all_stages():
+		for c in def.creatures:
+			if c.wish_text != "":
+				continue
+			var nest := def.clear_condition.carry_area(c.key).has_volume()
+			var text := Creature.default_wish(nest, c.held_item)
+			if nest:
+				assert_eq(text, Creature.WISH_NEST, "%s/%s" % [def.stage_id, c.key])
+				continue
+			helpers += 1
+			assert_false(text.contains("行きたい"), "%s/%s: %s" % [def.stage_id, c.key, text])
+	assert_true(helpers > 0, "the catalog has helper creatures to check")
+
+
+func test_the_three_bells_nut_creature_wants_to_ring_a_bell() -> void:
+	await _enter("three_bells")
+	assert_eq(_creature("cliff_creature").wish_text(), Creature.WISH_BELL)

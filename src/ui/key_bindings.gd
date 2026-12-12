@@ -3,7 +3,9 @@ extends RefCounted
 ## 主な操作のキー割り当て（設定画面で変える）。各操作に「キーボード・マウス」と「ゲームパッド」の
 ## 枠を1つずつ持つ。初期値は project.godot の Input Map。
 ## - 同じ入力を別の操作に割り当てると、割り当て直せる操作どうしなら入れかえる（どちらも空にならない）
-## - 割り当て直せない操作（Q・C・1〜9 など）が使っている入力は断る
+## - 割り当て直せない操作（C・1〜9 など）が使っている入力は断る
+## - 方式の切り替え（Q）と円形メニュー（中ボタン）は割り当て直せる。トラックパッドだけの Mac では中ボタンが無く、
+##   方式を変える方法が見つからなかった（2026-12-01 の試遊）
 ## - 全員リセットの投票（vote_reset）は長押しのまま。押しているかを見るだけなので、どの入力でも同じに動く
 
 enum Slot { KEYBOARD, PAD }
@@ -18,6 +20,8 @@ const ACTIONS: Array[StringName] = [
 	&"dash",
 	&"interact",
 	&"lend_single",
+	&"cycle_mode",
+	&"radial_menu",
 	&"vote_reset",
 	&"inventory",
 	&"restore_checkpoint",
