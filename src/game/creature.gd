@@ -27,9 +27,13 @@ const DODGE_SPEED_FACTOR: float = 3.0
 ## 見た目のモデル（art/scripts/build_cast.py）。当たり判定はどちらも同じカプセル。
 const MODEL_WISH := "creature_wish"
 const MODEL_KIT := "creature_kit"
-## 願いの一文の既定（StageDef.CreatureSpec.wish_text が空のとき）。
+## 願いの一文の既定（StageDef.CreatureSpec.wish_text が空のとき。default_wish で選ぶ）。
 const WISH_NEST := "高いところの巣へ行きたい"
-const WISH_HIGHER := "高いところへ行きたい"
+## 巣の無い生き物（クリアの条件ではない手伝い役）の一文。頼みごとに見えないようにする。
+## 前は巣の無い生き物にも「高いところへ行きたい」と出していて、木の実で鐘を鳴らすだけの生き物まで「かなえないとクリアできない」
+## 目標に見えた（2026-12-01 の試遊「遠くへ行きたいと言っている生き物をスルーしてもゴールできる」）。
+const WISH_BELL := "木の実で鐘を鳴らしたい"
+const WISH_LIKES_HIGH := "高いところが好き"
 
 var entity_id: int = -1
 ## 見た目のモデルの名前（add_child の前に決める）。
@@ -470,6 +474,13 @@ func is_wish_met() -> bool:
 
 
 ## 願いの一文（StageWorld がステージの定義から入れる）。
+## 願いの一文の既定。巣（クリアの条件の行き先）があれば巣へ行きたい、無ければ手伝い役の一文。
+static func default_wish(has_nest: bool, held: String) -> String:
+	if has_nest:
+		return WISH_NEST
+	return WISH_BELL if held != "" else WISH_LIKES_HIGH
+
+
 func set_wish_text(text: String) -> void:
 	_view.set_wish_text(text)
 

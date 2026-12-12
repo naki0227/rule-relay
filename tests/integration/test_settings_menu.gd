@@ -82,8 +82,8 @@ func test_conflicts_swap_or_refuse() -> void:
 	assert_eq(InputMode.key(&"jump"), "F")
 	assert_eq(InputMode.key(&"interact"), "Space", "swapped, so interact is still reachable")
 	menu.begin_capture(&"dash", KeyBindings.Slot.KEYBOARD)
-	menu.capture(_key(KEY_Q))
-	assert_eq(InputMode.key(&"dash"), "Shift", "Q is 方式の切り替え, so it is refused")
+	menu.capture(_key(KEY_C))
+	assert_eq(InputMode.key(&"dash"), "Shift", "C is 触る／投げる, so it is refused")
 
 
 func test_pad_slot_takes_only_pad_input() -> void:

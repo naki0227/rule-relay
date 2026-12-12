@@ -172,7 +172,7 @@ func give_player_item(
 
 
 ## レベルに最初から置かれた能力・禁止（例: ジャンプ禁止のブロック）。器を持たない。
-## ブロックに能力を置く場合は発動方式を指定する。
+## ブロックに能力を置く場合は発動方式を指定する。信号で置いた能力は回収できない（RuleToken.fixed）。
 func place_on_entity(
 	action: RuleAction.Kind,
 	is_prohibition: bool,
@@ -183,6 +183,7 @@ func place_on_entity(
 	var token := _new_token(action, is_prohibition)
 	token.holder_ids = PackedInt32Array([entity_id])
 	token.mode = mode
+	token.fixed = mode == TriggerMode.Kind.SIGNAL and not is_prohibition
 	changed.emit()
 	return token
 
@@ -471,9 +472,10 @@ func give_to_player(token_id: int, from_player: int, to_player: int) -> LendResu
 ## 付与中のトークンを回収する（F）。範囲付与なら全ブロックから一括で戻る。
 ## 受け取るのは回収した人（by_player）。元の器の持ち主が回収したら器へ戻る（2026-11-19 本人確定）。
 ## レベルに設置されていたトークン（器なし）は、拾ったものとして回収した人の通常インベントリに器を作る。
+## 回収できないトークン（RuleToken.fixed）は false。
 func recall(token_id: int, by_player: int = PLAYER_ID) -> bool:
 	var t := token(token_id)
-	if t == null or not t.is_lent():
+	if t == null or not t.is_recallable():
 		return false
 	_clear_lend(t)
 	_deliver(t, by_player)

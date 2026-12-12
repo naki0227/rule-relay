@@ -112,6 +112,8 @@ func _up_to_the_peak() -> void:
 
 ## 峰の西の縁から尖塔へ渡り（浮く・W×2）、尖塔の鐘を鳴らして、片道の石で峰へ戻り、ゴールへ。
 func _spire_and_home() -> void:
+	# 峰の鐘（0.5, 4, -14.5）の北を回る。東から鳴らしたあと西へまっすぐ歩くと、鐘に当たって止まる
+	await _walk_to(Vector3(0.5, 4.0, -12.5))
 	assert_true(
 		await _leap_to(Vector3(-7.6, 4.0, -14.5), Vector3(-15.5, 1.0, -14.5)), "reached the spire"
 	)
@@ -275,7 +277,11 @@ func _cross_in_the_lull(to: Vector3) -> void:
 ## 池の上の筏へ跳び移り、向こう岸へ跳ぶ。
 func _hop_the_raft() -> void:
 	await _jump_across(Vector3(0.5, 0.0, 8.3), Vector3(0.5, 0.0, 5.5))
-	await _jump_across(Vector3(0.5, 0.0, 5.2), Vector3(0.5, 0.0, 1.6))
+	# 筏（z 5〜6）の中ほどから走り、南の端で踏み切る（前は「着いた所から 6 フレーム走る」で、端との余裕が数 cm だった）
+	assert_true(
+		await _run_and_jump(Vector3(0.5, 0.0, 5.7), Vector3(0.5, 0.0, 5.1), Vector3(0.5, 0.0, 1.6)),
+		"hopped off the raft to the south shore"
+	)
 
 
 func _up_the_lookout() -> void:

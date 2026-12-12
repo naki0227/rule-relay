@@ -118,3 +118,19 @@ func test_room_option_reaches_every_stage_ledger() -> void:
 	director.allow_prohibition_to_player = true
 	await _enter_intro()
 	assert_true(director.world.ledger.allow_prohibition_to_player, "the new stage keeps the option")
+
+
+## 地面を狙った状態でも、台座の F が地形への無意味な回収に奪われない。
+func test_bare_terrain_does_not_block_checkpoint_interaction() -> void:
+	await _enter_intro()
+	var w := director.world
+	var cp := w.def.checkpoints[0]
+	await _put(cp + Vector3(0.0, 0.1, 0.0))
+	var cell := Vector3i(floori(cp.x), floori(cp.y - 0.1), floori(cp.z))
+	var aim := w.terrain_target(cell)
+	assert_true(w.is_within_reach(aim), "the aimed terrain is in reach")
+	assert_false(w.can_interact_with(aim), "bare terrain has nothing to recall")
+	var received: Array[String] = []
+	w.checkpoint_interacted.connect(func(_id: int, id: String) -> void: received.append(id))
+	w.interact(aim)
+	assert_true(received.has("cp0"), "the checkpoint takes priority")

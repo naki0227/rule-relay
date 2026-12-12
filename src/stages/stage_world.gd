@@ -74,7 +74,7 @@ func _ready() -> void:
 		# 願いの行き先（巣）と一文。行き先には薄い光の柱を立てる（WishMarker）
 		creature.wish_box = def.clear_condition.carry_area(c.key)
 		var nest := creature.wish_box.has_volume()
-		var default_wish := Creature.WISH_NEST if nest else Creature.WISH_HIGHER
+		var default_wish := Creature.default_wish(nest, c.held_item)
 		creature.set_wish_text(c.wish_text if c.wish_text != "" else default_wish)
 		if nest:
 			WishMarker.attach(self, creature)
@@ -250,6 +250,11 @@ func _has_something_to_handle(target: Node3D) -> bool:
 		return true
 	if WorldQueries.nearest_dropped(ledger, player.global_position) != -1:
 		return true
+	if target is TerrainCell:
+		# 地形のセルは、F で何かできる（能力が付いている）ときだけ。照準はいつも地面や壁のどこかに当たるので、
+		# 手が届くだけで優先すると、旧ポータルの後ろの壁を狙ったまま F を押して入れなかった（2026-12-01 の試遊）。現在は台座・戻り台の優先に適用する
+		return can_interact_with(target)
+	# ブロック・生き物・鐘は、狙っていれば F の相手（取り合いで先に取られていても、台座の F に化けない）
 	return target != null and is_within_reach(target)
 
 
