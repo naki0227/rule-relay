@@ -119,6 +119,7 @@ func test_room_option_reaches_every_stage_ledger() -> void:
 	await _enter_intro()
 	assert_true(director.world.ledger.allow_prohibition_to_player, "the new stage keeps the option")
 
+
 ## 地面を狙った状態でも、台座の F が地形への無意味な回収に奪われない。
 func test_bare_terrain_does_not_block_checkpoint_interaction() -> void:
 	await _enter_intro()
