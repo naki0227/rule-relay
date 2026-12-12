@@ -10,3 +10,7 @@
 - CI: gdformat、gdlint、import/static、unit/integration、3 OS export、起動確認。実行結果を確認してからマージする。
 - 次回: docs/TODO.md、docs/adr/0028-playtest-1201-fixes.md、docs/world-variety-plan.md を読む。GODOT=/path/to/godot tools/check.sh --build --jobs=4。特に既存信号解法・空中移動・マルチプレイを確認。#109 は統合後の main を含めて再確認する。
 - rollback: 未マージなら PR を閉じる。マージ後は変更を revert して CI 再検証。タグは変更しない。
+
+## CI の追記
+
+- 48980211868: 2026-12-12 22:32 JST、gdformat で新規回帰テスト1ファイルが整形不一致（385ファイルは変更不要）。テスト・ビルドは未到達。接続用ラムダを短くして既存の一行書式に合わせ、再検証する。

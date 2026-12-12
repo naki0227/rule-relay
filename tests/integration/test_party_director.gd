@@ -130,8 +130,6 @@ func test_bare_terrain_does_not_block_checkpoint_interaction() -> void:
 	assert_true(w.is_within_reach(aim), "the aimed terrain is in reach")
 	assert_false(w.can_interact_with(aim), "bare terrain has nothing to recall")
 	var received: Array[String] = []
-	w.checkpoint_interacted.connect(
-		func(_id: int, checkpoint_id: String) -> void: received.append(checkpoint_id)
-	)
+	w.checkpoint_interacted.connect(func(_id: int, id: String) -> void: received.append(id))
 	w.interact(aim)
 	assert_true(received.has("cp0"), "the checkpoint takes priority")
