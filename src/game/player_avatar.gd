@@ -154,9 +154,16 @@ func is_throwing() -> bool:
 
 
 ## 手を離す瞬間の右手の位置（throw の 7 フレーム目。体の向きから求める）。
+## 値は art/scripts/build_traveler_tripo.py が throw の 7 フレーム目の右手の先を測って表示する（Godot の座標）。
 func hand_position() -> Vector3:
 	var basis := Basis(Vector3.UP, _facing)
-	return global_position + basis * Vector3(0.28, 1.5, -0.2)
+	return global_position + basis * Vector3(0.5, 0.84, -0.26)
+
+
+## 通常姿勢の右手の位置（メダルが戻る先。同じスクリプトが throw の 1 フレーム目＝休みの姿勢で測る）。
+func resting_hand_position() -> Vector3:
+	var basis := Basis(Vector3.UP, _facing)
+	return global_position + basis * Vector3(0.56, 0.46, -0.24)
 
 
 ## 体の向き（ラジアン、Y軸回り）。
