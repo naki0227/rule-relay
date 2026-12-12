@@ -89,25 +89,24 @@ func _run() -> void:
 # --- クリップ ---------------------------------------------------------------------
 
 
-## 広場を歩いて、ポータル（門）の並びを見せ、導入のポータルから島に入る（約 14 秒）。
+## 町を歩いて、W1 の洞くつに入り、地図から導入の島に入る（約 14 秒）。
 func _clip_hub_walk() -> void:
 	await _start_solo()
 	_aim_now(0.0, -12.0)
 	await _seconds(0.5)
 	_begin()
 	await _seconds(1.2)
-	await _walk_to(Vector3(-3.5, 0.0, 6.5), 0.6)
-	await _walk_to(Vector3(-3.0, 0.0, -2.5), 0.6)
-	_look_toward(Vector3(-9.5, 1.5, -4.5), -10.0)  # 西の「押し石の小道」の門
+	var cave := w.def.overworld.cave("w1")
+	var ahead := Basis(Vector3.UP, cave.facing) * Vector3.FORWARD
+	await _walk_to(Vector3(5.5, 0.0, 6.5), 0.6)
+	_look_toward(Vector3(8.0, 1.5, -4.5), -10.0)  # 町の家と店先
 	await _seconds(1.0)
-	await _walk_to(Vector3(4.0, 0.0, -3.0), 0.6)
-	_look_toward(Vector3(10.5, 1.5, -4.5), -10.0)  # 東の「丘の上の旗」の門
+	await _walk_to(cave.position + ahead * 3.0, 0.6)
+	_look_toward(cave.position + Vector3(0.0, 1.5, 0.0), -8.0)  # W1 の洞くつ
 	await _seconds(1.0)
-	await _walk_to(Vector3(3.5, 0.0, 3.5), 0.6)
-	var intro := w.def.overworld.portal(StageCatalog.INTRO_ID).position
-	await _walk_to(intro + Vector3(0.0, 0.0, 0.3), 0.3)
-	await _seconds(0.4)
-	w.interact(null)  # F: 門から島へ
+	await _walk_to(cave.trigger.get_center() - Vector3(0.0, 1.2, 0.0), 0.4)
+	await _seconds(0.8)
+	director.choose_stage(StageCatalog.INTRO_ID)  # 開いた地図で 1-1
 	await _seconds(2.5)
 
 
@@ -302,13 +301,10 @@ func _clip_coop_jumps() -> void:
 	await _seconds(2.5)
 
 
-## クリアしてポータルへ戻る: 岩棚の上からゴールの窪みへ降りる → クリアの表示 → 入った門の前へ戻る（約 11 秒）。
+## クリアして洞くつへ戻る: 岩棚の上からゴールの窪みへ降りる → クリアの表示 → 洞くつの口の外へ戻る（約 11 秒）。
 func _clip_clear_return() -> void:
 	await _start_solo()
-	var intro := w.def.overworld.portal(StageCatalog.INTRO_ID).position
-	w.player.global_position = intro + Vector3(0.0, 0.1, 0.0)
-	await _physics(4)
-	w.interact(null)  # 門から入る（戻り先がこの門になる）
+	director.choose_stage(StageCatalog.INTRO_ID)  # 洞くつの地図から入る（戻り先がこの洞くつになる）
 	await _physics(20)
 	w = director.world
 	w.player.global_position = Vector3(0.5, 2.0, -5.6)  # 準備: 岩棚の縁に立つ

@@ -22,7 +22,7 @@ jobs:
   checks:
     name: format / lint / static / test / build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
@@ -86,6 +86,9 @@ jobs:
       - name: Run quality gate and Windows / macOS / Linux export
         env:
           RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          # 1 組の時間切れはハングの検出用で、速さの予算ではない。テストが増えて CI の組が 570 秒前後になり、
+          # 既定の 600 秒で落ち始めたので広げる（2026-12-02、テストの失敗はなし）。
+          TEST_SHARD_TIMEOUT: "1200"
         run: GODOT="$HOME/godot/godot" tools/check.sh --build --jobs=4
 
       - name: Upload logs

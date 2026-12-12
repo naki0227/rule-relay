@@ -47,7 +47,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if world == null or world.player == null:
 		return
-	var blocked := hud != null and hud.is_inventory_open()
+	var blocked := hud != null and (hud.is_inventory_open() or hud.is_world_map_open())
 	_tick_held_after_fire(delta)
 	var intent := Vector2.ZERO
 	if not blocked:
@@ -80,8 +80,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if world == null:
-		return
+	if world == null or (hud != null and hud.is_world_map_open()):
+		return  # 洞くつの地図は自分で入力を受ける（WorldMap）
 	var motion := event as InputEventMouseMotion
 	if _radial_open():
 		_handle_radial(event)

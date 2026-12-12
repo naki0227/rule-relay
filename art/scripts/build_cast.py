@@ -1,7 +1,12 @@
-"""登場するもの（プレイヤー・願いを持つ生き物・その子ども・広場の生き物 2 種）を作る。
+"""登場するもの（願いを持つ生き物・その子ども・広場の生き物 2 種。旧版のプレイヤーも）を作る。
 
-    blender -b --factory-startup --python art/scripts/build_cast.py              # 全部
-    blender -b --factory-startup --python art/scripts/build_cast.py -- player    # 一部（BUILDERS）
+    blender -b --factory-startup --python art/scripts/build_cast.py              # 全部（プレイヤーは含まない）
+    blender -b --factory-startup --python art/scripts/build_cast.py -- creature  # 一部（BUILDERS）
+    blender -b --factory-startup --python art/scripts/build_cast.py -- player_procedural  # 旧版のプレイヤー（別名）
+
+プレイヤー（traveler）は Tripo で作ったモデルを加工する art/scripts/build_traveler_tripo.py で作る。
+ここのプレイヤーは旧い手作りの版で、`traveler.glb` / `traveler.blend` は上書きせず、明示したときだけ
+`traveler_procedural` に書き出す（ゲームは読まない）。
 
 方針（docs/art-direction.md）:
 - ゆるふわで温かい、丸いシルエット。子どもっぽくしすぎない（目は小さめ・口は描かない）。
@@ -144,7 +149,8 @@ def build_player():
 
     rig = _traveler_rig(objects)
     root = group("Traveler", [rig])
-    rigmod.save_and_export_rigged("traveler", [root, rig] + objects)
+    # 本番の traveler は Tripo 版（build_traveler_tripo.py）。旧版は別名で書き出す
+    rigmod.save_and_export_rigged("traveler_procedural", [root, rig] + objects)
 
 
 def _traveler_rig(objects):
@@ -598,18 +604,26 @@ def build_lamb():
 
 
 BUILDERS = {
-    "player": build_player,
     "creature": build_creature,
     "kit": build_kit,
     "bunny": build_bunny,
     "lamb": build_lamb,
 }
+# 名前を明示したときだけ作る旧版（プレイヤーはいま Tripo 版。引数なしでは作らない）
+EXPLICIT_ONLY = {"player_procedural": build_player}
+# 使わなくなった名前: 作らずに、どこで作るかを伝える
+MOVED = {"player": "プレイヤー（traveler）は art/scripts/build_traveler_tripo.py で作る（Tripo のモデルを加工）"}
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     for name in argv or list(BUILDERS):
-        BUILDERS[name]()
+        if name in MOVED:
+            print(f"skip {name}: {MOVED[name]}。旧版は -- player_procedural（traveler_procedural に書き出す）")
+        elif name in EXPLICIT_ONLY:
+            EXPLICIT_ONLY[name]()
+        else:
+            BUILDERS[name]()
 
 
 if __name__ == "__main__":

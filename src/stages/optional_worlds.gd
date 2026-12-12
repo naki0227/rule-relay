@@ -1,7 +1,7 @@
 class_name OptionalWorlds
 extends RefCounted
 ## 寄り道のワールド（O1 からくり工房・O2 さかさ雲・O3 ひみつの温室）のステージの共通部品。
-## ステージの中身は OptionalWorldsO1 / O2 / O3。計画（題・ポータル・開き方）は OptionalWorldPlan。
+## ステージの中身は OptionalWorldsO1 / O2 / O3。計画（題・開き方）は OptionalWorldPlan。
 ##
 ## 本人の方針（2026-11-21）: 寄り道のワールドは「ほんとに複雑に組み合わせて難しく」。どのステージも、
 ## 仕掛けと能力をいくつもつないで考えないと解けない。難しさは考えることから来るようにし、

@@ -3,7 +3,8 @@ extends TestCase
 ## 画面の案内に従って進める（docs/onboarding.md）。案内がちょうどよい時に出て、その操作をしたら
 ## 「1回使った」と記録され、慣れたら消えることを確かめる。
 ## 入力はゲームと同じ PlayerInput を通す（Input.parse_input_event / Input.action_press）。
-## 道のり（入口・台座・ブロックの前まで歩く）だけは、テストを安定させるため置き直す。
+## 道のり（洞くつの口・台座・ブロックの前まで歩く）だけは、テストを安定させるため置き直す。洞くつの口から奥へは
+## W で歩いて入り、開いた地図は Enter で選ぶ（docs/adr/0027）。
 ## 照準は test_goal_probes と同じく、カメラを向けて GameWorld.aimed_block() の光線で決める。
 
 const PROFILE := "zz_test_first_timer"
@@ -103,10 +104,25 @@ func _aim_at(target: Node3D) -> bool:
 	return false
 
 
+## W1 の洞くつの口の前に立ち、口の奥を向いて W で歩いて入る（地図が開くまで）。
+func _walk_into_w1_cave() -> void:
+	var cave := _world().def.overworld.cave("w1")
+	var ahead := Basis(Vector3.UP, cave.facing) * Vector3.FORWARD
+	await _put(cave.position + ahead * 2.2 + Vector3(0.0, 0.1, 0.0))
+	await wait_physics_frames(int(CaveReturn.GRACE * 60.0) + 2)
+	_world().camera_rig.yaw = cave.facing + PI
+	Input.action_press(&"move_forward")
+	for i in 150:
+		await tree.physics_frame
+		if _hud().is_world_map_open():
+			break
+	Input.action_release(&"move_forward")
+	await wait_physics_frames(2)
+
+
 func _enter_intro() -> void:
-	var entrance: StageDef.EntranceSpec = _world().def.entrances[0]
-	await _put(entrance.position + Vector3(0.0, 0.1, 0.0))
-	await _press(&"interact")
+	await _walk_into_w1_cave()
+	await _press(&"ui_accept")
 	await wait_physics_frames(5)
 	await _wait_objectives_small()
 
@@ -135,15 +151,15 @@ func _lift() -> RuleBlock:
 
 
 func test_a_first_timer_follows_the_hints_from_the_hub_to_the_clear() -> void:
-	# 1. ハブ: 最初は「歩く」だけ（案内は 1 つずつ）。最初に正面に見える入口は導入
+	# 1. ハブ: 最初は「歩く」だけ（案内は 1 つずつ）。町の広場から北を向くと、光の柱の W1 の洞くつが見える
 	assert_eq(_world().def.stage_id, StageCatalog.HUB_ID)
 	assert_eq(await _shown(), PackedStringArray(["歩く"]), "only the first step")
 	assert_eq(_hud().context_keys(), PackedStringArray(["W/A/S/D"]))
-	var first: StageDef.EntranceSpec = _world().def.entrances[0]
-	assert_eq(first.stage_id, StageCatalog.INTRO_ID)
-	var ahead := first.position - _world().player.global_position
-	assert_lt(absf(ahead.x), 0.6, "the intro entrance is straight ahead of the spawn")
-	assert_lt(ahead.z, 0.0, "and the camera starts facing it (north)")
+	var cave := _world().def.overworld.cave("w1")
+	assert_true(cave.next, "the W1 cave has the orange beam")
+	var ahead := cave.position - _world().player.global_position
+	assert_lt(ahead.z, 0.0, "the camera starts facing it (north)")
+	assert_lt(absf(atan2(ahead.x, -ahead.z)), deg_to_rad(30.0), "in view from the spawn")
 
 	# 2. 歩くと「見回す」に変わり、見回すと消える（記録される）
 	await _hold(&"move_right", 200)
@@ -155,10 +171,14 @@ func test_a_first_timer_follows_the_hints_from_the_hub_to_the_clear() -> void:
 	assert_eq(await _shown(), PackedStringArray(), "nothing left on screen in the open hub")
 	_world().camera_rig.yaw = 0.0
 
-	# 3. 入口に立つと「F 入る」が出る。F で導入へ
-	await _put(first.position + Vector3(0.0, 0.1, 0.0))
-	assert_true((await _shown()).has("「跳ぶ力を貸す」へ"))
-	await _press(&"interact")
+	# 3. 洞くつに歩いて入ると、W1 の地図が開く（ボタンは要らない）。「つぎはここ」の導入が選ばれていて、Enter で入る
+	await _walk_into_w1_cave()
+	assert_true(_hud().is_world_map_open(), "walking in opened the W1 map")
+	var map := _hud().world_map
+	assert_eq(map.world_id, "w1")
+	assert_eq(map.entries[map.selected].stage_id, StageCatalog.INTRO_ID, "the intro is picked")
+	assert_true(map.entries[map.selected].next, "and marked as the next one")
+	await _press(&"ui_accept")
 	await wait_physics_frames(5)
 	assert_eq(game.director.stage_id, StageCatalog.INTRO_ID)
 	assert_eq(_hints().uses("recall"), 0, "entering a stage is not a recall")

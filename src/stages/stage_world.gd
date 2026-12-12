@@ -7,15 +7,18 @@ extends GameWorld
 
 ## チェックポイントの台座の上で F を押したとき（全員復活の操作）。
 signal checkpoint_interacted(player_id: int, checkpoint_id: String)
-## ハブの入口で F を押したとき。
-signal entrance_chosen(player_id: int, stage_id: String)
+## 自分が広場の洞くつの奥（地図が開く箱）に歩いて入ったとき（docs/adr/0027。自分の画面だけ。地図を開く）。
+signal cave_entered(world_id: String)
 ## 帰り道の台座で F を押したとき（広場へ戻す）。
 signal return_chosen(player_id: int)
 ## 広場の小さな発見の場所に、自分が入ったとき（知らせを出すだけ）。
 signal secret_found(key: String)
 
 const CHECKPOINT_RADIUS: float = 1.3
-## 入口・帰り道の門の上に浮かべる文字の高さ（門の吊り札より上）。
+## 地図を閉じたときに立つ、洞くつの口の面からのきょり（m）と、そのあと地図が開かない秒数
+const STEP_OUT: float = 1.6
+const STEP_OUT_COOLDOWN: float = 0.6
+## 帰り道の門の上に浮かべる文字の高さ（門の吊り札より上）。
 const GATE_LABEL_HEIGHT: float = 2.95
 
 var def: StageDef
@@ -27,10 +30,15 @@ var bells_by_key: Dictionary[String, Bell] = {}
 var activated: PackedStringArray = PackedStringArray()
 ## 見つけた広場の発見（この島にいる間だけ覚える。出入りするとまた見つけられる）。
 var found_secrets: PackedStringArray = PackedStringArray()
+## 洞くつの地図が開かない残りの秒数（広場に来た直後・洞くつから外へ出た直後。CaveReturn.GRACE）。
+var cave_cooldown: float = CaveReturn.GRACE
 ## メニューの「チェックポイントからやり直す」を全員リセットの投票にする（PartyDirector が渡す）。
 var vote_request: Callable = Callable()
 ## メニューの「このステージを最初から」（PartyDirector が渡す。ひとり・ホストならすぐ、参加者は投票）。
 var restart_request: Callable = Callable()
+## 自分がいま入っている洞くつの奥（入った瞬間だけ地図を開く。出るまでは開き直さない）。
+var _in_cave: String = ""
+var _cave_seen: bool = false
 
 
 ## add_child の前に呼ぶ。
@@ -44,8 +52,13 @@ func _ready() -> void:
 	# チェックポイント・落下は PartyDirector が受け持つ（GameWorld の1人用の保存と復元を使わない）
 	networked = true
 	PrototypeIsland.build_environment(self)
+	if def.overworld == null and WorldLook.of(self) != null:
+		WorldLook.of(self).apply_style(Biome.style_for_stage(def.stage_id))  # ワールドごとの空と光
 	# 地形のどのセルにも能力を渡せる（渡したセルは動くブロックになる）
-	build_terrain(def.terrain_boxes, def.fixed_cells)
+	build_terrain(def.terrain_boxes, def.fixed_cells, terrain_style_lookup(def))
+	if def.overworld == null:
+		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
+		BiomeScenery.build_stage(self, def, Biome.style_for_stage(def.stage_id))
 	NatureBuilder.build(self, def.nature)
 	for b in def.blocks:
 		var block := (
@@ -80,22 +93,9 @@ func _ready() -> void:
 		_add_pad(
 			pad, "広場へ戻る（%s）" % InputMode.token(&"interact"), "entrance_gate", GATE_LABEL_HEIGHT
 		)
-	# 広場のポータル・住む生き物・建物（OverworldDressing）。計画に無いステージの入口だけ、従来の門
+	# 広場の町・洞くつの口・住む生き物・建物（OverworldDressing）
 	if def.overworld != null:
 		OverworldDressing.build(self, def.overworld)
-	for e in def.entrances:
-		if def.overworld != null and def.overworld.portal(e.stage_id) != null:
-			continue
-		var stage := StageCatalog.by_id(e.stage_id)
-		_add_pad(
-			e.position,
-			(
-				"%s\n目安 %d 分・%s"
-				% [stage.display_name, stage.target_minutes, InputMode.token(&"interact")]
-			),
-			"entrance_gate",
-			GATE_LABEL_HEIGHT
-		)
 	var goal := def.clear_condition.goal_area()
 	if goal.has_volume():
 		_add_goal_marker(goal)
@@ -104,10 +104,49 @@ func _ready() -> void:
 	spawn_player(def.spawn_point(0))
 
 
+## 地形の見た目の値（docs/adr/0024）: 広場は場所（地方）ごと、ステージはそのワールドのバイオーム。
+static func terrain_style_lookup(stage: StageDef) -> Callable:
+	if stage.overworld != null:
+		return func(cell: Vector3i) -> BiomeStyle:
+			return Biome.style(Biome.for_hub_position(Vector3(cell) + Vector3(0.5, 0.5, 0.5)))
+	var style := Biome.style_for_stage(stage.stage_id)
+	return func(_cell: Vector3i) -> BiomeStyle: return style
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if def.overworld != null and player != null:
 		_check_secrets()
+		_check_caves(delta)
+
+
+## 自分が洞くつの奥に歩いて入った瞬間に、そのワールドの地図を開く（ボタンは要らない）。来た直後・外へ出た直後の
+## cave_cooldown の間と、入ったまま（地図を閉じても出るまで）は開かない。協力中も各自の画面で開く。
+func _check_caves(delta: float) -> void:
+	cave_cooldown = maxf(0.0, cave_cooldown - delta)
+	var inside := def.overworld.cave_at(player.global_position)
+	if not _cave_seen:
+		_cave_seen = true
+		_in_cave = inside  # 入った状態で始まった（戻った・作り直した）ら、一度出るまで開かない
+		return
+	if inside != "" and inside != _in_cave and cave_cooldown <= 0.0:
+		_in_cave = inside
+		cave_entered.emit(inside)
+		return
+	_in_cave = inside
+
+
+## 地図を閉じたら、その洞くつの口の外へ一歩出る（口に背を向けて外を見る）。自分の画面の自分だけを動かす。
+func step_out_of_cave(world_id: String) -> void:
+	var cave := def.overworld.cave(world_id) if def.overworld != null else null
+	if cave == null or player == null:
+		return
+	var ahead := Basis(Vector3.UP, cave.facing) * Vector3.FORWARD
+	player.global_position = cave.position + ahead * STEP_OUT + Vector3(0.0, 0.05, 0.0)
+	player.velocity = Vector3.ZERO
+	CaveReturn.face(self, cave.facing)
+	_in_cave = ""
+	cave_cooldown = STEP_OUT_COOLDOWN
 
 
 ## 自分が広場の発見の場所に入ったら、一度だけ知らせる（ルールは何も変えない）。
@@ -144,17 +183,8 @@ func checkpoint_position(checkpoint_id: String) -> Vector3:
 	return def.spawn_point(0)
 
 
-## プレイヤーが立っているハブの入口（無ければ ""）。
-func entrance_at(at: Vector3) -> String:
-	for e in def.entrances:
-		if e.area.has_point(at + Vector3(0.0, 0.1, 0.0)):
-			return e.stage_id
-	return ""
-
-
-## 1人用の「F で保存」の代わり: 台座の上の F は全員復活、入口の F はステージに入る。
-## F の行き先の順: 足もとに拾える物・手の届くブロック／生き物／鐘・能力の付いた地形のセル → 立っている場所
-## （台座・入口・戻り台）→ どれでもなければいつもの F（GameWorld.interact）。
+## 1人用の「F で保存」の代わり: 台座の上の F は全員復活、帰り道の台座の F は広場へ戻る。
+## 足もとに拾える物があるとき・手の届く物を狙っているときは、そちらを優先する（台座より先）。
 func interact(target: Node3D) -> void:
 	if not replica and player != null and MechanismSet.try_interact(self):
 		return  # 手の届くレバーを倒した
@@ -164,10 +194,6 @@ func interact(target: Node3D) -> void:
 	var cp := checkpoint_at(player.global_position)
 	if cp != "":
 		checkpoint_interacted.emit(acting_id(), cp)
-		return
-	var entrance := entrance_at(player.global_position)
-	if entrance != "":
-		entrance_chosen.emit(acting_id(), entrance)
 		return
 	if _near_any(def.return_pads, player.global_position):
 		return_chosen.emit(acting_id())
@@ -226,7 +252,7 @@ func _has_something_to_handle(target: Node3D) -> bool:
 		return true
 	if target is TerrainCell:
 		# 地形のセルは、F で何かできる（能力が付いている）ときだけ。照準はいつも地面や壁のどこかに当たるので、
-		# 手が届くだけで優先すると、入口の後ろの壁を狙ったまま F を押して入れなかった（2026-12-01 の試遊）
+		# 手が届くだけで優先すると、旧ポータルの後ろの壁を狙ったまま F を押して入れなかった（2026-12-01 の試遊）。現在は台座・戻り台の優先に適用する
 		return can_interact_with(target)
 	# ブロック・生き物・鐘は、狙っていれば F の相手（取り合いで先に取られていても、台座の F に化けない）
 	return target != null and is_within_reach(target)

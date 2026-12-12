@@ -7,10 +7,13 @@
 | `scripts/palette.py` | 共有の色（パレット）と丸い形の部品（回転体・カプセル・輪・角丸の箱）。色はここだけで決める |
 | `scripts/build_assets.py` | 地形のセル・能力のブロック・木・草花などを生成する（共通の関数もここ） |
 | `scripts/rig.py` | 動くものの骨格（Armature）とアニメーション（Action）を作って書き出す部品（`armature` / `bind` / `action` / `save_and_export_rigged`） |
-| `scripts/build_cast.py` | プレイヤー（4色）・願いを持つ生き物・その子ども（kit）・広場の生き物 2 種（`critter_bunny`・`critter_lamb`）。どれも部品ごとに作り、骨格とアニメーション付き |
-| `scripts/build_overworld.py` | 広場のワープの門（`portal_arch`、渦が回る）と、クリアで建つ建物 6 種（家・風車・噴水・畑・見晴らし台・屋台） |
+| `scripts/build_cast.py` | 願いを持つ生き物・その子ども（kit）・広場の生き物 2 種（`critter_bunny`・`critter_lamb`）。どれも部品ごとに作り、骨格とアニメーション付き。プレイヤーは含まない（引数なし・`-- player` で `traveler` を上書きしない）。旧い手作りのプレイヤーは `-- player_procedural` のときだけ `traveler_procedural` に書き出す（ゲームは読まない） |
+| `scripts/build_traveler_tripo.py` | プレイヤー `traveler`（4色）。Tripo で作ったモデル（`source/tripo/traveler_tripo.glb`）を、向き・大きさ・上着の `Accent` の分離・頂点の位置による重みの骨格・アニメーション（idle・walk・jump・happy・throw）で加工して書き出す。投げる手の位置も測って表示する（`PlayerAvatar.hand_position()` に入れる値） |
+| `source/tripo/traveler_tripo.glb` | Tripo が作った原本（談話室の model_id `01a24195-623c-7091-a167-6643103f9c97`。1 つのメッシュ・焼き込みテクスチャ・骨格なし。`tripo_fetch_model` で 12000 三角形に間引いて取り込んだ）。加工は上のスクリプトだけ。記録は `docs/ai-usage.md` |
+| `scripts/build_overworld.py` | 広場の町とクリアで建つ建物 6 種（家・風車・噴水・畑・見晴らし台・屋台）。前のワープの門（`portal_arch`）は 2026-12-02 にやめた（洞くつの口は地形と `CaveMouth`。docs/adr/0027） |
 | `scripts/build_markers.py` | ゴールの旗と四隅の灯り・チェックポイントの台・入口の門・器のメダル（能力／禁止）・装備（ジャンプブーツ・クライミンググローブ）・ダッシュの羽根・生き物の巣（`creature_nest`。小枝を編んだ巣） |
 | `scripts/build_hub_props.py` | 広場の置物（街灯・柵・鉢植え・ベンチ） |
+| `scripts/build_biome_decor.py` | ワールド（バイオーム）ごとの飾り 26 種（サボテン・砂岩・ヤシ・小舟・貝・大きな木・きのこ・シダ・花の茂みと棚・雪の針葉樹・氷・雲・虹の結晶・歯車・管・三日月の灯り・星の結晶・鉢植え・ガラスの枠など。docs/adr/0026）。当たり判定の形は `src/stages/hub_props.gd` の SHAPES |
 | `scripts/build_contraptions.py` | 発射台と鐘（テクスチャを焼き込む） |
 | `scripts/build_nature.py` | 自然の仕掛けと新しい能力の拾える物: かざぐるま（`wind_fan`、骨格付き・羽根は `spin`）・風の木の葉・氷のセル・おもり（重い）・風船（浮く）・足ひれ（泳ぐ）（docs/adr/0015） |
 | `scripts/build_switches.py` | スイッチの仕掛け（重さの板・スイッチの扉・レバー・ワープの石・時の鐘の砂時計）。どれも部品ごとに作り、骨格とアニメーション付き（`docs/adr/0014`） |
@@ -24,9 +27,11 @@
 ```bash
 blender -b --factory-startup --python art/scripts/build_assets.py              # 全部
 blender -b --factory-startup --python art/scripts/build_assets.py -- block     # 一部（名前は BUILDERS を参照）
-blender -b --factory-startup --python art/scripts/build_cast.py                # プレイヤー・生き物
+blender -b --factory-startup --python art/scripts/build_cast.py                # 生き物（プレイヤーは作らない）
+blender -b --factory-startup --python art/scripts/build_traveler_tripo.py      # プレイヤー（Tripo のモデルを加工。traveler.glb / traveler.blend）
 blender -b --factory-startup --python art/scripts/build_markers.py             # 目印・器・装備
 blender -b --factory-startup --python art/scripts/build_hub_props.py           # 広場の置物
+blender -b --factory-startup --python art/scripts/build_biome_decor.py         # ワールドごとの飾り
 blender -b --factory-startup --python art/scripts/build_overworld.py           # ポータル・建物
 blender -b --factory-startup --python art/scripts/build_nature.py             # 風・氷・水と重い・浮く・泳ぐ
 blender -b --factory-startup --python art/scripts/build_switches.py            # スイッチの仕掛け
@@ -36,7 +41,7 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 ```
 
 ゲームの中での見え方は `tools/capture_models.gd`（lavapipe＋xvfb、`lineup` / `hub` / `nest`）と
-`tools/capture_overworld.gd`（広場。`first` / `all` × `spawn` / `aerial` / `meadow` / `portal` / `puzzle`）で撮って確かめる。
+`tools/capture_overworld.gd`（広場。`first` / `all` × `spawn` / `aerial` / `meadow` / `puzzle`）と `tools/capture_hub_town.gd`（町と洞くつ）で撮って確かめる。
 書き出した後は `godot --headless --import` で取り込み、警告が出ないことを確かめる。
 
 - 使った Blender: **4.5.16 LTS**（公式配布、SHA-256 を検証）。LTS のサポート期間が提出期限より長い版を選んだ。
@@ -48,6 +53,7 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 - 1 Blender 単位 = 1 m = 1 ブロック。Z が上。
 - 地形とブロックは 1x1x1 で、中心が原点。当たり判定はゲーム側の箱で、モデルは見た目だけ。
 - キャラクターの正面は Blender の +Y（Godot の前方 -Z になる）。足元が原点。手足・頭は別オブジェクトで、原点を関節に置く（`Body` `Head` `ArmL` `ArmR` `LegL` `LegR`）。
+  例外: プレイヤー（`traveler`、Tripo 版）は 1 つのメッシュ `Body` を頂点の位置の重みで骨に結ぶ（部品に分けない）。骨の名前・アクション名・背丈 1.76 m は同じ。腕は横へ張った姿勢なので、腕の振りは骨のローカル Y、上げ下げはローカル Z。
 - **動くものは骨格で動かす**（2026-11-21 本人の指示「生き物とかは部分ごとに作り Rig とかもいるやつは使いながらで」）。
   部品ごとのメッシュを 1 本の骨（`b_torso` など、関節から上向き）に重み 1.0 で結び、アクション（`idle` `walk` `happy`、
   プレイヤーは `jump`・`throw` も）を NLA に積んで、glTF に「アクションごと」で書き出す（`rig.py`）。Godot では `Skeleton3D` と
@@ -64,7 +70,7 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 
 | ファイル | 生成 | 用途・ゲームでの使い道 |
 |---|---|---|
-| `traveler` | build_cast | プレイヤー。フードと丸い上着、背中の小さな荷物、頭の房と縫い目。1つのモデルを4色で使う（`PlayerAvatar`・持ち物の画面） |
+| `traveler` | build_traveler_tripo | プレイヤー。**Tripo で作った**空色のフード付きの上着・頭の房・黄色い荷物と靴のちびキャラ（2026-12-05 に手作りの版から置き換え）。上着とフードの空色の面はマテリアル `Accent`（明暗だけの絵に色を掛ける）で、1つのモデルを4色で使う（`PlayerAvatar`・持ち物の画面）。ほかの面は `Tripo`（もとの絵）。骨格・5 つのアクション付き。テクスチャは `assets/models/traveler_*.jpg`（Godot が取り出す） |
 | `creature_wish` | build_cast | 願いを持つ生き物。丸いからだ・小さな羽・頭の開いた芽（`Creature`） |
 | `creature_kit` | build_cast | 巣へ運ぶ子ども（`kit`）。小さく、芽がまだつぼみ（`CreatureSpec.look`） |
 | `goal_flag` / `goal_corner` | build_markers | ゴール。夕日色の旗に「集まる」印（真ん中の丸を4つの丸が囲む）、範囲の四隅に灯りの杭（`GoalMarker`） |
@@ -74,7 +80,6 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 | `jump_boots` / `climbing_gloves` / `dash_feather` | build_markers | 拾える装備とダッシュ（`WorldItem`） |
 | `hub_lamp` / `hub_fence` / `hub_planter` / `hub_bench` | build_hub_props | 広場の飾り（`OverworldScenery`。当たり判定なし） |
 | `critter_bunny` / `critter_lamb` | build_cast | 広場に住む生き物（耳の長い生き物・もこもこの生き物）。骨格付き（`OverworldResident`） |
-| `portal_arch` | build_overworld | 広場のワープの門。渦（`Swirl`）が回り、クリアの印（`ClearedMark`）を出し入れする（`OverworldPortal`） |
 | `ow_house` / `ow_windmill` / `ow_fountain` / `ow_garden` / `ow_lookout` / `ow_stall` | build_overworld | クリアで広場に建つ建物（見た目だけ。風車は羽根が回る） |
 | `ability_block` | build_assets | 能力を受け取るブロック。枠＋色を変えるパネル＋四隅の鋲 |
 | `grass_cell` / `rock_cell` / `sandstone_cell` | build_assets | 地形の1セル（草・岩・砂岩） |
@@ -94,4 +99,6 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
 
 2026-11-20 に `goal_beacon`（石の柱と回る結晶）をやめ、`goal_flag` に置き換えた。
 
-すべて生成スクリプトで作った自作のモデルで、外部素材・3D生成AI（Tripo など）は使っていない。Tripo を使うときは、出力の利用規約と、コンテストの AI 利用ガイドラインに沿って `docs/ai-usage.md` に記録する。
+`traveler` 以外はすべて生成スクリプトで作った自作のモデルで、外部素材・3D生成AIは使っていない。`traveler` は 3D 生成 AI の Tripo が作った形と絵を、スクリプトで加工したもの（Tripo を使うときは、出力の利用規約と、コンテストの AI 利用ガイドラインに沿って `docs/ai-usage.md` に記録する。Tripo が作った素材と、Claude Code が書いた加工スクリプトは分けて記録している）。
+
+`traveler` の作り直し: Godot はテクスチャを `assets/models/traveler_*.jpg` に一度だけ取り出す（既にあれば上書きしない）。絵が変わったときは、その 2 枚（と `.import`）を消してから `godot --headless --import` する。

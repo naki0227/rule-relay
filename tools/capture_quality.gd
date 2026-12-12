@@ -7,7 +7,11 @@ extends SceneTree
 ##   … -- measure [場面,場面,…] [枚数]   効果ごとのフレーム時間を表にして出す。lavapipe は 1280×720 で
 ##   1 枚 1 秒ほどかかるので、--resolution 480x270 と 12 枚くらいで測る（比べ方は同じ）
 ## 場面: hub（広場の出現地点）/ w1（1-1 跳ぶ力を貸す）/ w4（4 森の奥）/ w6（6 霧の段丘）/
-##       expedition（遠征。いちばん大きい）/ summit（7-6 頂の祭り）/ lend（能力を渡した直後）/ clear（クリアの瞬間）
+##       expedition（遠征。いちばん大きい）/ summit（7-6 頂の祭り）/ lend（能力を渡した直後）/ clear（クリアの瞬間）/
+##       hub_wide（広場を高い所から広く）/ cliff（広場の南の崖の縁を外から）/ w2（2 こだまの鐘。砂岩の谷）/
+##       aim（1-1 で足もとの地面のセルを狙った所。狙ったセルの枠が見えるか）
+## 4 つ目に「gpu」を付けると、撮った画像だけ明るさ・コントラスト・彩度を少し上げる（GPU_GRADE。lavapipe は
+## 色が淡く飛んで見えるので、ふつうの GPU の見え方に寄せる。ゲームの色は変えない。前と後に同じだけ掛ける）。
 
 const SCENES := {
 	"hub": "",
@@ -16,7 +20,18 @@ const SCENES := {
 	"w6": "w6_misty_terraces",
 	"expedition": "long_expedition",
 	"summit": "w7_summit_6",
+	"hub_wide": "",
+	"cliff": "",
+	"w2": "w2_echo_bells",
+	"aim": "intro_jump_lend",
 }
+## 決まった視点で撮る場面: [カメラの位置, 見る点]（広場の座標。プレイヤーの後ろのカメラを使わない）。
+const FIXED_VIEWS := {
+	"hub_wide": [Vector3(2.0, 17.0, 38.0), Vector3(2.0, 0.0, -6.0)],
+	"cliff": [Vector3(17.0, 2.5, 37.0), Vector3(0.0, -3.0, 19.0)],
+}
+## 撮った画像だけに掛ける色の補正（明るさ, コントラスト, 彩度）。lavapipe の淡さを GPU の見え方に寄せる。
+const GPU_GRADE := Vector3(0.97, 1.12, 1.18)
 const WARMUP_FRAMES := 4
 
 var _world: GameWorld
@@ -42,7 +57,10 @@ func _run() -> void:
 	await _open(scene)
 	await _stage_moment(scene)
 	await _frames(4)
-	root.get_viewport().get_texture().get_image().save_png(out)
+	var image := root.get_viewport().get_texture().get_image()
+	if args.size() > 4 and args[4] == "gpu":
+		image.adjust_bcs(GPU_GRADE.x, GPU_GRADE.y, GPU_GRADE.z)
+	image.save_png(out)
 	quit()
 
 
@@ -79,10 +97,22 @@ func _open(scene: String) -> void:
 	await _frames(30)
 	if _world.camera_rig != null:
 		_world.camera_rig.pitch = deg_to_rad(-22.0)
+	if FIXED_VIEWS.has(scene):
+		var view := FIXED_VIEWS[scene] as Array
+		var camera := Camera3D.new()
+		camera.fov = 60.0
+		camera.far = 400.0
+		_world.add_child(camera)
+		camera.look_at_from_position(view[0] as Vector3, view[1] as Vector3)
+		camera.make_current()
 	await _physics(60)
 
 
 func _stage_moment(scene: String) -> void:
+	if scene == "aim" and _world.camera_rig != null:
+		_world.camera_rig.pitch = deg_to_rad(-40.0)
+		await _physics(20)
+		_world.update_highlight(_world.aimed_block())
 	var island := _world as PrototypeIsland
 	if scene == "lend" and island != null:
 		island.camera_rig.yaw = deg_to_rad(8.0)

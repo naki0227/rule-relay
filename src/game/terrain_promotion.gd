@@ -8,9 +8,15 @@ const MODELS := {
 }
 
 
-static func build(w: GameWorld, boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
+static func build(
+	w: GameWorld,
+	boxes: Array,
+	fixed_cells: Array[Vector3i] = [],
+	style_lookup: Callable = Callable()
+) -> void:
 	w.terrain = TerrainGrid.new()
 	w.terrain.name = "Terrain"
+	w.terrain.style_lookup = style_lookup
 	w.add_child(w.terrain)
 	w.terrain.build(boxes, fixed_cells)
 	var sorted := w.terrain.cells.keys()

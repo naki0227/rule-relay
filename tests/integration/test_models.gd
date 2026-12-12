@@ -22,7 +22,6 @@ const MODELS: Array[String] = [
 	"hub_bench",
 	"critter_bunny",
 	"critter_lamb",
-	"portal_arch",
 	"ow_house",
 	"ow_windmill",
 	"ow_fountain",
@@ -32,7 +31,7 @@ const MODELS: Array[String] = [
 ]
 ## 骨格付きのモデル（art/scripts/rig.py）と、ゲームが再生するアニメーション（2026-11-21 本人の指示）。
 const RIGGED: Dictionary[String, Array] = {
-	"traveler": [&"idle", &"walk", &"jump", &"happy"],
+	"traveler": [&"idle", &"walk", &"jump", &"happy", &"throw"],
 	"creature_wish": [&"idle", &"walk", &"happy", &"look", &"hop"],
 	"creature_kit": [&"idle", &"walk", &"happy", &"look", &"hop"],
 	"critter_bunny": [&"idle", &"walk", &"happy"],
@@ -40,7 +39,7 @@ const RIGGED: Dictionary[String, Array] = {
 }
 ## 骨格付きのモデルの部品（別々のメッシュのまま骨で動かす）。
 const PARTS: Dictionary[String, Array] = {
-	"traveler": ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"],
+	"traveler": ["Body"],  # Tripo の 1 つのメッシュを、重みで骨に結ぶ（art/scripts/build_traveler_tripo.py）
 	"creature_wish": ["Body", "WingL", "WingR", "FootL", "FootR", "Sprout"],
 	"critter_bunny": ["Body", "Head", "EarL", "EarR", "Tail", "FootL", "FootR"],
 	"critter_lamb": ["Body", "Head", "EarL", "EarR", "Tail", "LegFL", "LegFR", "LegBL", "LegBR"],
@@ -80,6 +79,21 @@ func test_every_model_loads_with_a_mesh() -> void:
 		model.free()
 
 
+## ワールドごとの飾り（art/scripts/build_biome_decor.py。docs/adr/0026）も読み込めて、MultiMesh で並べられる。
+func test_every_biome_decor_model_loads_and_can_be_batched() -> void:
+	for model_name in BiomeDecor.all_models():
+		var model := ModelLibrary.instantiate(model_name)
+		assert_ne(model, null, "%s loads" % model_name)
+		if model == null:
+			continue
+		model.free()
+		assert_false(ModelLibrary.parts(model_name).is_empty(), "%s can be batched" % model_name)
+		var surfaces := 0
+		for part: Array in ModelLibrary.parts(model_name):
+			surfaces += (part[0] as Mesh).get_surface_count()
+		assert_lt(surfaces, 4, "%s: at most 3 materials (draw calls per batch)" % model_name)
+
+
 func test_moving_models_have_a_skeleton_and_their_animations() -> void:
 	for model_name: String in RIGGED:
 		var model := ModelLibrary.instantiate(model_name)
@@ -102,8 +116,8 @@ func test_moving_models_have_a_skeleton_and_their_animations() -> void:
 				)
 
 
-func test_windmill_and_portal_move_by_animation() -> void:
-	for pair: Array in [["ow_windmill", &"spin"], ["portal_arch", &"swirl"]]:
+func test_windmill_moves_by_animation() -> void:
+	for pair: Array in [["ow_windmill", &"spin"]]:
 		var model := ModelLibrary.instantiate(String(pair[0]))
 		_keep(model)
 		var players := model.find_children("*", "AnimationPlayer", true, false)
@@ -115,13 +129,40 @@ func test_windmill_and_portal_move_by_animation() -> void:
 func test_player_model_has_joints_and_takes_each_players_color() -> void:
 	var model := ModelLibrary.instantiate("traveler")
 	_keep(model)
-	for joint: String in ["Body", "Head", "ArmL", "ArmR", "LegL", "LegR"]:
-		assert_ne(model.find_child(joint, true, false), null, "joint %s" % joint)
+	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for bone: String in ["b_root", "b_torso", "b_head", "b_arm_l", "b_arm_r", "b_leg_l", "b_leg_r"]:
+		assert_ne(skeleton.find_bone(bone), -1, "bone %s" % bone)
 	for player_id in range(1, 5):
 		ArtPalette.tint_player(model, player_id)
 		var color := _override_color(model, ArtPalette.ACCENT)
 		assert_eq(color, ArtPalette.PLAYER_COLORS[player_id - 1], "player %d color" % player_id)
 	assert_eq(ArtPalette.player_index(5), 0, "fifth player reuses the first color")
+
+
+## art/README.md の約束: 足もとが原点・背丈は前の traveler と同じ（1.76 m）。
+func test_player_model_stands_on_the_origin_with_the_agreed_height() -> void:
+	var model := ModelLibrary.instantiate("traveler")
+	_keep(model)
+	var body := model.find_child("Body", true, false) as MeshInstance3D
+	var box := body.mesh.get_aabb()
+	assert_almost(box.position.y, 0.0, 0.02, "feet at the origin")
+	assert_almost(box.size.y, 1.76, 0.03, "same height as the earlier traveler")
+
+
+## 投げる手の位置（throw の 7 フレーム目に測った値）: 右手側・体の前・体の向きに合わせて回る。
+func test_throwing_hand_is_on_the_right_in_front_and_follows_the_facing() -> void:
+	var avatar := PlayerAvatar.new()
+	_keep(avatar)
+	tree.root.add_child(avatar)
+	var hand := avatar.hand_position() - avatar.global_position
+	assert_gt(hand.x, 0.3, "right hand")
+	assert_lt(hand.z, 0.0, "in front (-Z)")
+	assert_gt(hand.y, 0.6, "at arm height")
+	assert_lt(hand.y, 1.6, "at arm height")
+	avatar.face(-PI * 0.5)  # 東向き
+	var east := avatar.hand_position() - avatar.global_position
+	assert_almost(east.x, -hand.z, 0.001, "turns with the body")
+	assert_almost(east.z, hand.x, 0.001, "turns with the body")
 
 
 func test_avatar_color_follows_player_id() -> void:
@@ -174,35 +215,29 @@ func test_kit_uses_its_own_model() -> void:
 	assert_ne(model.find_child("Kit", true, false), null, "child creature mesh")
 
 
-## 広場（オーバーワールド）は飾り付けられ、入口はどれもワープの門（ポータル）。閉じた門は渦が灰色。
-func test_overworld_is_dressed_and_entrances_are_portals() -> void:
+## 広場（オーバーワールド）は飾り付けられ、ワールドごとに洞くつの口が 1 つ（ポータルの門は無い）。開いている
+## 洞くつは奥が光り、閉じている洞くつ（寄り道は入口を見つけるまで）は暗い。次に遊ぶ洞くつには光の柱。
+func test_overworld_is_dressed_and_each_world_has_a_cave_mouth() -> void:
 	var world := StageWorld.new()
 	_keep(world)
 	world.setup(Overworld.build(OverworldState.first_visit()))
 	tree.root.add_child(world)
 	var dressing := world.get_node_or_null("OverworldDressing")
 	assert_ne(dressing, null)
-	assert_gt(OverworldDressing.prop_count(dressing), 40, "trees, flowers, lamps, benches")
-	var portals := dressing.find_children("Portal_*", "OverworldPortal", false, false)
-	assert_eq(portals.size(), world.def.entrances.size(), "one portal per entrance")
-	var intro := dressing.get_node("Portal_%s" % StageCatalog.INTRO_ID) as OverworldPortal
-	var relay := dressing.get_node("Portal_%s" % StageCatalog.RELAY_ID) as OverworldPortal
-	assert_true(intro.is_open())
-	assert_true(intro.caption().contains("はじめはここから"))
-	assert_false(relay.is_open())
-	assert_true(relay.caption().contains("まだ開いていない"))
-	var swirl_color := _override_color(relay, "SwirlDeep")
-	assert_eq(swirl_color, OverworldPortal.DIM_SWIRL, "a locked portal is dim")
-	# 寄り道のワールドは、ステージを作ってあればポータル（入口を見つけるまで閉じている）、無ければ準備中の門
+	assert_gt(OverworldDressing.prop_count(dressing), 40, "trees, flowers, the town")
+	assert_eq(dressing.find_children("Portal_*", "", true, false).size(), 0, "no portal arches")
+	var mouths := dressing.find_children("Cave_*", "CaveMouth", false, false)
+	assert_eq(mouths.size(), CampaignPlan.worlds().size(), "one cave per world")
+	var w1 := dressing.get_node("Cave_w1") as CaveMouth
+	var w2 := dressing.get_node("Cave_w2") as CaveMouth
+	assert_true(w1.has_glow(), "the open W1 cave glows")
+	assert_true(w1.has_next_beam(), "and has the orange beam")
+	assert_false(w2.has_glow(), "a closed cave is dark")
+	assert_false(w2.has_next_beam())
 	for w in CampaignPlan.worlds():
-		if not w.optional:
-			continue
-		var built := CampaignPlan.built_slots(w)
-		if built.is_empty():
-			assert_ne(dressing.get_node_or_null("Teaser_%s" % w.display_name), null, w.id)
-			continue
-		var first := dressing.get_node("Portal_%s" % built[0].stage_id) as OverworldPortal
-		assert_false(first.is_open(), "%s is sealed until its secret entrance is found" % w.id)
+		if w.optional:
+			var mouth := dressing.get_node("Cave_%s" % w.id) as CaveMouth
+			assert_false(mouth.has_glow(), "%s is dark until its secret entrance is found" % w.id)
 
 
 func _override_color(root: Node, material_name: String) -> Color:

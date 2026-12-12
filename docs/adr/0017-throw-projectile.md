@@ -9,7 +9,8 @@
 ## 決定
 
 1. **腕で投げる**。プレイヤーの骨格に `throw`（14 フレーム、右腕を後ろ上へ振りかぶって前へ振り下ろす）を足した
-   （`art/scripts/build_cast.py`）。投げると `PlayerAvatar.play_throw` が体を投げる向きへ回して 1 回再生し、
+   （`art/scripts/build_traveler_tripo.py`。2026-12-05 までは `build_cast.py`。右手の位置は、このスクリプトが 7 フレーム目に測った値を
+   `PlayerAvatar.hand_position()` に入れている）。投げると `PlayerAvatar.play_throw` が体を投げる向きへ回して 1 回再生し、
    7 フレーム目（`MedalThrow.RELEASE_DELAY` = 0.25 秒）に右手の位置からメダルを離す。仲間の画面には投げた回数
    （`WorldFrame` のアバターの 5 番目）で伝え、同じ動きを再生する。
 2. **メダルが飛ぶ**（`ThrownMedal`。ホストだけが動かす）。見た目は器のメダル（`vessel_medal` / `ban_medal` と行動の記号）を

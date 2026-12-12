@@ -1,7 +1,7 @@
 class_name OptionalSecrets
 extends RefCounted
 ## 広場の秘密の入口（寄り道のワールドの庭・小島）を見つけたら、そのとき部屋にいる全員の進行に保存して
-## ポータルを開ける（docs/campaign-plan.md「寄り道のワールドの開き方」）。PartyDirector が広場にいる間、毎フレーム呼ぶ。
+## 洞くつの地図のステージを開ける（docs/campaign-plan.md「寄り道のワールドの開き方」）。PartyDirector が広場にいる間、毎フレーム呼ぶ。
 ## 誰か（参加者も）が入れば見つけたことになる。
 ##
 ## 発見はステージの報酬と同じく、1 人ずつ自分の PC の進行に入る（2026-11-21 の v0.2.0 レビュー）。ホストは自分の進行に
@@ -10,7 +10,7 @@ extends RefCounted
 ## PartyDirector.secrets_told に覚えて毎フレーム送り直さない。後から来た人・その場にいなかった人には届かないが、
 ## その人が広場で同じ場所に入れば、その人にも届く（その人を含めた、まだ届けていない全員に届く）。
 ## 協力中の参加者の広場の見た目は、次に広場へ戻ったときにホストの進行で開いた姿になる
-## （ポータルに入るのは、ホストが判断するので今すぐ入れる）。
+## （地図でステージを選ぶのは、ホストが判断するので今すぐ選べる）。
 
 
 ## 権威（1 人用・ホスト）だけが呼ぶ。
@@ -51,11 +51,11 @@ static func deliver(director: PartyDirector, world_id: String) -> void:
 	director.secrets_told[world_id] = told
 
 
-## 寄り道のワールドの入口を見つけたことを自分の進行に保存し、広場のポータルの見た目を開け直す。
+## 寄り道のワールドの入口を見つけたことを自分の進行に保存し、広場の洞くつの見た目を開け直す。
 static func record(director: PartyDirector, world_id: String) -> void:
 	if not director.progress.record_secret(world_id):
 		return
 	director.store.save(director.profile, director.progress)
 	var world := director.world
 	if world != null and world.def.overworld != null:
-		OverworldDressing.refresh_portals(world, director.overworld_state())
+		OverworldDressing.refresh_caves(world, director.overworld_state())

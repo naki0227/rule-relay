@@ -5,14 +5,19 @@ extends Node3D
 
 ## 水の柱の深さ（m）。底なしなので、下の方は暗くして見えなくする。
 const DEPTH: float = 3.0
-## 色（art/scripts/palette.py の SKY・SKY_DEEP・CREAM と同じ系統）。
+## 色（art/scripts/palette.py の SKY・SKY_DEEP・CREAM と同じ系統）。ワールドのバイオームがあれば、その水の色
+## （BiomeStyle.water・water_deep。docs/adr/0026）。海（島の下が水）のワールドは、浅い砂の底が透ける青緑にする。
 const WATER := Color("#8cc4e8")
 const WATER_DEEP := Color("#4f8fc0")
 const FOAM := Color("#fff3df")
+## 浅瀬の砂の底の深さ（m。水面から）
+const SHALLOW_DEPTH := 0.45
 
 var spec: NatureLayout.WaterSpec
 var surface: MeshInstance3D
 var foam: CPUParticles3D
+## 使った水の色（テスト・見比べ用）
+var water_color: Color = WATER
 var _time: float = 0.0
 
 
@@ -25,12 +30,16 @@ func _ready() -> void:
 	var lo := Vector3(spec.min_cell)
 	var size := Vector3(spec.max_cell - spec.min_cell + Vector3i.ONE)
 	var top := spec.surface_y()
+	var style := _biome_style(lo + size * 0.5)
+	water_color = style.water if style != null else WATER
+	var deep := style.water_deep if style != null else WATER_DEEP
+	var shallows := style != null and style.below == &"water"
 	surface = MeshInstance3D.new()
 	surface.name = "Surface"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size.x, size.z)
 	surface.mesh = plane
-	surface.material_override = _material(Color(WATER, 0.62), 0.08)
+	surface.material_override = _material(Color(water_color, 0.5 if shallows else 0.62), 0.08)
 	surface.position = Vector3(lo.x + size.x * 0.5, top, lo.z + size.z * 0.5)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(surface)
@@ -39,12 +48,36 @@ func _ready() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(size.x - 0.02, DEPTH, size.z - 0.02)
 	body.mesh = box
-	body.material_override = _material(Color(WATER_DEEP, 0.7), 0.4)
+	body.material_override = _material(Color(deep, 0.7), 0.4)
 	body.position = surface.position - Vector3(0.0, DEPTH * 0.5 + 0.02, 0.0)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(body)
+	if shallows:
+		# 浅瀬: 水面の少し下に明るい砂の底を見せる（南の島の浅い海の青緑）
+		var floor_view := MeshInstance3D.new()
+		floor_view.name = "Shallows"
+		var sand := PlaneMesh.new()
+		sand.size = Vector2(size.x - 0.04, size.z - 0.04)
+		floor_view.mesh = sand
+		var m := StandardMaterial3D.new()
+		m.albedo_color = style.top_light.lerp(water_color, 0.35)
+		m.roughness = 0.9
+		floor_view.material_override = m
+		floor_view.position = surface.position - Vector3(0.0, SHALLOW_DEPTH, 0.0)
+		floor_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(floor_view)
 	if spec.current != Vector3i.ZERO:
 		_add_foam(size)
+
+
+## 置かれた島のバイオーム（ステージはそのワールド、広場は場所の地方）。島の外なら null（いつもの水の色）。
+func _biome_style(center: Vector3) -> BiomeStyle:
+	var stage := get_parent() as StageWorld
+	if stage == null or stage.def == null:
+		return null
+	if stage.def.overworld != null:
+		return Biome.style(Biome.for_hub_position(center))
+	return Biome.style_for_stage(stage.def.stage_id)
 
 
 func _process(delta: float) -> void:

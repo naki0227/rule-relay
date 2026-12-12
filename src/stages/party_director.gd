@@ -15,13 +15,17 @@ extends Node
 ## - ゴールにまだ来ていない人: 協力中、島の条件がそろうか誰かがゴールに入ったら HUD に名前を出す
 ##   （試遊 G5。情報だけで、外したり止めたりはしない）
 ## - クリア: ステージのクリア条件を満たしたら、資格のある人に報酬を配り、しばらくしてハブへ戻る
-## - 広場へ戻ると、入ったステージのポータルの前に立つ（PortalReturn）。メニューの「このステージから出る」
+## - 広場では、洞くつに歩いて入ると開く地図でステージを選ぶ（choose_stage。ひとり・ホストはすぐ入り、参加者が
+##   選ぶと投票 StagePickVote。docs/adr/0027）
+## - 広場へ戻ると、入ったステージのワールドの洞くつの前に立つ（CaveReturn）。メニューの「このステージから出る」
 ##   「このステージを最初から」は、ひとり・ホストならすぐ全員で、参加者は投票（StageLeaveVote）。
 ##   最初からは、この回の世界だけを作り直す（進行・報酬には触らない）。目的の一覧の進み具合はホストが数えて配る
 ##   （docs/adr/0020）
 ## 子ノード名は固定（"Director"）。RPC のパスを両側でそろえるため。
 
 signal world_changed(world: StageWorld)
+## 洞くつの地図で選ばれたステージの投票が変わった（hub_pick。地図の表示用）。
+signal hub_pick_changed
 ## チーム進行の状態が変わった（HUD の表示用）。
 signal party_changed
 ## 参加者: 部屋を出たことをホストが受け付けた（PartyExit が待つ。届いてから通信を閉じる）。
@@ -53,9 +57,12 @@ var last_clear_text: String = ""
 var goal_missing: PackedInt32Array = PackedInt32Array()
 ## ステージの目的の一覧（StageObjectives。広場では空）。進み具合はホストが数え、参加者へは party で届く。
 var objectives: Array[StageObjectives.Item] = []
-## 広場へ戻ったときの立ち位置（入ったステージのポータルの前）と、メニューの「広場へもどる」の投票。
-var portal_return: PortalReturn = PortalReturn.new()
+## 広場へ戻ったときの立ち位置（入ったステージのワールドの洞くつの前）と、メニューの「広場へもどる」の投票。
+var cave_return: CaveReturn = CaveReturn.new()
 var leave_vote: StageLeaveVote = StageLeaveVote.new()
+## 広場: 洞くつの地図の投票（権威が数える）と、その様子 {"stage", "yes", "need"}（参加者へも配る。開いていなければ空）
+var hub_vote: StagePickVote = StagePickVote.new()
+var hub_pick: Dictionary = {}
 ## ステージの島を置く親（既定は自分。物理の世界を分けたいときは SubViewport を渡す）。
 var world_parent: Node
 ## ハブの入口を最初から全部開けておく（試遊の版。本人が全部を順に試せるように）。
@@ -91,7 +98,7 @@ func _ready() -> void:
 	name = "Director"
 	var loaded := store.load_progress(profile)
 	progress = loaded.progress
-	portal_return.portal = progress.last_portal()
+	cave_return.world = progress.last_world()
 
 
 ## 1人用・ホストか（ルールを決める側か）。
@@ -133,9 +140,9 @@ func enter_stage(new_stage_id: String) -> void:
 	_run_serial += 1
 	var run_id := "%s#%d-%d" % [new_stage_id, Time.get_unix_time_from_system(), _run_serial]
 	_build(new_stage_id, run_id)
-	# ステージから出てきた（または起動して最初の広場）なら、入ったステージのポータルの前へ
-	portal_return.choose(world.def, from_stage, first_visit)
-	if in_stage() and portal_return.remember(new_stage_id, progress):
+	# ステージから出てきた（または起動して最初の広場）なら、入ったステージのワールドの洞くつの前へ
+	cave_return.choose(world.def, from_stage, first_visit)
+	if in_stage() and cave_return.remember(new_stage_id, progress):
 		store.save(profile, progress)
 	for player_id in players:
 		if not world.ledger.has_entity(player_id):
@@ -153,14 +160,14 @@ func enter_stage(new_stage_id: String) -> void:
 	if _online():
 		_enter.rpc(new_stage_id, run_id, overworld_state().to_dict())
 	for player_id in players:
-		_teleport(player_id, arrival_for(player_id), portal_return.yaw)
+		_teleport(player_id, arrival_for(player_id), cave_return.yaw)
 	_broadcast_party()
 
 
-## その人が広場・ステージで立つ場所（広場でポータルの前に戻ったなら、出現地点と同じ並びでその前）。
+## その人が広場・ステージで立つ場所（広場で洞くつの前に戻ったなら、出現地点と同じ並びでその前）。
 func arrival_for(player_id: int) -> Vector3:
 	var spawn := world.spawn_for(player_id)
-	return spawn if in_stage() else portal_return.spot_for(player_id, spawn)
+	return spawn if in_stage() else cave_return.spot_for(player_id, spawn)
 
 
 ## クリアして、広場へ戻るのを待っているか。
@@ -178,6 +185,8 @@ func _build(new_stage_id: String, run_id: String) -> void:
 	last_clear_text = ""
 	goal_missing = PackedInt32Array()
 	leave_vote = StageLeaveVote.new()
+	hub_vote = StagePickVote.new()
+	hub_pick = {}
 	world = StageWorld.new()
 	world.setup(_def_for(new_stage_id))
 	objectives = StageObjectives.build(world.def)
@@ -193,17 +202,12 @@ func _build(new_stage_id: String, run_id: String) -> void:
 		net.bind(world)
 	if is_authority():
 		world.checkpoint_interacted.connect(_on_checkpoint_interacted)
-		world.entrance_chosen.connect(_on_entrance_chosen)
 		world.return_chosen.connect(
 			func(player_id: int) -> void: _teleport(player_id, arrival_for(player_id))
 		)
 		world.ledger.changed.connect(func() -> void: tracker.observe(world.ledger))
 	world.message_posted.emit(
-		(
-			"%s に来ました" % world.def.display_name
-			if in_stage()
-			else "広場: ポータルで %s を押すとステージへ" % InputMode.token(&"interact")
-		)
+		"%s に来ました" % world.def.display_name if in_stage() else "広場: ワールドの洞くつに入ると、ステージをえらぶ地図が開きます"
 	)
 	world_changed.emit(world)
 
@@ -215,16 +219,19 @@ func _present_players() -> PackedInt32Array:
 	return world.ledger.players()
 
 
-func _on_entrance_chosen(_player_id: int, chosen: String) -> void:
-	if in_stage():
+## 洞くつの地図でステージを選んだ（自分の画面。ひとり・ホストはすぐ入り、参加者は投票。StagePickVote.pick）。
+func choose_stage(chosen: String) -> void:
+	if world == null or in_stage():
 		return
-	if portal_return.blocks(chosen):
-		return  # 戻ったばかりのポータル（クリアの直後の連打で、また入らないように）
-	var state := overworld_state()
-	if not state.is_stage_open(chosen):
-		world.message_posted.emit(CampaignPlan.lock_reason(chosen, state.cleared, state.found))
-		return
-	enter_stage(chosen)
+	if is_authority():
+		StagePickVote.pick(self, local_id(), chosen)
+	else:
+		_pick_stage.rpc_id(1, chosen)
+
+
+## 洞くつの地図のステージの一覧（参加者はホストから届いた広場の様子で決める。WorldMap.entries_for）。
+func map_entries(world_id: String) -> Array[WorldMap.Entry]:
+	return WorldMap.entries_for(overworld_state(), world_id)
 
 
 ## 広場の様子を決める入力。権威（1人用・ホスト）は自分の進行と試遊の設定から作り、参加者はホストから
@@ -254,7 +261,7 @@ func _def_for(new_stage_id: String) -> StageDef:
 func _physics_process(delta: float) -> void:
 	if world == null:
 		return
-	_update_spectate()
+	SpectateView.update(self)
 	if not is_authority():
 		if in_stage():
 			lifecycle.tick_vote(delta)  # 表示用に残り秒数だけ進める（閉じるのはホスト）
@@ -265,7 +272,9 @@ func _physics_process(delta: float) -> void:
 			enter_stage(StageCatalog.HUB_ID)
 		return
 	if not in_stage():
-		portal_return.tick(delta)
+		if hub_vote.tick(delta):
+			StagePickVote.share(self, "", Vector2i.ZERO)
+			tell_everyone("ステージをえらぶ投票は時間切れになりました")
 		_rescue_in_hub()
 		OptionalSecrets.check(self)  # 寄り道のワールドの秘密の入口（docs/campaign-plan.md）
 		return
@@ -344,13 +353,13 @@ func _rescue_in_hub() -> void:
 	for player_id in world.ledger.players():
 		var avatar := world.avatar_of(player_id)
 		if avatar != null and avatar.global_position.y < Tuning.FALL_LIMIT_Y:
-			_teleport(player_id, arrival_for(player_id), portal_return.yaw)
+			_teleport(player_id, arrival_for(player_id), cave_return.yaw)
 
 
 # --- このステージから出る・最初から ------------------------------------------
 
 
-## メニューの「このステージから出る」。ひとり・ホストならすぐ全員で、入ったステージのポータルの前へ戻る。
+## メニューの「このステージから出る」。ひとり・ホストならすぐ全員で、入ったステージのワールドの洞くつの前へ戻る。
 ## 参加者はホストへ送り、投票になる（過半数。「チェックポイントからやり直す」と同じ母数・30 秒）。
 func request_leave_stage() -> void:
 	_request_stage_action(StageLeaveVote.Action.LEAVE)
@@ -544,29 +553,6 @@ func connected_players() -> PackedInt32Array:
 	return result
 
 
-# --- 観戦（自分の画面） -------------------------------------------------------
-
-
-## 死亡観戦・待機中は自分のアバターを隠して止め、生きている仲間を映す。
-func _update_spectate() -> void:
-	if world.player == null:
-		return
-	var spectating := is_spectating()
-	world.player.visible = not spectating
-	world.player.set_physics_process(not spectating)
-	world.player.collision_layer = 0 if spectating else Tuning.LAYER_PLAYER
-	if world.camera_rig == null:
-		return
-	var target: Node3D = world.player
-	if spectating:
-		for player_id in lifecycle.players_in(PartyLifecycle.State.ACTIVE):
-			var avatar := world.avatar_of(player_id)
-			if avatar != null and avatar != world.player:
-				target = avatar
-				break
-	world.camera_rig.target = target
-
-
 # --- オンライン -------------------------------------------------------------
 
 
@@ -621,7 +607,7 @@ func _on_player_joined(player_id: int) -> void:
 			lifecycle.reconnect(player_id)
 	if not _known_players.has(player_id):
 		_known_players[player_id] = true
-		_teleport(player_id, arrival_for(player_id), portal_return.yaw)
+		_teleport(player_id, arrival_for(player_id), cave_return.yaw)
 	_broadcast_party()
 	deliver_rewards()
 
@@ -659,12 +645,12 @@ func notice_everyone() -> void:
 
 
 ## 権威がプレイヤーを動かす。自分ならその場で、仲間ならその人の画面へ頼む（アバターは各自が動かすため）。
-## yaw があれば（NAN でなければ）、その向きに体と視点を向ける（ポータルの前に戻ったとき）。
+## yaw があれば（NAN でなければ）、その向きに体と視点を向ける（洞くつの前に戻ったとき）。
 func _teleport(player_id: int, at: Vector3, yaw: float = NAN) -> void:
 	if player_id == local_id():
 		world.player.global_position = at
 		world.player.velocity = Vector3.ZERO
-		PortalReturn.face(world, yaw)
+		CaveReturn.face(world, yaw)
 		return
 	var avatar := world.avatar_of(player_id)
 	if avatar != null:
@@ -721,7 +707,22 @@ func _moved(at: Vector3, yaw: float) -> void:
 	if world != null and world.player != null:
 		world.player.global_position = at
 		world.player.velocity = Vector3.ZERO
-		PortalReturn.face(world, yaw)
+		CaveReturn.face(world, yaw)
+
+
+## 地図の投票の様子（ホストから。stage が "" なら閉じた）。
+@rpc("authority", "call_remote", "reliable")
+func _hub_pick(chosen: String, yes: int, need: int) -> void:
+	hub_pick = {} if chosen == "" else {"stage": chosen, "yes": yes, "need": need}
+	hub_pick_changed.emit()
+
+
+## 参加者が洞くつの地図でステージを選んだ（誰の操作かは通信の送り主から決める）。
+@rpc("any_peer", "call_remote", "reliable")
+func _pick_stage(chosen: String) -> void:
+	var sender := net.session.player_of_peer(multiplayer.get_remote_sender_id())
+	if is_authority() and sender != -1 and not in_stage():
+		StagePickVote.pick(self, sender, chosen)
 
 
 @rpc("authority", "call_remote", "reliable")

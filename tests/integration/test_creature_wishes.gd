@@ -17,7 +17,7 @@ func _marker() -> WishMarker:
 ## はみ出しても消える（2026-11-23。段の真下でカメラのすぐ前の生き物の一文と吹き出しが、画面の端で大きく切れていた）。
 func test_wish_bubble_and_text_stay_small_and_fade_up_close_or_off_screen() -> void:
 	assert_almost(CreatureWishView.near_fit(20.0).x, 1.0, 0.001, "full size from mid range")
-	assert_almost(CreatureWishView.near_fit(4.0).x, 4.0 / OverworldPortal.LABEL_FULL_AT, 0.001)
+	assert_almost(CreatureWishView.near_fit(4.0).x, 4.0 / KeyLabel3D.FULL_AT, 0.001)
 	assert_almost(CreatureWishView.near_fit(4.0).y, 1.0, 0.001, "readable at 4 m")
 	assert_almost(CreatureWishView.near_fit(1.8).y, 0.0, 0.001, "gone under 2 m")
 	var view := Vector2(1280, 720)

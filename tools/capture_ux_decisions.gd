@@ -47,14 +47,9 @@ func _frames(n: int) -> void:
 		await physics_frame
 
 
-## 広場のポータルから 1-1 に入り、ゴールに立ってクリアし、広場へ戻るのを待つ。
+## 広場の W1 の洞くつの地図から 1-1 に入り、ゴールに立ってクリアし、広場へ戻るのを待つ。
 func _clear_intro(director: PartyDirector) -> void:
-	var hub := director.world
-	hub.player.global_position = (
-		hub.def.overworld.portal(StageCatalog.INTRO_ID).position + Vector3(0, 0.1, 0)
-	)
-	await _frames(4)
-	hub.interact(null)
+	director.choose_stage(StageCatalog.INTRO_ID)
 	await _frames(20)
 	var w := director.world
 	var goal := w.def.clear_condition.goal_area()

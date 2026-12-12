@@ -363,13 +363,19 @@ func _read_objectives(tag: String) -> void:
 	await _cap("%s-look" % tag, "objective shrank to the corner; first look at the island")
 
 
-## 広場で、ポータルの台まで歩いて F。
+## 広場で、そのステージのワールドの洞くつの奥まで歩いて地図を開き、地図でそのステージを選んで Enter。
 func _enter_portal(stage_id: String) -> void:
-	var portal: Vector3 = _w().def.overworld.portal(stage_id).position
-	await _walk_to(portal + Vector3(0.0, 0.1, 0.0), 0.5)
+	var cave := _w().def.overworld.cave(CampaignPlan.slot(stage_id).world_id)
+	var ahead := Basis(Vector3.UP, cave.facing) * Vector3.FORWARD
+	await _walk_to(cave.position + ahead * 2.0 + Vector3(0.0, 0.1, 0.0), 0.5)
+	await _walk_to(cave.trigger.get_center() - Vector3(0.0, 1.2, 0.0), 0.5)
 	await _seconds(0.5)
-	await _cap("portal-%s" % stage_id, "standing on the portal")
-	await _tap(&"interact")
+	await _cap("cave-%s" % stage_id, "the cave map opened")
+	var map := (game.call(&"current_hud") as Hud).world_map
+	for i in map.entries.size():
+		if map.entries[i].stage_id == stage_id:
+			map.select_index(i)
+	await _tap(&"ui_accept")
 	await _wait(20)
 
 
@@ -405,10 +411,10 @@ func _hub_to_first_portal() -> void:
 	await _cap("hub-look-around", "looked right")
 	await _turn_to(start)
 	await _seconds(0.5)
-	var portal: Vector3 = _w().def.overworld.portal(StageCatalog.INTRO_ID).position
+	var portal: Vector3 = _w().def.overworld.cave("w1").position
 	var me := _w().player.global_position
 	await _walk_to(me.lerp(portal, 0.5))
-	await _cap("hub-walk", "halfway to the first portal")
+	await _cap("hub-walk", "halfway to the W1 cave")
 	await _enter_portal(StageCatalog.INTRO_ID)
 
 

@@ -106,7 +106,7 @@ func test_restarting_the_stage_keeps_campaign_progress() -> void:
 	var before := game.director.progress.to_dict()
 	assert_true(game.director.progress.has_cleared(StageCatalog.INTRO_ID))
 	await _enter(ROLLING)
-	before["last_portal"] = ROLLING
+	before["last_world"] = CampaignPlan.slot(ROLLING).world_id
 	var run := game.director.stage_run_id
 	var on_disk := ProgressStore.new().load_progress(PROFILE).progress.to_dict()
 	game.director.world.bells_by_key["isle_bell"].ring()
@@ -140,8 +140,10 @@ func test_leaving_the_stage_from_the_menu() -> void:
 	menu.choose("leave")
 	await wait_physics_frames(5)
 	assert_eq(game.director.stage_id, StageCatalog.HUB_ID)
-	var spot := game.director.world.def.overworld.portal(ROLLING).returns[0]
+	var spot := (
+		game.director.world.def.overworld.cave(CampaignPlan.slot(ROLLING).world_id).returns[0]
+	)
 	var at := game.director.world.player.global_position
-	assert_lt(Vector2(at.x - spot.x, at.z - spot.z).length(), 0.3, "in front of the portal")
+	assert_lt(Vector2(at.x - spot.x, at.z - spot.z).length(), 0.3, "outside the cave")
 	_menu().open()
 	assert_eq(_menu().visible_items(), HUB_MENU, "the new hub menu has no stage items")

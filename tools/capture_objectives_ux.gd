@@ -30,12 +30,8 @@ func _capture() -> void:
 	var director := game.get("director") as PartyDirector
 	for i in 10:
 		await physics_frame
-	# 広場のポータルから入る（ゲームと同じ入り方）
-	var hub := director.world
-	hub.player.global_position = hub.def.overworld.portal(STAGE).position + Vector3(0, 0.1, 0)
-	for i in 4:
-		await physics_frame
-	hub.interact(null)
+	# 広場の洞くつの地図で選んで入る（ゲームの地図と同じ呼び口）
+	director.choose_stage(STAGE)
 	for i in 20:
 		await physics_frame
 	var w := director.world

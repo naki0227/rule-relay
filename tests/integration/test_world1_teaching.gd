@@ -345,16 +345,18 @@ func test_w1_brings_each_new_thing_in_teaching_order() -> void:
 		assert_false(StageCatalog.by_id(stage_id).loadout_for(0).has(JUMP), stage_id)
 
 
-## 広場: W1 で次に遊ぶポータルにだけ光の柱（はじめは導入、導入をクリアしたら 1-2）。
-func test_hub_beam_points_at_the_next_w1_portal() -> void:
+## 広場: 次に遊ぶステージの洞くつにだけ光の柱（はじめは W1。地図ではそのステージに「つぎはここ」）。
+func test_hub_beam_points_at_the_next_w1_cave_and_the_map_highlights_the_stage() -> void:
 	var first := Overworld.build(OverworldState.first_visit())
-	var nexts := first.overworld.portals.filter(
-		func(p: OverworldLayout.PortalSpec) -> bool: return p.next
+	var nexts := first.overworld.caves.filter(
+		func(c: OverworldLayout.CaveSpec) -> bool: return c.next
 	)
 	assert_eq(nexts.size(), 1, "one beam")
-	assert_eq((nexts[0] as OverworldLayout.PortalSpec).stage_id, StageCatalog.INTRO_ID)
+	assert_eq((nexts[0] as OverworldLayout.CaveSpec).world_id, "w1")
+	assert_eq(
+		OverworldLayout.recommended_stage(OverworldState.first_visit()), StageCatalog.INTRO_ID
+	)
 	var state := OverworldState.first_visit()
 	state.cleared.append(StageCatalog.INTRO_ID)
 	var later := Overworld.build(state)
-	assert_true(later.overworld.portal(RELAY).next, "after the intro, 1-2 glows")
-	assert_false(later.overworld.portal(StageCatalog.INTRO_ID).next)
+	assert_true(later.overworld.cave("w1").next, "after the intro, the W1 cave still glows")
