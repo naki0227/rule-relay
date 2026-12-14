@@ -16,8 +16,8 @@ env:
   GODOT_VERSION: "4.6.3"
 
 jobs:
-  checks:
-    name: format / lint / static / test / build
+  quality:
+    name: Format, lint, and static checks
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -46,9 +46,7 @@ jobs:
         run: tools/install_godot.sh "$HOME/godot"
 
       - name: Run quality gate (no executable artifacts)
-        env:
-          TEST_SHARD_TIMEOUT: "1200"
-        run: GODOT="$HOME/godot/godot" tools/check.sh --jobs=4
+        run: GODOT="$HOME/godot/godot" tools/check.sh --quality-only
 
       - name: Upload logs
         if: always()
@@ -57,3 +55,85 @@ jobs:
           name: godot-logs
           path: build/logs
           if-no-files-found: ignore
+
+  shards:
+    name: Test shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Cache Godot and export templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-${{ hashFiles('tools/install_godot.sh') }}
+
+      - name: Install Godot (checksum verified)
+        run: tools/install_godot.sh "$HOME/godot"
+
+      - name: Run one shard on this runner
+        env:
+          SHARD: ${{ matrix.shard }}
+          TEST_SHARD_TIMEOUT: "1200"
+        run: |
+          echo "Runner CPU count: $(nproc)"
+          GODOT="$HOME/godot/godot" tools/check.sh --ci-shard="$SHARD/4"
+
+      - name: Upload shard diagnostics
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: godot-shard-logs-${{ matrix.shard }}
+          path: build/logs
+          if-no-files-found: ignore
+
+      - name: Upload shard results
+        uses: actions/upload-artifact@v5
+        with:
+          name: shard-results-${{ matrix.shard }}
+          path: build/test-shards/
+          if-no-files-found: error
+
+  checks:
+    name: format / lint / static / test / build
+    needs: [quality, shards]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require successful quality checks and test shards
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          SHARDS: ${{ needs.shards.result }}
+        run: |
+          if [[ "$QUALITY" != success || "$SHARDS" != success ]]; then
+            echo "::error::Quality checks or a test shard did not pass. Check the individual job logs."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: shard-results-*
+          path: shard-results
+
+      - name: Verify full suite ran exactly once
+        run: |
+          mapfile -t results < <(find shard-results -name result.json -type f | sort)
+          if [ "${#results[@]}" -ne 5 ]; then
+            echo "::error::Expected four shard results and the isolated test result."
+            exit 1
+          fi
+          python3 tools/test_shards.py summary "${results[@]}"
