@@ -72,7 +72,11 @@ func _wait_block_at(key: String, cell: Vector3i, frames: int = 900) -> void:
 ## 足もとの地面のセル（上面のセル）にジャンプを単発で貸して乗り、上の段（onto）へ移る（受け入れた技）。
 func _ground_cell_lift(cell: Vector3i, onto: Vector3) -> void:
 	await _walk_to(Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5), 0.25)
-	_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	# 再挑戦時、すでに動かした足場は地形から独立したブロックを狙う。
+	var target: Node3D = (
+		w.blocks[w.promoted[cell]] if w.promoted.has(cell) else w.terrain_target(cell)
+	)
+	_lend(target, _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	for i in 300:
 		var flat := _face(onto)
