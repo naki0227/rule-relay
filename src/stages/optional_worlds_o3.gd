@@ -81,6 +81,7 @@ static func ice_greenhouse() -> StageDef:
 	var goal := OpenIslands.goal_hollow(m, 0, -33, 4, -32)
 	def.terrain_boxes = m.boxes()
 	OptionalWorlds.freeze(def.terrain_boxes, ICE_POND, 0)
+	def.nature.pond = ICE_POND
 	var seed_box := OptionalWorlds.crate(def, "seed_box", Vector3i(5, 0, -9))
 	seed_box.tokens.append(StageDef.TokenSpec.new(A, true))
 	OptionalWorlds.plate(def, "pond_plate", Vector3i(4, 0, -9))
@@ -246,6 +247,7 @@ static func frozen_pond() -> StageDef:
 	var goal := OpenIslands.goal_hollow(m, -2, -32, 2, -31)
 	def.terrain_boxes = m.boxes()
 	OptionalWorlds.freeze(def.terrain_boxes, FROST_POND, 0)
+	def.nature.pond = FROST_POND
 	def.nature.add_current(Vector3i(-16, -3, -6), Vector3i(15, 0, 3), Vector3i(1, 0, 0))
 	var frost := OptionalWorlds.crate(
 		def, "frost_box", Vector3i(0, 0, -9), OptionalWorlds.SIGN_COLOR
@@ -316,6 +318,7 @@ static func grand_greenhouse() -> StageDef:
 	var goal := OpenIslands.goal_hollow(m, -2, -41, 2, -40)
 	def.terrain_boxes = m.boxes()
 	OptionalWorlds.freeze(def.terrain_boxes, LANTERN_POND, 0)
+	def.nature.pond = LANTERN_POND
 	OptionalWorlds.freeze(def.terrain_boxes, Rect2i(5, -19, 1, 1), 0)
 	def.nature.add_current(Vector3i(-16, -3, -6), Vector3i(15, 0, 3), Vector3i(1, 0, 0))
 	def.nature.add_current(Vector3i(6, -3, -22), Vector3i(6, 0, -9), Vector3i(0, 0, 1))

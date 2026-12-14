@@ -2,6 +2,8 @@ extends SceneTree
 ## ヘッドレスでテストを実行する。
 ##   godot --headless --fixed-fps 60 --script res://tests/run_tests.gd [-- <オプション>]
 ## オプション:
+##   --campaign           全ステージの代表ルートだけを実行（単独プロセス用）
+##   --coarse             共通歩行の補正を10 Hz・方向を2度ずらし、共通の谷越えを3フレーム遅らせる
 ##   --filter=<部分一致>     「ファイル名::メソッド名」に含まれるテストだけ流す
 ##   --shard=<i>/<n>         テストファイルを n 個に分けた i 番目（1 始まり）だけ流す。分け方は
 ##                           res://tests/test_timings.json の実測（ファイルごとの ms）で、重い順に
@@ -36,6 +38,24 @@ func _initialize() -> void:
 func _run_all() -> void:
 	var filter := _read_arg("--filter=")
 	var files := _discover()
+	var campaign := _read_flag("--campaign")
+	if campaign and (_read_flag("--alone") or TestCase.shard_spec().y > 1):
+		printerr("--campaign cannot be combined with --alone or --shard")
+		quit(1)
+		return
+	var remaining := {}
+	if campaign:
+		var routes := (
+			JSON.parse_string(FileAccess.get_file_as_string("res://tests/campaign_routes.json"))
+			as Dictionary
+		)
+		for slot in CampaignPlan.slots():
+			var route := str(routes.get(slot.stage_id, ""))
+			if route.is_empty() or remaining.has(route):
+				printerr("Missing or repeated route: ", slot.stage_id)
+				quit(1)
+				return
+			remaining[route] = slot.stage_id
 	var shard := TestCase.shard_spec()
 	if not _user_dir_is_isolated():
 		quit(1)
@@ -59,6 +79,8 @@ func _run_all() -> void:
 			continue
 		for method_name in _test_methods(script):
 			var label := "%s::%s" % [path.get_file().get_basename(), method_name]
+			if campaign and not remaining.erase(label):
+				continue
 			if filter != "" and not label.contains(filter):
 				continue
 			var test_started := Time.get_ticks_msec()
@@ -70,6 +92,9 @@ func _run_all() -> void:
 				failed += 1
 				_failed_labels.append(label)
 		_file_ms[_rel(path)] = Time.get_ticks_msec() - file_started
+	if campaign and not remaining.is_empty():
+		printerr("Unresolved routes: ", remaining)
+		failed += remaining.size()
 	var elapsed := Time.get_ticks_msec() - started
 	if _read_flag("--timing"):
 		_print_slowest()

@@ -250,3 +250,18 @@ func test_a_creature_jumps_up_from_the_pad_when_it_is_not_banned() -> void:
 
 func test_a_creature_on_a_jump_banned_pad_does_not_jump_up() -> void:
 	assert_false(await creature_climbs_from_pad(true), "the ban under its feet keeps it down")
+
+
+func test_leaving_a_banned_pad_does_not_grant_an_edge_jump() -> void:
+	ban(JUMP)
+	await stand_on_pad()
+	island.player.move_intent = Vector2.DOWN
+	for i in 45:
+		await tree.physics_frame
+		if not island.player.is_on_floor():
+			break
+	assert_false(island.player.is_on_floor(), "left the signed pad")
+	await wait_physics_frames(1)
+	island.press_action(JUMP)
+	await wait_physics_frames(2)
+	assert_lt(island.player.velocity.y, 0.0, "no jump after walking off a prohibition")

@@ -127,19 +127,18 @@ func test_gate_gap_relay_gap_of_nine_is_not_a_stacked_jump() -> void:
 	assert_false(crossed, "the stacked jump falls short of the gap of 9")
 
 
-## 先に「投げる」をひつじへ投げ渡すと、ふもとから北へ木の実を投げて外す（鐘は鳴らない）。
-## 「投げる」も手元から無くなるが、谷へ落ちれば保存の時点（木の実も「投げる」もある）へ戻る。
-func test_finding_gap_relay_throw_first_wastes_the_nut_until_a_fall() -> void:
+## 投げる力を先に渡しても、落下やリセットなしでやり直せる。
+func test_gap_relay_early_throw_returns_and_can_be_retried() -> void:
 	await _enter(World3Stages.GAP_RELAY_ID)
 	await _walk_to(Vector3(0.0, 0.0, 0.5), 0.3)
 	await _give_creature("lamb", [_slot_of(THROW)], true)
-	await wait_physics_frames(90)
-	assert_eq(_creature("lamb").held_item, "", "the nut is gone")
-	assert_false(w.activated.has("bridge_bell"), "the nut missed the bell")
-	assert_false(await _try_walk_to(Vector3(0.0, 0.0, -3.0), 0.3, 120), "walked into the gap")
-	await _wait_respawn()
-	assert_ne(_creature("lamb").held_item, "", "the nut is back")
-	assert_ne(_slot_of(THROW), -1, "THROW is back")
+	assert_ne(_creature("lamb").held_item, "", "kept the nut")
+	assert_false(w.activated.has("bridge_bell"), "no early ring")
+	assert_true(w.ledger.player_can(THROW, _me().player_id), "throw returned")
+	await _give_creature("lamb", [_slot_of(LEFT)], true)
+	assert_true(await _wait_wish("lamb"))
+	await _give_creature("lamb", [_slot_of(THROW)], true)
+	assert_true(await _wait_until_rung("bridge_bell"), "the retry rings the bell")
 
 
 # --- 3-3 浮島めぐり（2026-11-30 本人の判断で西の谷を 9 にした） ----------------------
@@ -223,3 +222,26 @@ func test_accepted_cloud_corridor_climb_and_ring_it_yourself() -> void:
 	assert_true(await _wait_door("sky_bridge", true), "the bridge rose")
 	await _walk_to(Vector3(2.0, 1.0, -13.6), 0.3)
 	assert_true(await _try_walk_to(Vector3(2.0, 1.0, -25.5), 0.35, 400), "ran over in time")
+
+
+## 新しい押し遅れの猶予を最後まで使っても、ダッシュを使う浜の谷は越せない。
+func test_gate_dash_beach_late_jump_still_needs_the_dash() -> void:
+	await _enter(World3Stages.DASH_BEACH_ID)
+	await _walk_to(Vector3(-2.5, 0.0, 1.5))
+	_me().view_yaw = 0.0
+	_me().move_intent = Vector2.DOWN
+	for i in 90:
+		await tree.physics_frame
+		if not _me().is_on_floor():
+			break
+	assert_false(_me().is_on_floor())
+	await wait_physics_frames(3)
+	w.press_action(JUMP)
+	await wait_physics_frames(1)
+	assert_gt(_me().velocity.y, 0.0, "the late jump fired")
+	for i in 90:
+		await tree.physics_frame
+		if _me().global_position.y < -2.0 or _me().is_on_floor():
+			break
+	_me().move_intent = Vector2.ZERO
+	assert_lt(_me().global_position.y, -1.0, "fell short of the island")

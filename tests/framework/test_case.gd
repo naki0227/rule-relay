@@ -191,3 +191,8 @@ func place_probe_pad(world: GameWorld, cell: Vector3i) -> RuleBlock:
 	assert_true(world.terrain.has_cell(cell))
 	world.terrain.remove_cell(cell)
 	return world.add_block(cell)
+
+
+## 通しプレイで歩行の補正間隔を広げ、崖で跳ぶタイミングを遅らせる任意の検査。
+func coarse_input() -> bool:
+	return "--coarse" in OS.get_cmdline_user_args()

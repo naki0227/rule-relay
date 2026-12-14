@@ -161,3 +161,10 @@ func test_loan_follows_the_token_back_to_its_slot() -> void:
 	await wait_physics_frames(36)
 	assert_true(trail._flights.is_empty())
 	assert_true(trail._loans.is_empty())
+
+
+func test_repeated_notices_do_not_push_out_other_messages() -> void:
+	hud.toasts.push("案内")
+	for i in 4:
+		hud.toasts.push("回収できるものがありません")
+	assert_eq(hud.toasts.messages(), PackedStringArray(["案内", "回収できるものがありません"]))

@@ -22,13 +22,13 @@ func _put(at: Vector3) -> void:
 
 ## toward（Vector3）の方を基準に 396 の向きを試し、hit.call(aimed) が true だった数（_last_pitches に、合った
 ## 見上げの角度（度）を入れる）。
-func _sweep(toward: Vector3, hit: Callable) -> int:
+func _sweep(toward: Vector3, hit: Callable, lowest: int = -20) -> int:
 	var me := _me().global_position
 	var base := atan2(-(toward.x - me.x), -(toward.z - me.z))
 	var count := 0
 	_last_pitches = PackedInt32Array()
 	for p in SWEEP_PITCHES:
-		var degrees := -20 + p * 5
+		var degrees := lowest + p * 5
 		for k in SWEEP_YAWS:
 			w.camera_rig.yaw = base + (k - (SWEEP_YAWS - 1) * 0.5) * SWEEP_YAW_STEP
 			w.camera_rig.pitch = deg_to_rad(degrees)
@@ -141,3 +141,58 @@ func test_push_path_edge_cells_are_aimable_from_below() -> void:
 		worst = mini(worst, n)
 	print("    1-4 upper edge cells from below: %s" % ", ".join(counts))
 	assert_gt(worst, 20, "the edge cell is aimable from the foot: %s" % ", ".join(counts))
+
+
+## 足もとを見下ろす回収は -45〜+5 度。実際に F が効く角度だけを数える。
+func _recall_angles(target: Node3D) -> void:
+	var count := await _sweep(
+		AimAssist.aim_point(target),
+		func(hit: Node3D) -> bool: return hit == target and w.can_interact_with(hit),
+		-45
+	)
+	print("    %s recall: %d/396 (%s)" % [w.def.stage_id, count, _pitch_span()])
+	assert_gt(count, 15, "not a single pixel target")
+	assert_gt(_last_pitches.size(), 1, "several pitches allow recall")
+
+
+func test_grand_launcher_sign_can_be_taken_from_the_warp_side() -> void:
+	await _enter("o1_5")
+	await _put(Vector3(6.5, 0.0, -4.5))
+	await _recall_angles(_block("launcher"))
+
+
+func test_herd_can_be_targeted_for_recall_from_beside_the_scale() -> void:
+	await _enter(World4Stages.HERD_ID)
+	var gifts: Array[RuleAction.Kind] = [LEFT, BACK, RIGHT]
+	for i in World4Stages.HERD.size():
+		var key := World4Stages.HERD[i]
+		await _walk_to(_creature(key).global_position + Vector3(0, 0, 1.6), 0.4)
+		await _give_creature(key, [_slot_of(gifts[i])])
+	await _walk_to(Vector3(7.5, 1, 4.5), 0.2)
+	for key in World4Stages.HERD:
+		assert_true(await _wait_wish(key))
+	await _put(Vector3(-2.0, 1, -3.5))
+	await wait_physics_frames(240)
+	var seats := {}
+	for c: Creature in w.creatures.values():
+		seats[c.cell()] = true
+	assert_eq(seats.size(), 3, "each sheep has its own space")
+	var count := await _sweep(
+		Vector3(-2, 2, -5),
+		func(hit: Node3D) -> bool: return hit is Creature and w.can_interact_with(hit),
+		-40
+	)
+	print("    herd recall: %d/396 (%s)" % [count, _pitch_span()])
+	assert_gt(count, 15, "can recall from the herd")
+	assert_gt(_last_pitches.size(), 1, "several pitches allow recall")
+	# 同じ場所から照準で１匹を選び、実際に F で取り戻す。
+	w.camera_rig.yaw = 0.0
+	w.camera_rig.pitch = deg_to_rad(-15.0)
+	await wait_physics_frames(3)
+	var target := w.aimed_block() as Creature
+	assert_true(target != null, "a sheep is selectable from the front")
+	if target != null:
+		w.interact(target)
+		assert_true(w.ledger.tokens_on(target.entity_id).is_empty(), "took back the abilities")
+		await wait_physics_frames(120)
+		assert_true(_plate_pressed("scale_plate"), "recalling does not drop the bridge")

@@ -49,7 +49,15 @@ static func run(w: GameWorld, target: Node3D) -> void:
 		w._post("範囲の%sを取り戻しました" % w._describe_tokens(zone))
 		w._sound(&"recall", w.player.global_position)
 		return
-	w._post("回収できるものがありません")
+	if (
+		(target is Creature or target is RuleBlock or target is Bell)
+		and not w._within_touch(target)
+	):
+		w._post("もう少し近づいてください")
+	elif target is Creature:
+		w._post("この子に回収できる能力はありません")
+	else:
+		w._post("回収できるものがありません")
 	w._ui_sound(&"ui_error")
 
 

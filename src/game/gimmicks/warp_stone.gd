@@ -29,6 +29,8 @@ func _ready() -> void:
 		_player.animation_finished.connect(func(_clip: StringName) -> void: _hover())
 	_hover()
 	var text := "ワープの石" if spec.partner != "" else "ワープの石（出口）"
+	if spec.needs_forward:
+		text = "ワープの石（箱には前進を貸そう）"
 	PrototypeIsland.add_label(self, Vector3(0.0, 1.15, 0.0), text)
 
 

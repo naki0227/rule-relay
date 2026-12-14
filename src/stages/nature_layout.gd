@@ -5,6 +5,8 @@ extends RefCounted
 ## 座標はセル（1ブロック = 1m、北 = -Z、地面の上面が y = 0）。範囲は両端のセルを含む。
 ## 動き方の決まりは docs/adr/0015、調整値は NatureTuning。
 
+## 氷の池から歩いて上がれる外周。内側の柱や箱は対象外。
+var pond: Rect2i = Rect2i()
 var winds: Array[WindSpec] = []
 var waters: Array[WaterSpec] = []
 

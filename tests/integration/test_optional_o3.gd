@@ -132,13 +132,22 @@ func test_o3_3_sign_nursery_mole_holds_the_plate() -> void:
 	# 子どもが踏んで開けた扉 2 は、自分が板を踏むと閉じる。踏み直して開ける
 	await _walk_to(Vector3(-0.5, 0.0, -20.8), 0.2)
 	assert_true(_door("gate_2").is_open(), "the kit opened gate 2 on its way")
-	await _walk_to(Vector3(-0.5, 0.0, -21.6), 0.2)
+	await _walk_to(Vector3(-0.5, 0.0, -21.5), 0.35)
+	assert_true(
+		await _wait(func() -> bool: return _active("path_plate"), 10), "standing on the path plate"
+	)
 	assert_true(
 		await _wait(func() -> bool: return not _door("gate_2").heading_open, 60),
 		"my step on the plate flips gate 2 shut"
 	)
-	await _walk_to(Vector3(-0.5, 0.0, -20.6), 0.2)
-	await _walk_to(Vector3(-0.5, 0.0, -21.6), 0.2)
+	await _walk_to(Vector3(-0.5, 0.0, -20.5), 0.35)
+	assert_true(
+		await _wait(func() -> bool: return not _active("path_plate"), 10), "stepped off the plate"
+	)
+	await _walk_to(Vector3(-0.5, 0.0, -21.5), 0.35)
+	assert_true(
+		await _wait(func() -> bool: return _active("path_plate"), 10), "standing on the path plate"
+	)
 	assert_true(await _wait_open("gate_2"), "stepping on it again opens gate 2")
 	await _walk_route([Vector3(-0.5, 0.0, -26.5), Vector3(2.5, 0.0, -28.6)])
 	await _recall_creature("kit")

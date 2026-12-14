@@ -29,6 +29,7 @@ func test_every_stage_has_objectives_without_placeholder_text() -> void:
 	var stages := StageCatalog.all_stages()
 	assert_gt(stages.size(), 50.0, "W1-W7 and the optional worlds")
 	for def in stages:
+		assert_false(_placeholder(str(StageObjectives.GUIDE.get(def.stage_id, ""))), def.stage_id)
 		var items := StageObjectives.build(def)
 		assert_false(items.is_empty(), "%s has objectives" % def.stage_id)
 		if items.is_empty():

@@ -66,9 +66,8 @@ func test_gate_o1_1_creature_waits_without_the_step() -> void:
 	assert_eq(director.last_clear_text, "", "not cleared")
 
 
-## 箱を送ってすぐ（まだ動いている間に）単発の W を押すと、W は動けずに戻り、箱は小島の石の上に残る。
-## 石がふさがっているので自分も小島へ行けない。やり直し（チェックポイントからやり直す・このステージを最初から）が要る。
-func test_finding_o1_1_pressing_too_early_strands_the_crate() -> void:
+## 転送直前に押しても、前進の予約は転送先で実行する。
+func test_o1_1_early_press_runs_after_warp() -> void:
 	await _enter("o1_1")
 	await _pick(Vector3(-3.5, 0.0, 9.5), RIGHT)
 	var cog := _block("cog")
@@ -78,10 +77,22 @@ func test_finding_o1_1_pressing_too_early_strands_the_crate() -> void:
 	w.press_action(RIGHT)
 	await wait_physics_frames(2)
 	w.press_action(FORWARD)
-	assert_true(await _wait_block_at("cog", Vector3i(13, 0, 0)), "the crate sits on the isle stone")
-	await wait_physics_frames(60)
-	assert_eq(cog.cell(), Vector3i(13, 0, 0), "FINDING: stranded on the stone")
-	assert_false(await _ride_warp(Vector3(4.5, 0.0, 6.5), 240), "the stone is blocked")
+	assert_true(await _wait_block_at("cog", Vector3i(13, 0, -1)), "queued step reached the plate")
+	assert_true(await _wait_open("cog_gate"))
+	assert_true(w.ledger.player_can(FORWARD, _me().player_id))
+
+
+func test_o1_1_unpowered_crate_waits_on_the_near_side() -> void:
+	await _enter("o1_1")
+	await _pick(Vector3(-3.5, 0.0, 9.5), RIGHT)
+	var cog := _block("cog")
+	await _walk_to(Vector3(2.5, 0.0, 7.5))
+	_give(cog, RIGHT, SINGLE)
+	w.press_action(RIGHT)
+	await wait_physics_frames(90)
+	assert_eq(cog.cell(), Vector3i(4, 0, 6))
+	_give(cog, FORWARD, REPEAT)
+	assert_true(await _wait_open("cog_gate"), "the stranded box can still be sent")
 
 
 ## 鐘を鳴らしてから走っても、扉 A に着く前に閉じる（約 19 m）。

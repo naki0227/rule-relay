@@ -16,7 +16,7 @@ func _dash_jump_across(edge: Vector3, land: Vector3, dash_frames: int = 22) -> b
 	await _walk_to(edge, 0.25)
 	_face(land)
 	_me().move_intent = Vector2(0.0, 1.0)
-	await wait_physics_frames(4)
+	await wait_physics_frames(7 if coarse_input() else 4)
 	w.press_action(JUMP)
 	await wait_physics_frames(dash_frames)
 	_face(land)

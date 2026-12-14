@@ -360,3 +360,13 @@ func test_hub_beam_points_at_the_next_w1_cave_and_the_map_highlights_the_stage()
 	state.cleared.append(StageCatalog.INTRO_ID)
 	var later := Overworld.build(state)
 	assert_true(later.overworld.cave("w1").next, "after the intro, the W1 cave still glows")
+
+
+## 最初の島を出現位置から歩き切る。案内を個別に確かめる test_first_timer の位置合わせは使わない。
+func test_intro_walk_from_spawn_and_ride_the_lift() -> void:
+	await _enter(StageCatalog.INTRO_ID)
+	await _walk_to(Vector3(0.5, 1.0, 0.0))
+	await _walk_to(Vector3(0.5, 0.0, -2.0))
+	await _lift_up("lift", Vector3(0.5, 0.0, -3.0), Vector3(0.5, 2.0, -5.8))
+	await _walk_into_goal()
+	assert_true(await _cleared(), "reached the flag from spawn")

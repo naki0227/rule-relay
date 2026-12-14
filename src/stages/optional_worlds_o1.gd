@@ -21,9 +21,9 @@ const GRAND_NEST := AABB(Vector3(-6.0, 2.5, -16.0), Vector3(2.0, 2.0, 2.0))
 ## 東の小島（幅 5 の空の先）の重さの板が押されている間だけ開く。小島へは、南の島のワープの石からだけ行ける。
 ## 手持ちは W とジャンプだけ（南の島に D が落ちている）。
 ## 想定の解き方:
-## 1. 南の島の D を拾う。箱（cog）を東のワープの石へ押す（D を単発で渡して押す）と、箱は小島の石へ移る。
-## 2. 箱が小島の石に乗ったままだと石がふさがり、自分は小島へ行けない（行き先の石に乗っていると移らない）。
-##    箱を石から板へ動かすには、箱を送る前に W も箱に渡しておく（付いた能力は箱と一緒に移る）。
+## 1. 南の島の D を拾う。箱に W を貸し、単発の D で東のワープの石へ押す。
+## 2. W を貸し忘れた箱は手前の石で待つ。後から W を貸しても転送できる。
+##    D で動いている間に単発の W を押した場合は、転送先で予約した前進が発動する。
 ##    繰り返しで渡せば、箱は向こうで北へ進んで板に乗り、板の北の段で止まる。単発なら、着いてから W を押す
 ##    （単発はどこから押しても動き、押した人の手元へ戻る）。
 ## 3. 扉が開いたら土手を渡る。北の島の生き物（巣へ帰りたい）は、1 段目の台までしか上がれない。2 段目は
@@ -53,7 +53,9 @@ static func cog_crossing() -> StageDef:
 	def.terrain_boxes = m.boxes()
 	OptionalWorlds.crate(def, "cog", Vector3i(3, 0, 6))
 	OptionalWorlds.item(def, D, Vector3(-3.5, 0.0, 9.5))
-	OptionalWorlds.warp(def, "warp_home", Vector3i(4, 0, 6), "warp_isle")
+	var home := MechanismSpecs.WarpSpec.new("warp_home", Vector3i(4, 0, 6), "warp_isle")
+	home.needs_forward = true
+	def.mechanisms.warps.append(home)
 	OptionalWorlds.warp(def, "warp_isle", Vector3i(13, 0, 0), "warp_home")
 	OptionalWorlds.plate(def, "gate_plate", Vector3i(13, 0, -1))
 	OptionalWorlds.door(

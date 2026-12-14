@@ -126,6 +126,8 @@ func test_bell_valley_rings_only_through_the_launcher() -> void:
 	await _walk_to(launcher.global_position + Vector3(-1.4, -0.5, 0.0), 0.3)
 	_lend(launcher, _slot_of(THROW), TriggerMode.Kind.NONE)
 	assert_true(await _wait_until_rung("valley_bell"), "the launcher rang the bell")
+	await _walk_into_goal()
+	assert_true(await _cleared(), "reached the flag after ringing the bell")
 
 
 ## 案内: W を選んだまま発射台を狙うと「[6] 投げるをえらぶ」、選ぶと「発射台に投げるを渡す」。渡したら消える。

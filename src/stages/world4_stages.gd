@@ -33,8 +33,8 @@ static func stages() -> Array[StageDef]:
 ## （どちらも手が届かない）。鐘を鳴らし、子どもを切り株の上へ上げ、全員がゴールに集まる。
 ## 子どもはジャンプを持っていて木の実を抱えている。「投げる」の届き方で能力を投げ渡す:
 ## 1. D を投げ渡す → 北を向いたまま横歩きで東へ進み、願いで切り株（高さ 2）へ上がる。切り株の北の柱の上に
-##    鐘があるので、そこへ「投げる」を投げ渡すと、木の実を投げて鳴らす（生き物の W/A/S/D は向いている向きが
-##    基準。W を渡すと東を向いてしまう。先に「投げる」を渡すと、ふもとから北へ投げて外す）
+##    鐘があるので、そこへ「投げる」を投げ渡すと、木の実を投げて鳴らす。切り株からは鐘に向き直る。
+##    先に「投げる」を渡すと、登るまではメダルを返す。
 ## 2. 東の棚の発射台は鐘と 1 マスずれている。S を単発で投げ渡して 1 マス押し、「投げる」を投げ渡すと鐘を撃つ
 ##    （子どもには動く能力だけ渡せばよい）
 ## ゴール: 原っぱの西の丘（高さ 2）の窪み（高さ 1、3×2）。
@@ -56,9 +56,11 @@ static func nut_toss() -> StageDef:
 	launcher.launcher_direction = Vector3i(-1, 0, 0)
 	def.blocks.append(launcher)
 	def.bells = [StageDef.BellSpec.new("nut_bell", NUT_BELL)]
-	CampaignKit.wish_creature(
+	var thrower := CampaignKit.wish_creature(
 		def, "kit", Vector3(-1.5, 0.0, -12.5), Creature.MODEL_KIT, [RuleAction.Kind.JUMP], "木の実"
 	)
+	thrower.nest_throw_direction = Vector2i.UP
+	thrower.wish_text = "切り株に登ってから木の実を投げたい"
 	def.spawn_points = CampaignKit.spawns(Vector3(1.0, 0.0, 6.5))
 	def.checkpoints = [Vector3(3.5, 0.0, 0.5)]
 	def.clear_condition = CampaignKit.clear_with(
@@ -153,7 +155,7 @@ static func weight_plates() -> StageDef:
 ## 牧場の秤の台へ上がる（門が閉じている間は、高い所へ行けないので待っている）。門を開けておく方法:
 ## 1. 自分が門の板に乗って、3 匹が入りきるまで待つ（降りると門は閉じるが、中の 3 匹は秤の上に残る）
 ## 2. 板の隣の石に A を単発で渡して板へ載せる（自分は自由に動ける）
-## 拾える「重い」を 1 匹に渡せば、その 1 匹だけで秤が沈む（4 人分）。ただし願いは 3 匹とも牧場に入ること。
+## 拾える「重い」を 1 匹に渡せば、その 1 匹だけで秤が沈む（4 人分）。ただし願いは 3 匹とも板に乗ること。
 ## ゴール: 東の島の窪み（高さ 0、2×5）。手前の岩の尾根（高さ 3）が原っぱへの光線を遮る。
 static func herd_path() -> StageDef:
 	var def := CampaignKit.base(HERD_ID, "群れの道", 10)
@@ -185,14 +187,23 @@ static func herd_path() -> StageDef:
 	var spots: Array[Vector3] = [
 		Vector3(-6.5, 1.0, 2.5), Vector3(-4.5, 1.0, 1.5), Vector3(-1.5, 1.0, 1.5)
 	]
+	# 牧場の入口で願いを達成すると、到着後の散歩で板から降りてしまう。
+	var nest := AABB(
+		Vector3(scale.cell) - Vector3.UP * 0.1, Vector3(scale.size.x, 0.3, scale.size.y)
+	)
 	var wishes := {}
 	for i in HERD.size():
-		CampaignKit.wish_creature(
+		var lamb := CampaignKit.wish_creature(
 			def, HERD[i], spots[i], Creature.MODEL_WISH, [RuleAction.Kind.JUMP]
 		)
-		wishes[HERD[i]] = PASTURE
+		lamb.nest_offset = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)][i]
+		lamb.wish_text = "みんなで牧場の板に乗りたい"
+		wishes[HERD[i]] = nest
 	CampaignKit.item(def, RuleAction.Kind.HEAVY, Vector3(6.5, 1.0, 6.5))
 	def.spawn_points = CampaignKit.spawns(Vector3(0.0, 1.0, 6.5))
 	def.checkpoints = [Vector3(0.5, 1.0, 4.5)]
 	def.clear_condition = CampaignKit.clear_with(goal, wishes)
+	for part in def.clear_condition.parts:
+		if part.kind == ClearCondition.Kind.CARRY_OBJECT:
+			part.objective_text = "ひつじを牧場の板へ"
 	return def

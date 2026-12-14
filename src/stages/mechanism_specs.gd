@@ -90,6 +90,8 @@ class WarpSpec:
 	var key: String
 	var cell: Vector3i
 	var partner: String = ""
+	## 転送先が行き止まりの石。箱だけは前進を貸してから転送する。
+	var needs_forward := false
 
 	func _init(p_key: String, p_cell: Vector3i, p_partner: String = "") -> void:
 		key = p_key
