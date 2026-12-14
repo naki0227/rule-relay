@@ -10,6 +10,11 @@ const SIGNAL := TriggerMode.Kind.SIGNAL
 # --- O1-1 歯車の渡し ----------------------------------------------------------
 
 
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 ## 箱に W を繰り返しで渡してから D を単発で押してワープへ送ると、箱は小島で北へ進んで板に乗る。
 func test_o1_1_cog_crossing_by_sending_the_crate_with_its_tokens() -> void:
 	await _enter("o1_1")

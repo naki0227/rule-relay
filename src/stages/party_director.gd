@@ -182,8 +182,9 @@ func is_cleared() -> bool:
 func _build(new_stage_id: String, run_id: String, variant: StageVariant = null) -> void:
 	var me := local_id()
 	if world != null:
+		# 解放はフレーム末。先に古い物理空間から外し、新しい島の出現点を前の壁で押し出さない。
 		world.queue_free()
-		world.name = "Leaving"
+		world.get_parent().remove_child(world)
 	stage_id = new_stage_id
 	stage_run_id = run_id
 	last_clear_text = ""
@@ -203,6 +204,7 @@ func _build(new_stage_id: String, run_id: String, variant: StageVariant = null) 
 	world.ledger_actions.player_id = me
 	if net != null:
 		net.manage_falls = false
+		net.stage_run_id = stage_run_id
 		net.bind(world)
 	if is_authority():
 		world.checkpoint_interacted.connect(_on_checkpoint_interacted)
@@ -551,6 +553,7 @@ func prepare_client() -> void:
 ## NetWorld をつなぐ（オンラインのとき、ステージを作る前に呼ぶ）。
 func attach_net(new_net: NetWorld) -> void:
 	net = new_net
+	net.stage_run_id = stage_run_id
 	net.manage_falls = false
 	net.give_starting_items = _give_join_items
 	if net.is_host():

@@ -6,16 +6,22 @@ extends "res://tests/integration/world_playing.gd"
 const GUST_AT := Vector3(-1.5, 0.5, -2.5)
 const CROSSWIND_AT := Vector3(-9.0, 0.5, -3.0)
 
+
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 # --- 3-1 ダッシュの浜 -------------------------------------------------------------
 
 
-## うさぎに D とジャンプを渡して砂丘へ上げ、ふもとから F で取り戻す。
+## ジャンプを持つうさぎに D を渡して砂丘へ上げ、ふもとから F で取り戻す。
 func _beach_bunny() -> void:
 	await _walk_to(Vector3(-1.0, 0.0, 2.5), 0.4)
-	await _give_creature("bunny", [_slot_of(RIGHT), _slot_of(JUMP)])
-	assert_false(w.ledger.player_can(JUMP, _me().player_id), "the bunny has my jump")
+	await _give_creature("bunny", [_slot_of(RIGHT)])
+	assert_false(w.ledger.player_can(JUMP, _me().player_id), "the bunny holds the only jump")
 	assert_true(await _wait_wish("bunny"), "the bunny hopped to the top of its dune")
-	await _walk_to(Vector3(-2.5, 0.0, 0.5), 0.3)
+	await _walk_to(Vector3(-2.5, 0.0, 2.5), 0.3)
 	await _recall_creature("bunny")
 	assert_true(w.ledger.player_can(JUMP, _me().player_id), "my jump is back")
 
@@ -72,6 +78,10 @@ func _cove_lamb_and_goal() -> void:
 func test_shuttle_cove_west_by_the_twin_shuttles() -> void:
 	await _enter(World3Stages.SHUTTLE_COVE_ID)
 	assert_eq(_slot_of(JUMP), -1, "no jump in the cove")
+	await _walk_to(Vector3(-3.5, 1.0, 2.2), 0.25)
+	_lend(_block("pier_rock"), _slot_of(LEFT), TriggerMode.Kind.SINGLE_SHOT)
+	await _fire(LEFT)
+	assert_eq(_block("pier_rock").cell(), Vector3i(-5, 1, -1))
 	await _ride(
 		"north_shuttle",
 		Vector3(-3.5, 1.0, 2.6),
@@ -118,6 +128,15 @@ func test_shuttle_cove_east_around_the_bay() -> void:
 
 ## 北の島で、うさぎに D とジャンプを渡して見晴らしへ上げ、取り戻して丘の窪みへ。
 func _wind_bunny_and_goal() -> void:
+	await _walk_to(Vector3(3.5, 0.0, -6.5), 0.25)
+	var crate := _block("wind_box")
+	_lend(crate, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+	await _fire(FORWARD)
+	for tick in 1200:
+		if crate.cell() == Vector3i(4, 0, -12):
+			break
+		await tree.physics_frame
+	assert_eq(crate.cell(), Vector3i(4, 0, -12), "the wind repairs the step")
 	await _walk_to(Vector3(3.5, 0.0, -10.5), 0.4)
 	await _give_creature("bunny", [_slot_of(RIGHT), _slot_of(JUMP)])
 	assert_true(await _wait_wish("bunny"), "the bunny hopped up to its lookout")

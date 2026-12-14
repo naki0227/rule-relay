@@ -416,3 +416,61 @@ func _dash_jump_across(edge: Vector3, land: Vector3, dash_slot: int) -> void:
 			break
 	w.press_action(RuleAction.Kind.DASH)
 	await _walk_to(land, 0.6, 240)
+
+
+func test_garden_route_crosses_the_two_stone_bridge_and_brings_the_jump_back() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.RANGE_ID)
+	assert_false(not _door("animal_path").is_open())
+	await _walk_to(Vector3(1.5, 0, 1.1), 0.25)
+	_lend_range(_block("stone_east"), _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(FORWARD)
+	await wait_physics_frames(60)
+	assert_true(not _door("animal_path").is_open())
+	assert_false(_door("stair_gate").is_open())
+	await _walk_to(Vector3(-3.5, 0, 0.5))
+	await _walk_to(Vector3(-3.5, 0, -2.5))
+	await _walk_to(Vector3(-8.5, 0, -2.5))
+	await _lamb_onto_the_mound()
+	await _walk_to(Vector3(-8.5, 0, -2.5))
+	await _walk_to(Vector3(-3.5, 0, -2.5))
+	await _through_the_gate()
+	assert_true(await _cleared())
+
+
+## 札を移した石を1マスだけ動かす。板を足で踏むだけ、鐘だけ、全員集合だけでは終わらない。
+func test_first_garden_route_parks_the_signs_and_leaves_the_stone_on_the_plate() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.FIRST_ID)
+	var stone := _block("sign_stone")
+	var early := w.clear_snapshot(PackedInt32Array([1]), PackedInt32Array([1]))
+	early["positions"] = {1: _goal().get_center()}
+	early["grounded"] = PackedInt32Array([1])
+	early["activated"] = PackedStringArray(["terrace_bell"])
+	assert_false(w.def.clear_condition.is_met(early), "a bare foot on the plate is not enough")
+	await _walk_to(Vector3(6.5, 0, 4.2), 0.25)
+	w.interact(stone)
+	await wait_physics_frames(2)
+	_hand_off_ban(FORWARD, _block("sign_post"))
+	_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(FORWARD)
+	await _wait_block_at("sign_stone", Vector3i(6, 0, 1))
+	await wait_physics_frames(35)
+	await _walk_to(Vector3(4.5, 0, 1.5))
+	await _walk_to(Vector3(4.5, 0, -3.5))
+	await _walk_to(Vector3(-4.5, 0, -3.5))
+	w.interact(_block("sign_lift"))
+	await wait_physics_frames(2)
+	_hand_off_ban(JUMP, w.terrain_target(Vector3i(-5, -1, -4)))
+	await _lift_up("sign_lift", Vector3(-4.5, 0, -3.5), Vector3(-5.5, 2, -7.5))
+	await _walk_to(Vector3(-1.5, 2, -7.5))
+	var bunny := _creature("sign_bunny")
+	w.interact(bunny)
+	await wait_physics_frames(2)
+	_hand_off_ban(THROW, _block("high_post"))
+	_lend(bunny, _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("terrace_bell"), "the nut rings the terrace bell")
+	await _walk_to(Vector3(1.5, 2, -8.5))
+	await _walk_to(Vector3(1.5, 2, -15.5))
+	await _walk_into_goal()
+	assert_true(await _cleared(), "stone, bunny, lift and goal")

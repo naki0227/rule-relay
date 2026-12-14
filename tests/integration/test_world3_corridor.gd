@@ -5,6 +5,11 @@ extends "res://tests/integration/world_playing.gd"
 const ID := CloudCorridor.ID
 
 
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 ## 鐘の雲で、願いの動物にグローブと D を渡して高い岩へ登らせる。
 func _climber(extra: Array[int] = []) -> void:
 	await _walk_to(Vector3(-5.5, 1.0, -12.4), 0.4)

@@ -9,6 +9,11 @@ const SINGLE := TriggerMode.Kind.SINGLE_SHOT
 # --- O2-1 風見の段々 ----------------------------------------------------------
 
 
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 ## 塔の風船を取り、追い風の東の段で地面のセルの持ち上げ＋自分のジャンプから滑空して北の島へ。
 func test_o2_1_vane_steps_by_the_tailwind() -> void:
 	await _enter("o2_1")
