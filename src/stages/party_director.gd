@@ -404,8 +404,9 @@ func _on_checkpoint_interacted(player_id: int, cp: String) -> void:
 	if revived.is_empty():
 		world.message_posted.emit("このチェックポイントでは全員復活できません")
 		return
+	var targets := DirectorReset.checkpoint_targets(world, cp)
 	for i in revived.size():
-		_teleport(revived[i], world.checkpoint_position(cp) + Vector3(0.8 * (i + 1), 0.3, 0.0))
+		_teleport(revived[i], targets[i + 1])
 	world.message_posted.emit("%d 人が復活しました" % revived.size())
 	world.sound_requested.emit(&"goal", Vector3.ZERO, false)
 	_broadcast_party()
@@ -639,7 +640,7 @@ func _teleport(player_id: int, at: Vector3, yaw: float = NAN) -> void:
 		avatar.global_position = at
 		avatar.apply_remote(at, avatar.remote_yaw, false, true)
 	if _online() and net.session.peer_of_player(player_id) != -1:
-		_moved.rpc_id(net.session.peer_of_player(player_id), at, yaw)
+		_moved.rpc_id(net.session.peer_of_player(player_id), at, yaw, net.next_arrival(player_id))
 
 
 func _online() -> bool:
@@ -665,6 +666,9 @@ func _enter(
 		and not variant.matches(stage_id, world.def.variant.identity(stage_id))
 	):
 		return
+	# ホスト移譲では同じ島へ再接続し、_build を通らないことがある。
+	if net != null:
+		net.local_arrival = 0
 	classic_stages = variant.classic
 	_remote_overworld = overworld
 	if new_stage_id != stage_id or run_id != stage_run_id or world == null:
@@ -697,7 +701,8 @@ func _notice_sound() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _moved(at: Vector3, yaw: float) -> void:
+func _moved(at: Vector3, yaw: float, arrival: int) -> void:
+	net.local_arrival = arrival
 	if world != null and world.player != null:
 		world.player.global_position = at
 		world.player.velocity = Vector3.ZERO

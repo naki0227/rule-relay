@@ -145,3 +145,13 @@ func test_second_player_takes_over_and_the_state_continues() -> void:
 	assert_eq(b.lifecycle.state_of(1), PartyLifecycle.State.DISCONNECTED, "A is disconnected")
 	await _until(func() -> bool: return b.lifecycle.state_of(3) == PartyLifecycle.State.ACTIVE)
 	assert_eq(c.stage_id, StageCatalog.INTRO_ID)
+	# 同じ島・同じプレイヤーのままでも、新ホストには新しい接続の移動番号で位置を送る。
+	c.world.player.global_position = c.world.def.spawn_point(0)
+	c.world.player.velocity = Vector3.ZERO
+	await _until(
+		func() -> bool:
+			return (
+				b.world.avatar_of(3).global_position.distance_to(c.world.player.global_position)
+				< 0.25
+			)
+	)

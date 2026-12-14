@@ -16,7 +16,7 @@ signal state_changed(generation: int)
 signal result_received(seq: int, result: Dictionary)
 
 ## 新旧で別の地形・entity順を同じ部屋に持ち込まない。旧版は引数なし（0）で拒否。
-const PROTOCOL := 2
+const PROTOCOL := 3
 
 var ledger: RuleLedger
 ## 自分のプレイヤー ID（参加前は -1）。
