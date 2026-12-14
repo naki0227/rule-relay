@@ -197,6 +197,8 @@ func _make_net(parent: Node) -> NetWorld:
 func _on_world_changed(world: StageWorld) -> void:
 	for old: Node in [_hud, _input]:
 		if old != null:
+			# 退場した島は物理世界から外れている。削除待ちの1フレームも古いカメラで照準を取らせない。
+			old.process_mode = Node.PROCESS_MODE_DISABLED
 			old.queue_free()
 	StageTransition.play_on(self)  # 新しい島を生成りの幕から丸く開いて見せる（見た目だけ）
 	world.sound_requested.connect(

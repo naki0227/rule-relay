@@ -16,8 +16,9 @@ const NORTH := Vector3(-0.5, 0.0, -0.8)
 var party: NetParty
 
 
-func before_each() -> void:
+func _start(classic: bool) -> void:
 	party = NetParty.new(self, 2, "zz_test_optional_coop")
+	party.host().classic_stages = classic
 	await party.open(StageCatalog.HUB_ID, 38000)
 	await party.join_all()
 	await party.enter("o1_2")
@@ -89,6 +90,7 @@ func _ring_and_run(i: int) -> bool:
 
 
 func test_o1_2_two_players_pool_w_and_run_through_gate_a() -> void:
+	await _start(true)  # 旧配置: 2人とも南の島から出発する。
 	# 1 人目は A を拾う（W を手放しても歩けるように）。2 人目は扉 A のすぐ南で待つ
 	assert_true(await _run(0, Vector3(6.5, 0.0, 15.5)), "host walks to the A")
 	party.world(0).interact(null)
@@ -112,6 +114,30 @@ func test_o1_2_two_players_pool_w_and_run_through_gate_a() -> void:
 	assert_true(await _ring_and_run(1), "the client made it through too")
 	var crate := party.host().world.blocks[int(party.host().world.entity_ids["cog_a"])]
 	assert_eq(crate.cell(), Vector3i(0, 0, 2), "the crate never moved (co-op did not need it)")
+
+
+## 新しい2人用では時の鐘でBの島に橋を架け、門Aが閉じてもBは中央の箱を重しへ送れる。
+func test_o1_2_split_start_links_the_second_player_after_the_first_bell_stops() -> void:
+	await _start(false)
+	assert_eq(party.world(1).def.variant.mode(), StageVariant.Mode.MULTI)
+	assert_true(await _run(0, BELL + Vector3(1, 0, -1)), "A reaches clock A")
+	await party.settle(0)
+	party.world(0).interact(party.world(0).bells_by_key["clock_a"])
+	await party.until(_gate_open, "the timed gate opens")
+	await party.until(func() -> bool: return not _gate_open(), "gate A closed again")
+	assert_true(await _run(1, Vector3(1.5, 0, -7.5)), "B crosses the latched east bridge")
+	await party.settle(1)
+	var client := party.world(1)
+	client.select_slot(_slot(1, W))
+	client.set_lend_mode(TriggerMode.Kind.REPEAT)
+	var cog := client.blocks[int(client.entity_ids["cog_b"])]
+	assert_eq(client.lend_to(cog, false), RuleLedger.LendResult.OK)
+	var host := party.world(0)
+	var weight := host.blocks[int(host.entity_ids["cog_b"])]
+	await party.until(
+		func() -> bool: return weight.cell() == Vector3i(-1, 0, -12), "B sends the first weight"
+	)
+	await party.until(party.converged, "the loan and the scale agree on both sides")
 
 
 func _gate_open() -> bool:

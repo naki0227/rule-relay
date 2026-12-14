@@ -32,6 +32,49 @@ func test_summit_1_pair_double_speed_glide_and_pooled_jumps() -> void:
 		),
 		"the partner glides on the tailwind"
 	)
+	await _finish_foot_pair()
+
+
+## 新7-1: 一人目は追い風を滑空し、尾根を戻す。二人目は西から重いを運び、合流路を残す。
+func test_summit_1_split_wind_ridge_and_weight_return() -> void:
+	await _start_pair(World7Stages.SUMMIT_1, 48100, false)
+	await _split_sky(false)
+	_as(1)
+	await _finish_foot_pair()
+
+
+func _split_sky(festival: bool) -> void:
+	await _pick_remote(Vector3(4.5, 1, 4.5), FLOAT)
+	assert_true(
+		await _run_and_jump(Vector3(0.5, 1, 3.5), Vector3(0.5, 1, 0.3), Vector3(0.5, 0, -14.5)),
+		"center of the tailwind is a safe landing"
+	)
+	await _ring_remote("wind_call")
+	if festival:
+		await _pick_remote(Vector3(6.5, 0, -14.5), SWIM)
+	_as(1)
+	await _pick_remote(Vector3(-5.5, 1, 5.5), HEAVY)
+	await _walk_route(
+		[
+			Vector3(-8.5, 1, 2.5),
+			Vector3(-13.5, 1, 2.5),
+			Vector3(-13.5, 1, -11.5),
+			Vector3(-13.5, 0, -13.5)
+		]
+	)
+	await _settle_me()
+	_lend(_block("wind_box"), _slot_of(HEAVY), TriggerMode.Kind.NONE)
+	await party.until(
+		func() -> bool: return _door_open_amount("waiting_path") == 0.0, "guarded bridge rises"
+	)
+	if not festival:
+		await _recall_all_from_remote("wind_box")
+	await _walk_route([Vector3(-13.5, 0, -15.5), Vector3(-7.5, 0, -15.5), Vector3(-7.5, 0, -21.5)])
+	_as(0)
+	await _walk_route([Vector3(-6.5, 0, -15.5), Vector3(-6.5, 0, -21.5)])
+
+
+func _finish_foot_pair() -> void:
 	# ジャンプを集めて台へ（窪みのブロックを使わない）
 	await _walk_to(Vector3(-4.5, 0.0, -23.2))
 	_as(0)
@@ -69,6 +112,54 @@ func test_summit_2_pair_holds_the_gate_and_pools_jumps() -> void:
 		await _dash_glide(Vector3(0.5, 1.0, 3.5), 0.3, Vector3(0.5, 0.0, -14.5), dash_slot),
 		"the partner glides over"
 	)
+	await _finish_cloud_pair()
+
+
+## 新7-2: 一人目の滑空で転送先を空け、もう一人は動物の板でワープする。両方の板で橋を残す。
+func test_summit_2_clear_the_exit_before_the_animal_holds_the_gate() -> void:
+	await _start_pair(World7Stages.SUMMIT_2, 48200, false)
+	await _pick_remote(Vector3(3.5, 1, 5.5), DASH)
+	var dash_slot := _slot_of(DASH)
+	await _pick_remote(Vector3(1.5, 1, 2.5), FLOAT)
+	assert_true(
+		await _dash_glide(Vector3(0.5, 1, 3.5), 0.3, Vector3(0.5, 0, -14.5), dash_slot),
+		"the first player glides to the blocked exit"
+	)
+	await _walk_to(Vector3(-3.5, 0, -14.5))
+	_lend(_block("cloud_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	assert_true(await _wait_block_at("cloud_box", Vector3i(-5, 0, -14)), "the box clears the exit")
+	_as(1)
+	var critter := _creature("knoll_creature")
+	await _walk_to(Vector3(-2.5, 1, 5.5))
+	await _settle_me()
+	_lend(critter, _slot_of(RIGHT), TriggerMode.Kind.NONE)
+	_lend(critter, _slot_of(JUMP), TriggerMode.Kind.NONE)
+	assert_true(await _wait_door_open("nook_gate"), "the creature opened the gate")
+	await _walk_to(Vector3(-3.5, 1, 5))
+	await _settle_me()
+	w.interact(critter)
+	await party.until(
+		func() -> bool: return w.ledger.player_can(JUMP, _me().player_id),
+		"the jump returns before warping"
+	)
+	await party.until(party.converged, "after recalling the creature")
+	await _walk_to(Vector3(-5.5, 1, 3.5))
+	await _walk_to(Vector3(-7.5, 1, 3.5))
+	assert_true(
+		await _step_onto_warp(Vector3(-8.5, 1, 3.5), Vector3(-5.5, 0, -13.5)),
+		"the second player arrives by warp"
+	)
+	await _walk_to(Vector3(-3.5, 0, -15.5))
+	_as(0)
+	await _walk_to(Vector3(-2.5, 0, -15.5))
+	await _walk_to(Vector3(-2.5, 0, -20.5))
+	_as(1)
+	await _walk_to(Vector3(-3.5, 0, -20.5))
+	await _finish_cloud_pair()
+
+
+func _finish_cloud_pair() -> void:
 	await _walk_to(Vector3(-2.5, 0.0, -21.7))
 	_as(0)
 	await _walk_to(Vector3(-3.5, 0.0, -21.7))
@@ -89,7 +180,7 @@ func test_summit_2_pair_holds_the_gate_and_pools_jumps() -> void:
 ## 7-3: 木箱の重いを相方へ渡し、相方が板に立って扉を開けておく。段差 2 はジャンプを集めて跳ぶ。
 ## 頂の扉は、1 人が時の鐘を鳴らしてもう 1 人を先に入れ、入った人が内側の板に立って開けておく。
 func test_summit_3_pair_holds_both_gates() -> void:
-	await _start_pair(World7Stages.SUMMIT_3, 43800)
+	await _start_pair(World7Stages.SUMMIT_3, 43800, false)
 	await _walk_route(
 		[Vector3(-7.5, 0.0, 1.5), Vector3(-10.5, 0.0, -1.5), Vector3(-17.5, 0.0, -1.5)]
 	)
@@ -145,7 +236,7 @@ func test_summit_3_pair_holds_both_gates() -> void:
 ## 7-4: 先に 1 人が足ひれで小島へ泳いで鐘を鳴らし、北の岸から足ひれを南の岸へ投げ返す。相方も泳いで渡る。
 ## 高台へはジャンプを集めて跳ぶ。
 func test_summit_4_pair_throws_the_fins_back() -> void:
-	await _start_pair(World7Finale.SUMMIT_4, 44200)
+	await _start_pair(World7Finale.SUMMIT_4, 44200, false)
 	await _pick_remote(Vector3(6.5, 1.0, 4.5), SWIM)
 	await _walk_to(Vector3(-4.5, 1.0, 0.5))
 	assert_true(await _swim_to(Vector3(0.0, 1.0, -4.0)), "swam onto the islet")
@@ -201,6 +292,65 @@ func test_summit_5_pair_a_stone_and_the_inner_plate() -> void:
 	assert_true(
 		await _step_onto_warp(Vector3(0.5, 1.0, -6.5), Vector3(0.5, 1.0, -21.5)), "warped too"
 	)
+	await _finish_bridge_pair()
+
+
+## 新7-5: 分岐を挟み、東で二つの石を滑らせ、西で小山の子に板を任せる。
+func test_summit_5_split_plates_creature_and_exit_stone() -> void:
+	await _start_pair(World7Finale.SUMMIT_5, 48300, false)
+	await _walk_to(Vector3(0.5, 1, 7.8), 0.3)
+	w.select_slot(_slot_of(FORWARD))
+	w.set_lend_mode(TriggerMode.Kind.REPEAT)
+	assert_eq(w.lend_to(_block("west_stone"), true), RuleLedger.LendResult.OK, "range lend")
+	assert_true(await _wait_block_at("west_stone", World7Finale.WEST_PLATE), "west stone slid")
+	assert_true(await _wait_block_at("east_stone", World7Finale.EAST_PLATE), "east stone slid")
+	await _back_to(Vector3(0.5, 1, 3.6))
+	await _recall_all_from_remote("west_stone")
+	_as(1)
+	await _walk_to(Vector3(-6.5, 1, 3.5))
+	await _settle_me()
+	var critter := _creature("knoll_creature")
+	_lend(critter, _slot_of(RIGHT), TriggerMode.Kind.NONE)
+	_lend(critter, _slot_of(JUMP), TriggerMode.Kind.NONE)
+	assert_true(await _wait_door_open("knoll_gate"), "the creature holds the knoll switch")
+	w.interact(critter)
+	await party.until(
+		func() -> bool: return w.ledger.player_can(JUMP, _me().player_id),
+		"the second player's jump returns"
+	)
+	await party.until(party.converged, "after the western loan")
+	await _walk_route(
+		[
+			Vector3(-6.5, 1, 4.5),
+			Vector3(-0.5, 1, 4.5),
+			Vector3(-0.5, 1, -4.5),
+			Vector3(0.5, 1, -5.5)
+		]
+	)
+	assert_true(
+		await _step_onto_warp(Vector3(0.5, 1, -6.5), Vector3(0.5, 1, -21.5)),
+		"the western player goes first"
+	)
+	await _walk_to(Vector3(0.5, 1, -23.5))
+	await _settle_me()
+	_lend(_block("near_exit"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	assert_true(
+		await _wait_block_at("near_exit", Vector3i(2, 1, -22)),
+		"the stone opens the crossing together with the creature"
+	)
+	await _walk_route([Vector3(1.5, 1, -24), Vector3(1.5, 1, -28.5), Vector3(-2.5, 1, -29.5)])
+	_as(0)
+	await _walk_route([Vector3(0.5, 1, -4.5), Vector3(0.5, 1, -5.5)])
+	assert_true(
+		await _step_onto_warp(Vector3(0.5, 1, -6.5), Vector3(0.5, 1, -21.5)),
+		"the eastern player follows"
+	)
+	await _walk_route([Vector3(1.5, 1, -24), Vector3(1.5, 1, -28.5), Vector3(-3.5, 1, -29.5)])
+	await _finish_bridge_pair()
+
+
+func _finish_bridge_pair() -> void:
 	await _walk_to(Vector3(-3.5, 1.0, -29.6))
 	_as(1)
 	await _walk_to(Vector3(-2.5, 1.0, -29.6))
@@ -251,6 +401,18 @@ func test_summit_6_pair_climbs_to_the_festival() -> void:
 	# 川
 	_as(0)
 	await _pick_remote(Vector3(6.5, 0.0, -14.5), SWIM)
+	await _festival_from_river()
+
+
+## 新7-6: 合流路へ入る前に足ひれを確保する。川から先も二人とも最後の祭りまで進める。
+func test_summit_6_split_wind_link_river_and_festival() -> void:
+	await _start_pair(World7Finale.SUMMIT_6, 48400, false)
+	await _split_sky(true)
+	await _hand_to(1, FLOAT)
+	await _festival_from_river()
+
+
+func _festival_from_river() -> void:
 	await _walk_to(Vector3(-4.5, 0.0, -23.5))
 	assert_true(await _swim_to(Vector3(0.0, 0.0, -28.0)), "swam onto the islet")
 	await _ring_remote("river_bell")

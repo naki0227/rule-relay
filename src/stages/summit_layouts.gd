@@ -24,7 +24,8 @@ static func _air(stage: StageDef, right: int) -> void:
 		VariantKit.hint(stage, Vector3(-5.5, 1, 4.5), "wind", "移動", "重いは西の尾根。風船は中央の追い風に乗ろう")
 		return
 	VariantKit.banks(stage, Vector3(3.5, 1, 5.5), Vector3(-5.5, 1, 6.5))
-	stage.bells.append(StageDef.BellSpec.new("wind_call", Vector3(0.5, 0, -13.5)))
+	# 追い風の中央の着地点を空け、降りた人が横から触れるようにする。
+	stage.bells.append(StageDef.BellSpec.new("wind_call", Vector3(2.5, 0, -13.5)))
 	LayoutTerrain.cut(stage, -14, -11, -14, -8)
 	VariantKit.latched_bridge(
 		stage, "wind_wait", Vector2i(-14, -11), Vector2i(2, 4), 1, ["wind_call"]

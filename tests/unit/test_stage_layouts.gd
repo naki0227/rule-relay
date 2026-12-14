@@ -31,7 +31,25 @@ func test_every_layout_has_a_stable_identity_and_a_valid_start_for_each_party() 
 			assert_eq(stage.terrain_boxes, replica.terrain_boxes, label)
 			assert_eq(_issue(stage, ids), _issue(replica, ids), label)
 			_check_ground(stage, label, n)
+			_check_empty_goal(stage, ids, label)
 		assert_eq(StageCatalog.by_id(key).terrain_boxes, original.terrain_boxes, key + " classic")
+
+
+## 地形自体が関門の4面以外は、初期状態のまま全員がゴールに立っても目的は満たせない。
+func _check_empty_goal(stage: StageDef, ids: PackedInt32Array, label: String) -> void:
+	var positions := {}
+	var entities := {}
+	for id in ids:
+		positions[id] = stage.clear_condition.goal_area().get_center()
+	for block in stage.blocks:
+		entities[block.key] = RuleBlock.cell_center(block.cell)
+	for creature in stage.creatures:
+		entities[creature.key] = creature.position
+	var snapshot := {"active": ids, "grounded": ids, "positions": positions, "entities": entities}
+	var terrain_only := (
+		stage.stage_id in ["intro_jump_lend", "relay_carry", "quarry", "w6_misty_terraces"]
+	)
+	assert_eq(stage.clear_condition.is_met(snapshot), terrain_only, label + " goal alone")
 
 
 func _issue(stage: StageDef, players: PackedInt32Array) -> Dictionary:
@@ -85,6 +103,15 @@ func _check_ground(stage: StageDef, label: String, count: int) -> void:
 			floor_cells.has(at) or _afloat(stage, block), label + " unsupported " + block.key
 		)
 		assert_true(int(floor_cells.get(at, -100)) <= block.cell.y, label + " buried " + block.key)
+	for plate in stage.mechanisms.plates:
+		for x in plate.size.x:
+			for z in plate.size.y:
+				var at := plate.cell + Vector3i(x, 0, z)
+				assert_false(_solid(stage, at), label + " buried plate " + plate.key)
+				assert_true(
+					_solid(stage, at + Vector3i.DOWN) or _water_cell(stage, at),
+					label + " unsupported plate " + plate.key
+				)
 	for cell in stage.inlays:
 		assert_false(occupied.has(cell), label + " overlaps inlay " + str(cell))
 		assert_false(stage.fixed_cells.has(cell), label + " locked inlay " + str(cell))
@@ -128,11 +155,12 @@ func _afloat(stage: StageDef, block: StageDef.BlockSpec) -> bool:
 			if token.is_prohibition:
 				return false
 			floating = true
+	return floating and _water_cell(stage, block.cell)
+
+
+## 水路終端の板は岸でなく浮き箱の底に高さを合わせる。
+func _water_cell(stage: StageDef, at: Vector3i) -> bool:
 	for water in stage.nature.waters:
-		if (
-			floating
-			and water.contains(Vector3(block.cell))
-			and water.float_bottom() == block.cell.y
-		):
+		if water.contains(Vector3(at)) and water.float_bottom() == at.y:
 			return true
 	return false
