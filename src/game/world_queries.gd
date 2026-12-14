@@ -88,6 +88,16 @@ static func _resolve_cell(w: GameWorld, value: Variant) -> Node3D:
 	return w.terrain_target(cell) if w.terrain.is_lendable(cell) else null
 
 
+## 空き枠なら、仲間から器なしで受け取った能力を渡せる。元の器・所有者は変えない。
+## 自分の器がある枠では、禁止や貸し出し中を含め、従来どおりその器を選ぶ。
+static func selected_token(w: GameWorld) -> RuleToken:
+	var v := w.selected_vessel()
+	if v != null:
+		return w.ledger.token(v.token_id)
+	var id := giveable_token(w.ledger, w.acting_id(), w.selected_slot)
+	return null if id == -1 else w.ledger.token(id)
+
+
 ## 仲間へ渡すトークン（無ければ -1）。選んでいる枠の器に能力があればそれ、
 ## 器が空（貸出中・渡した）なら、受け取って持っている同じ種類の能力。枠が空なら、受け取った能力の最初のもの。
 ## 受け取った能力の置き場の UI は未決（引き継ぎ仕様 7-7）。これは仮の選び方。

@@ -12,8 +12,8 @@ const TRAITS: Array[RuleAction.Kind] = [
 
 ## 選択中のホットバーの器から、target（ブロック・生き物・地形のセル）へ付与する。
 static func lend(w: GameWorld, target: Node3D, use_range: bool) -> RuleLedger.LendResult:
-	var v := w.selected_vessel()
-	if v == null:
+	var t := WorldQueries.selected_token(w)
+	if t == null:
 		w._post("ホットバー %d は空です" % (w.selected_slot + 1))
 		w._ui_sound(&"ui_error")
 		return RuleLedger.LendResult.NO_SUCH_VESSEL
@@ -21,20 +21,19 @@ static func lend(w: GameWorld, target: Node3D, use_range: bool) -> RuleLedger.Le
 		w._post("届きません（%s: %.1fブロック）" % ["投げる" if w.throw_mode else "触る", w.reach()])
 		w._ui_sound(&"ui_error")
 		return RuleLedger.LendResult.NO_TARGETS
-	var refusal := _refuse_in_flight(w, v.token_id)
+	var refusal := _refuse_in_flight(w, t.id)
 	if refusal == RuleLedger.LendResult.OK:
 		refusal = refuse_target(w, target, use_range)
 	if refusal != RuleLedger.LendResult.OK:
 		return refusal
 	if not (w.throw_mode and w.can_throw()):  # 足もとの「投げる禁止」で投げられないときは触る
-		return lend_token(w, v.token_id, w.acting_id(), target, use_range, w.lend_mode)
+		return lend_token(w, t.id, w.acting_id(), target, use_range, w.lend_mode)
 	# 投げる: メダルを投げ、実際に当たった物へ付与する
-	var t := w.ledger.token(v.token_id)
-	if not t.is_in_vessel():
+	if not t.is_in_vessel() and t.carrier_id != w.acting_id():
 		w._post(WorldQueries.describe(t, RuleLedger.LendResult.ALREADY_LENT, use_range))
 		w._ui_sound(&"ui_error")
 		return RuleLedger.LendResult.ALREADY_LENT
-	MedalThrow.start(w, target, use_range, v.token_id)
+	MedalThrow.start(w, target, use_range, t.id)
 	return RuleLedger.LendResult.OK
 
 

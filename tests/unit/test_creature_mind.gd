@@ -362,3 +362,39 @@ func test_already_at_the_wall_it_does_not_slide_along_it() -> void:
 	assert_eq(d.choice, CreatureBrain.Choice.WAIT_AT_STOP, "waits at the wall")
 	assert_true(d.path.is_empty())
 	assert_true(d.needs_path)
+
+
+func test_a_reachable_nest_beats_an_unrelated_taller_step() -> void:
+	var heights := line([0, 0, 0])
+	heights[Vector2i.UP] = 1.0
+	var nest := AABB(Vector3(2, -0.1, 0), Vector3.ONE)
+	var plan := CreatureMind.plan(
+		Vector2i.ZERO, heights, with_jump(), 1.3, false, {}, false, Vector2i.MAX, nest
+	)
+	assert_eq(plan.path.back(), Vector2i(2, 0))
+	assert_eq(plan.goal_height, 0.0)
+
+
+func test_no_shortcut_to_the_floor_below_a_nest() -> void:
+	var nest := AABB(Vector3(2, 1.8, 0), Vector3.ONE)
+	var plan := CreatureMind.plan(
+		Vector2i.ZERO, line([0, 0, 0]), walk, 1.3, false, {}, false, Vector2i.MAX, nest
+	)
+	assert_eq(plan.stage, CreatureMind.Stage.WAIT)
+
+
+func test_nest_replanning_avoids_a_rejected_step_and_keeps_warp_priority() -> void:
+	var heights := line([0, 0, 0])
+	for i in 3:
+		heights[Vector2i(i, 1)] = 0.0
+	var nest := AABB(Vector3(2, -0.1, 0), Vector3.ONE)
+	var blocked := {CreatureMind.step_key(Vector2i.ZERO, Vector2i.RIGHT): true}
+	var plan := CreatureMind.plan(
+		Vector2i.ZERO, heights, walk, 1.3, false, blocked, true, Vector2i.MAX, nest
+	)
+	assert_eq(plan.stage, CreatureMind.Stage.SEARCH)
+	assert_eq(plan.path.front(), Vector2i.DOWN)
+	assert_eq(plan.path.back(), Vector2i(2, 0))
+	var pad := Vector2i(1, 1)
+	plan = CreatureMind.plan(Vector2i.ZERO, heights, walk, 1.3, false, blocked, false, pad, nest)
+	assert_eq(plan.path.back(), pad)

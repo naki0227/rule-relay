@@ -492,8 +492,7 @@ static func _retry(hud: Hud) -> Array:
 
 
 static func _selected_token(w: GameWorld) -> RuleToken:
-	var v := w.selected_vessel()
-	return null if v == null else w.ledger.token(v.token_id)
+	return WorldQueries.selected_token(w)
 
 
 ## ホットバーで、貸していない器のうち matches に合う能力・禁止の枠（無ければ -1）。

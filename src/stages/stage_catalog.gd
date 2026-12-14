@@ -51,6 +51,18 @@ static var test_stages: Dictionary[String, Callable] = {}
 ## 旧配置に依存する1引数の参照と、広場・報酬の57枠は変えない。
 ## ここへ移行した面だけ、入場時に新しい定義を専用配置へ組み替える。
 static var layouts: Dictionary[String, Callable] = {
+	"w4_nut_toss": ForestLayouts.nut,
+	"w4_creature_ladder": ForestLayouts.ladder,
+	"creature_nest": ForestLayouts.nest,
+	"w4_weight_plates": ForestLayouts.weight,
+	"w4_herd_path": ForestLayouts.herd,
+	"w4_deep_forest": ForestLayouts.deep,
+	"w3_dash_beach": SkyLayouts.beach,
+	"w3_shuttle_cove": SkyLayouts.cove,
+	"floating_isles": SkyLayouts.floating,
+	"w3_wind_path": SkyLayouts.wind,
+	"w3_gap_relay": SkyLayouts.gap,
+	"w3_cloud_corridor": SkyLayouts.corridor,
 	"bell_valley": BellLayouts.valley,
 	"w2_echo_bells": BellLayouts.echo,
 	"three_bells": BellLayouts.three,

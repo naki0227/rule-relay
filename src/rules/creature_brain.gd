@@ -39,6 +39,7 @@ class Situation:
 	var jump_height: float = 1.3
 	var high_jump_height: float = 2.3
 	var can_climb: bool = false
+	var goal_box := AABB()
 	var blocked: Dictionary = {}
 	var searching: bool = false
 	## 巣（クリア条件「巣へ運ぶ」の箱を真上から見た四角。マスの x・z）。無ければ大きさ 0。
@@ -203,7 +204,8 @@ func _follow_route(s: Situation) -> bool:
 		s.can_climb,
 		s.blocked,
 		s.searching,
-		s.warp_entry
+		s.warp_entry,
+		s.goal_box
 	)
 	if s.warp_entry != Vector2i.MAX:
 		if s.start == s.warp_entry:
