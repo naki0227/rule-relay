@@ -16,6 +16,8 @@ var host: PartyDirector
 func before_each() -> void:
 	party = NetParty.new(self, 4, "zz_test_races")
 	host = party.host()
+	# 全員がジャンプを持ち始める旧配置で、同じ能力の受け渡しを検証する。
+	party.host().classic_stages = true
 	await party.open(StageCatalog.HUB_ID, 44000)
 	await party.join_all()
 	await party.enter(StageCatalog.INTRO_ID)

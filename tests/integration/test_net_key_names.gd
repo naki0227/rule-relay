@@ -29,9 +29,9 @@ func test_host_notice_carries_a_key_token_and_renders_with_local_bindings() -> v
 	var bell := client.bells_by_key["east_bell"] as Node3D
 	var received: Array[String] = []
 	client.message_posted.connect(func(text: String) -> void: received.append(text))
-	await party.place(1, bell.global_position + Vector3(-1.2, 0.6, 0.0))
+	await party.place(1, bell.global_position + Vector3(1.2, 0.6, 0.0))
 	await party.settle(1)
-	client.select_slot(NetParty.JUMP_SLOT)
+	client.select_slot(0)  # 両配置の全員が持つ前進で、鐘が受け取らないことを確かめる。
 	client.lend_to(bell, false)
 	await party.until(
 		func() -> bool: return received.any(func(t: String) -> bool: return t.contains("鐘")),

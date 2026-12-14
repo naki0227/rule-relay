@@ -31,7 +31,8 @@ func _until(condition: Callable, what: String = "") -> bool:
 
 ## 導入の島で、ホストだけがゴールの窪みに入ってクリアする（抜けた・切れた人はゴールに来なくてよい）。
 func _host_clears_intro_alone() -> StageRunRewards:
-	var in_goal := Vector3(0.5, float(StageCatalog.INTRO_GOAL_MAX.y + 1) + 0.1, -7.5)
+	var goal := host.world.def.clear_condition.goal_area()
+	var in_goal := Vector3(0.5, goal.position.y + 0.2, goal.get_center().z)
 	host.world.player.global_position = in_goal
 	host.world.player.velocity = Vector3.ZERO
 	await _until(func() -> bool: return host.last_clear_text != "", "the host clears alone")

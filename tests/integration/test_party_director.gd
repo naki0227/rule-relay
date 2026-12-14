@@ -76,6 +76,7 @@ func test_vote_reset_in_solo_passes_with_one_vote() -> void:
 
 
 func test_lending_jump_to_the_lift_clears_and_saves_rewards() -> void:
+	director.classic_stages = true  # 繰り返し台1枚の旧ルートでの報酬。
 	await _enter_intro()
 	var w := director.world
 	var lift := w.blocks[int(w.entity_ids["lift"])]

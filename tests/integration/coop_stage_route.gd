@@ -15,8 +15,10 @@ func after_each() -> void:
 		await party.close()
 
 
-func _start(stage_id: String, port: int, players: int = 2) -> void:
+func _start(stage_id: String, port: int, players: int = 2, classic := true) -> void:
 	party = NetParty.new(self, players, "zz_test_coop_%s" % stage_id)
+	# 従来ルートの座標は固定。新しい協力ルートでは明示的に新配置へ入る。
+	party.host().classic_stages = classic
 	await party.open(StageCatalog.HUB_ID, port)
 	await party.join_all()
 	await party.enter(stage_id)

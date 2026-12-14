@@ -29,6 +29,7 @@ var w: StageWorld
 func before_each() -> void:
 	ProgressStore.new().delete(PROFILE)
 	director = PartyDirector.new()
+	director.classic_stages = true  # 従来の測定点・飛距離・足場の回帰検査。
 	director.profile = PROFILE
 	tree.root.add_child(director)
 

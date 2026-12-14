@@ -41,7 +41,7 @@ func _go_intro() -> void:
 	host.enter_stage(StageCatalog.INTRO_ID)
 	await _until(func() -> bool: return client.stage_id == StageCatalog.INTRO_ID)
 	await _until(
-		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.JUMP, B) == 1
+		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.JUMP, A) == 1
 	)
 	await wait_physics_frames(10)
 
@@ -79,7 +79,7 @@ func test_death_spectates_and_revive_brings_back_without_rewinding() -> void:
 	assert_eq(host.lifecycle.reset_count(), 0, "revive is not a reset")
 
 
-func test_mid_stage_joiner_waits_until_the_reset_vote() -> void:
+func test_mid_stage_joiner_waits_until_the_new_run() -> void:
 	host.enter_stage(StageCatalog.INTRO_ID)
 	await wait_physics_frames(5)
 	await _join()
@@ -87,19 +87,24 @@ func test_mid_stage_joiner_waits_until_the_reset_vote() -> void:
 	assert_eq(host.lifecycle.state_of(B), PartyLifecycle.State.WAITING_SPECTATOR)
 	await _until(func() -> bool: return client.is_spectating())
 	host.request_vote()
+	await _until(func() -> bool: return host.lifecycle.reset_count() == 1)
+	assert_true(client.is_spectating())
+	host.request_restart()
 	await _until(func() -> bool: return host.lifecycle.state_of(B) == PartyLifecycle.State.ACTIVE)
 	assert_eq(host.lifecycle.headcount(), 2)
 	await _until(
-		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.JUMP, B) == 1
+		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.JUMP, A) == 1
 	)
 	await _until(func() -> bool: return not client.is_spectating())
+	assert_eq(client.world.ledger.ability_count(RuleAction.Kind.JUMP, B), 0)
 
 
 func test_clear_gives_rewards_to_both_players() -> void:
 	await _join()
 	await _go_intro()
-	# 岩棚の上のゴールの窪み（上面 y = 1）に2人とも置く（クリアは生きている全員がゴールに集まること）
-	var in_goal := Vector3(0.5, float(StageCatalog.INTRO_GOAL_MAX.y + 1) + 0.1, -7.5)
+	# 岩棚の上のゴールの窪みに2人とも置く（クリアは生きている全員がゴールに集まること）
+	var goal := host.world.def.clear_condition.goal_area()
+	var in_goal := Vector3(0.5, goal.position.y + 0.2, goal.get_center().z)
 	host.world.player.global_position = in_goal
 	client.world.player.global_position = in_goal + Vector3(-1.0, 0.0, 0.0)
 	await _until(func() -> bool: return host.last_clear_text != "")

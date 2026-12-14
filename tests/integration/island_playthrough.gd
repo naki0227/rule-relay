@@ -16,6 +16,8 @@ var w: StageWorld
 func before_each() -> void:
 	ProgressStore.new().delete(PROFILE)
 	director = PartyDirector.new()
+	# 旧座標・旧配布数の操作ルートも、比較用配置の回帰テストとして残す。
+	director.classic_stages = true
 	director.profile = PROFILE
 	tree.root.add_child(director)
 

@@ -47,6 +47,9 @@ func _build_nature(wind_period: float = 0.0) -> void:
 
 
 func test_wind_blows_the_client_and_the_host_sees_it() -> void:
+	# 出現点は二岸に分かれるため、どちらもこのテストの風の範囲内に置く。
+	await party.place(0, Vector3(-3.5, 0, 4.5))
+	await party.place(1, Vector3(4.5, 0, 4.5))
 	# ホストは重い（流されない）、参加者はふつう
 	host.world.ledger.give_player_item(RuleAction.Kind.HEAVY, false, 8, A)
 	await party.until(func() -> bool: return party.converged(), "ledger synced")

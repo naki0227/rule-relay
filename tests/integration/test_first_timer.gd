@@ -232,11 +232,31 @@ func test_a_first_timer_follows_the_hints_from_the_hub_to_the_clear() -> void:
 	await _press(&"jump")
 	assert_eq(_hints().uses("fire"), 1)
 	for i: int in 300:
+		var feet := _world().player.global_position
+		if feet.z < -7.0:
+			break
+		if feet.y > 2.05 or feet.z < -5.5:
+			Input.action_press(&"move_forward")
+		await tree.physics_frame
+	Input.action_release(&"move_forward")
+	assert_lt(_world().player.global_position.z, -7.0)
+	assert_eq(game.director.last_clear_text, "", "there is a second ledge")
+	assert_true(_world().ledger.player_can(JUMP), "first loan returned")
+	var again := _world().blocks[int(_world().entity_ids["relay_lift"])]
+	await _put(again.global_position + Vector3(0.0, 0.6, 1.4))
+	assert_true(await _aim_at(again))
+	await _press(&"slot_5")
+	await _press(&"lend_single")
+	assert_false(_world().ledger.player_can(JUMP))
+	await _put(again.global_position + Vector3(0.0, 0.6, 0.0))
+	_world().camera_rig.yaw = 0.0
+	await _press(&"jump")
+	for i: int in 300:
 		if game.director.last_clear_text != "":
 			break
 		var at := _world().player.global_position
-		# 岩棚に上がったら前へ。窪みに降りたあとも、ゴールの真ん中（z -8.5 付近）まで歩く
-		if at.y > 2.05 or (at.y > 0.5 and at.z > -8.4):
+		# 岩棚に上がったら前へ。窪みに降りたあとも、ゴールの真ん中（z -13.5 付近）まで歩く
+		if at.y > 4.05 or (at.y > 2.5 and at.z > -13.4):
 			Input.action_press(&"move_forward")
 		else:
 			Input.action_release(&"move_forward")

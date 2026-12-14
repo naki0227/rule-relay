@@ -22,6 +22,8 @@ func after_each() -> void:
 
 func _start(players: int, stage_id: String) -> void:
 	party = NetParty.new(self, players, "zz_test_four_players")
+	# 全員がジャンプを持ち始める旧配置で、同じ能力の受け渡しを検証する。
+	party.host().classic_stages = true
 	await party.open(StageCatalog.HUB_ID, 47000)
 	await party.join_all()
 	await party.enter(stage_id)
