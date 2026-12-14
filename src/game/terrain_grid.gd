@@ -6,8 +6,7 @@ extends Node3D
 ## 作り直しに 1 回 0.15〜0.25 秒かかり、ブロックに能力を渡すたびに画面が止まった。2026-11-24 の性能の測定）。
 ## 区画ごとのメッシュは、カメラ・影の範囲の外にあれば描かれない（1 つのメッシュだと島の全部を毎回描いた）。
 ## 島の地面の下の土台も、同じ区画のメッシュに入れる（表と土台を別のメッシュにすると、描画の呼び出しが倍になる）。
-## どのセルも、能力を渡すと地形から抜けて動くブロックになる（GameWorld.promote_cell。
-## 2026-11-19 本人の判断: どのブロックにも渡せる）。抜けたセルはチェックポイントで戻る。
+## 通常の地形は固定。能力を受け取れるのは金縁のブロックだけ。
 ## 島の地面（いちばん下のセルが y = -1 以下の列）の下には、厚さ FOUNDATION_DEPTH の土台を置く
 ## （2026-11-21 本人の試遊「浮島の地面一段しかないからめっちゃすぐ抜ける」）。土台は見える土と岩で、
 ## 能力は渡せない（セルではない）。上のセルを動くブロックにしても、そこは土台の床が見える浅い窪みになり、
@@ -20,6 +19,7 @@ extends Node3D
 ## 近道をなくすため（2026-11-30 本人の判断）。
 
 ## 島の地面の下の土台の厚さ（マス）。表のセル 1 段＋土台 3 段で、地面の島は 4 段の厚さに見える。
+const INLAY_COLOR := Color("53c8c3")
 const FOUNDATION_DEPTH: int = 3
 ## まとめて抜く・戻す（begin_batch〜end_batch）ときに、作り直す行がこれより多ければ、当たり判定の体を物理の世界から
 ## 外して作り直す（体が世界にあると、箱を 1 つ足し引きするたびに物理エンジンが体の形を全部作り直す。広場では
@@ -34,6 +34,8 @@ var cells: Dictionary[Vector3i, String] = {}
 ## 土台のマス → 見た目の種類（TerrainMesher.BASE_COLORS）。当たり判定はあるが、能力は渡せない。
 var foundation: Dictionary[Vector3i, String] = {}
 ## 動かせない縁のセル（能力を渡せない。build の fixed_cells）。
+var sandbox := false  # 旧仕様の物理検証用 PrototypeIsland のみ
+var inlays: Dictionary[Vector3i, Node3D] = {}
 var fixed: Dictionary[Vector3i, bool] = {}
 ## セル → 見た目の値（BiomeStyle）。build の前に入れる（StageWorld）。空なら草原。見た目だけ。
 var style_lookup: Callable = Callable()
@@ -76,7 +78,7 @@ func _ready() -> void:
 
 
 ## boxes: [[最小のセル, 最大のセル（両端を含む）, 種類], ...]。fixed_cells: 能力を渡せない縁のセル（岩の見た目）。
-func build(boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
+func build(boxes: Array, fixed_cells: Array[Vector3i] = [], sockets: Array = []) -> void:
 	for box: Array in boxes:
 		var lo := box[0] as Vector3i
 		var hi := box[1] as Vector3i
@@ -88,6 +90,13 @@ func build(boxes: Array, fixed_cells: Array[Vector3i] = []) -> void:
 		if cells.has(cell):
 			cells[cell] = "rock"
 			fixed[cell] = true
+	for cell: Vector3i in sockets:
+		assert(cells.has(cell) and not fixed.has(cell) and not inlays.has(cell), str(cell))
+		var model := ModelLibrary.instantiate("ability_block")
+		ModelLibrary.tint_material(model, "Panel", INLAY_COLOR)
+		model.position = Vector3(cell) + Vector3.ONE * 0.5
+		add_child(model)
+		inlays[cell] = model
 	# 行ごとの x を一度にまとめる（行ごとに全セルを調べ直すと、広い広場で組み立てに 1 秒かかった）。
 	# 当たり判定の箱は、物理の世界から外した体に足してから戻す（体が世界にあると、箱を 1 つ足すたびに
 	# 物理エンジンが形を作り直し、箱の数の 2 乗の時間がかかる）
@@ -107,9 +116,9 @@ func has_cell(cell: Vector3i) -> bool:
 	return cells.has(cell)
 
 
-## 能力を渡せるセルか（地形のセルで、動かせない縁ではない）。
+## 照準・投擲・範囲・通信で同じ判定を使う。
 func is_lendable(cell: Vector3i) -> bool:
-	return cells.has(cell) and not fixed.has(cell)
+	return cells.has(cell) and not fixed.has(cell) and (sandbox or inlays.has(cell))
 
 
 func is_terrain_body(collider: Object) -> bool:
@@ -147,7 +156,10 @@ func remove_cell(cell: Vector3i) -> String:
 	_index(cell, false)
 	_removed[cell] = true
 	_rebuild_row(Vector2i(cell.y, cell.z))
-	_mark_dirty(cell)
+	if inlays.has(cell):
+		inlays[cell].visible = false
+	else:
+		_mark_dirty(cell)
 	return kind
 
 
@@ -159,7 +171,10 @@ func restore_cell(cell: Vector3i, kind: String) -> void:
 	_index(cell, true)
 	_removed.erase(cell)
 	_rebuild_row(Vector2i(cell.y, cell.z))
-	_mark_dirty(cell)
+	if inlays.has(cell):
+		inlays[cell].visible = true
+	else:
+		_mark_dirty(cell)
 
 
 ## 見た目を全部の区画で作り直す（組み立てたとき）。
@@ -192,9 +207,17 @@ func _rebuild_dirty() -> void:
 		floors[chunk] = [] as Array[Vector3i]
 	for chunk: Vector2i in _dirty_chunks:
 		for cell: Vector3i in _chunk_cells.get(chunk, {}):
+			if inlays.has(cell):
+				continue
 			(emit[chunk] as Array[Vector3i]).append(cell)
 	# 抜けたセルの下が土台なら、その上面（窪みの床）を見せる
+	for cell in inlays:
+		var chunk := chunk_of(cell)
+		if floors.has(chunk) and foundation.has(cell + Vector3i.DOWN):
+			(floors[chunk] as Array[Vector3i]).append(cell + Vector3i.DOWN)
 	for cell in _removed:
+		if inlays.has(cell):
+			continue
 		var chunk := chunk_of(cell)
 		var below := cell + Vector3i.DOWN
 		if emit.has(chunk) and foundation.has(below) and not cells.has(cell):
@@ -247,7 +270,10 @@ func style_for(cell: Vector3i) -> BiomeStyle:
 ## 土台が変わらないので、ここで一度だけ幅優先で数える。
 func _build_mesh_context() -> void:
 	_mesh_context = TerrainMesher.Context.new()
-	_mesh_context.cells = cells
+	# 金縁の台の下と横はあらかじめ窪みとして描画し、移動時はモデルの表示だけを切り替える。
+	_mesh_context.cells = cells if inlays.is_empty() else cells.duplicate()
+	for cell in inlays:
+		_mesh_context.cells.erase(cell)
 	_mesh_context.foundation = foundation
 	_mesh_context.fixed = fixed
 	_mesh_context.style_at = style_for

@@ -14,6 +14,7 @@ static func make_literal(key_text: String, action: String) -> KeyPrompt:
 	prompt.add_theme_constant_override("separation", 8)
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cap := PanelContainer.new()
+	cap.visible = not key_text.is_empty()
 	cap.theme_type_variation = &"KeyCap"
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var key_label := Label.new()

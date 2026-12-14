@@ -116,4 +116,5 @@ func test_a_later_world_uses_its_own_theme_and_stages() -> void:
 	assert_eq(entries.size(), 6)
 	assert_true(entries.all(func(e: WorldMap.Entry) -> bool: return e.cleared), "all cleared")
 	assert_eq(_map._style, Biome.style(Biome.Id.SNOW), "the snow theme")
-	assert_true(_map._title_label.text.begins_with("霧の峰 6/6"))
+	assert_eq(_map._title_label.text, "霧の峰")
+	assert_eq(_map._progress.text, "クリア　6 / 6")

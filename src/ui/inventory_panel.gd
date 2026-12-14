@@ -19,6 +19,7 @@ const CHIPS: Array[InventoryQuery.Category] = [
 	InventoryQuery.Category.ALL,
 	InventoryQuery.Category.ABILITY,
 	InventoryQuery.Category.PROHIBITION,
+	InventoryQuery.Category.EQUIPMENT,
 	InventoryQuery.Category.LENT,
 ]
 
@@ -47,7 +48,9 @@ var _detail_name: Label
 var _detail_state: Label
 var _detail_where: Label
 var _detail_text: Label
-var _lent_list: VBoxContainer
+var _lent_list: InventoryLoans
+var _description_scroll: ScrollContainer
+var _opening: Tween
 var _equip_button: Button
 var _book: PanelContainer
 ## クリックで持ち上げている器（無ければ -1）。カーソルに小さな絵（_ghost）が付いてくる。
@@ -61,17 +64,19 @@ var _how_text: String = ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	get_viewport().size_changed.connect(_fit_to_screen)
 
 
 func open() -> void:
 	visible = true
 	modulate.a = 0.0
-	_fit_to_screen()
-	_book.scale = Vector2.ONE * 0.97
-	var tween := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(self, "modulate:a", 1.0, UiTheme.FAST)
-	tween.parallel().tween_property(_book, "scale", Vector2.ONE, UiTheme.NORMAL)
+	_hover_id = -1
 	refresh()
+	_fit_to_screen()
+	if _opening != null:
+		_opening.kill()
+	_opening = create_tween()
+	_opening.tween_property(self, "modulate:a", 1.0, UiTheme.FAST)
 	# 検索欄にはフォーカスしない（番号キー・E・X をすぐ使えるように。検索欄はクリックしたときだけ）
 	_search.release_focus()
 
@@ -87,6 +92,8 @@ func fit_scale() -> float:
 
 ## 画面全体を覆ったまま、中身を fit_scale の縮尺でまとめて縮める（左上を基準に）。
 func _fit_to_screen() -> void:
+	if not visible:
+		return
 	var fit := fit_scale()
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	position = Vector2.ZERO
@@ -362,7 +369,8 @@ func refresh() -> void:
 		if entry.location == RuleVessel.Location.INVENTORY:
 			bag.append(entry)
 	_grid.set_entries(bag)
-	var bag_total := ledger.inventory_vessels(player_id).size()
+	var all := category == InventoryQuery.Category.ALL and _search.text.is_empty()
+	var bag_total := bag.size() if all else ledger.inventory_vessels(player_id).size()
 	_bag_count.text = (
 		"%d こ" % bag_total if bag.size() == bag_total else "%d / %d こ" % [bag.size(), bag_total]
 	)
@@ -370,10 +378,10 @@ func refresh() -> void:
 		_chips[i].button_pressed = CHIPS[i] == category
 	if _find(_selected_id) == null:
 		_selected_id = -1 if _matches.is_empty() else _matches[0].vessel_id
-	_grid.select(_selected_id)
+	_grid.select(_selected_id, false)
 	_update_slots()
 	_sync_hover()
-	_update_lent_list()
+	_lent_list.refresh(ledger, player_id, _matches, all)
 	_show_detail()
 
 
@@ -414,35 +422,6 @@ func _update_slots() -> void:
 		_equip_slots[i].show_vessel(eid, et, eid != -1 and eid == _selected_id, edim, ev)
 
 
-## 貸し出し中の一覧。器はホットバーかかばんに残ったままで、ここは同じ器への参照。
-func _update_lent_list() -> void:
-	for child in _lent_list.get_children():
-		child.queue_free()
-	var lent := InventoryQuery.search(ledger, "", InventoryQuery.Category.LENT)
-	if lent.is_empty():
-		var none := Label.new()
-		none.text = "いまは何も貸していません"
-		none.theme_type_variation = &"Note"
-		_lent_list.add_child(none)
-		return
-	for entry in lent:
-		var row := Button.new()
-		row.theme_type_variation = &"Chip"
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.icon = ItemIcons.for_item(entry.token, entry.is_equipment)
-		row.expand_icon = true
-		row.custom_minimum_size = Vector2(0, 44)
-		row.add_theme_constant_override("icon_max_width", 30)
-		var target := "範囲 %d こ" % entry.token.holder_ids.size() if entry.token.is_range else "1つ"
-		var mode := entry.token.mode
-		row.text = "%s　%s" % [entry.label, target]
-		if mode != TriggerMode.Kind.NONE:
-			row.text += " · %s" % TriggerMode.label(mode)
-		row.focus_mode = Control.FOCUS_NONE
-		row.pressed.connect(_on_lent_pressed.bind(entry.vessel_id))
-		_lent_list.add_child(row)
-
-
 func _on_lent_pressed(vessel_id: int) -> void:
 	if _find(vessel_id) == null:
 		set_query("", InventoryQuery.Category.ALL)
@@ -470,7 +449,10 @@ func _show_detail() -> void:
 	_detail_state.text = entry.state_text.replace("通常インベントリ", "かばん")
 	_style_state(entry.state)
 	_detail_where.text = InventoryQuery.location_text(entry).replace("通常インベントリ", "かばん")
-	_detail_text.text = ItemExplain.explain(entry)
+	var description := ItemExplain.explain(entry)
+	if _detail_text.text != description:
+		_description_scroll.scroll_vertical = 0
+		_detail_text.text = description
 	_equip_button.visible = entry.is_equipment and entry.vessel_id == _selected_id
 	var worn := entry.location == RuleVessel.Location.EQUIPPED
 	_equip_button.text = "はずす" if worn else "そうびする"
@@ -509,7 +491,9 @@ func _on_grid_selected(vessel_id: int) -> void:
 
 
 func _on_hovered(vessel_id: int) -> void:
-	if vessel_id != -1 and vessel_id != _hover_id:
+	if vessel_id == _hover_id:
+		return
+	if vessel_id != -1:
 		_sound(&"ui_hover")
 	_hover_id = vessel_id
 	_show_detail()
@@ -564,7 +548,7 @@ func _build() -> void:
 	_book = PanelContainer.new()
 	_book.custom_minimum_size = Vector2(1640, 0)
 	_book.add_theme_stylebox_override("panel", UiTheme.panel_box(UiTheme.CREAM, 28, 32.0))
-	_book.resized.connect(func() -> void: _book.pivot_offset = _book.size * 0.5)
+
 	center.add_child(_book)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 22)
@@ -572,7 +556,7 @@ func _build() -> void:
 	page.add_child(_build_header())
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 36)
-	body.custom_minimum_size = Vector2(0, 520)
+	body.custom_minimum_size = Vector2(0, 562)
 	page.add_child(body)
 	body.add_child(_build_character_column())
 	body.add_child(_build_bag_column())
@@ -591,9 +575,7 @@ func _build() -> void:
 func _build_header() -> Control:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
-	var title := Label.new()
-	title.text = "持ち物"
-	title.theme_type_variation = &"Title"
+	var title := UiTheme.heading("持ち物")
 	header.add_child(title)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -628,7 +610,9 @@ func _build_character_column() -> Control:
 	stage_box.shadow_size = 0
 	stage.add_theme_stylebox_override("panel", stage_box)
 	stage.custom_minimum_size = Vector2(300, 300)
-	stage.add_child(CharacterPreview.new())
+	var preview := CharacterPreview.new()
+	preview.player_id = player_id
+	stage.add_child(preview)
 	column.add_child(stage)
 	column.add_child(_section("そうび", ""))
 	var grid := GridContainer.new()
@@ -691,10 +675,11 @@ func _build_bag_column() -> Control:
 
 func _build_detail_column() -> Control:
 	var card := PanelContainer.new()
-	var box := UiTheme.panel_box(Color.WHITE, 20, 24.0)
+	var box := UiTheme.panel_box(Color.WHITE, 20, 20.0)
 	box.shadow_size = 0
 	card.add_theme_stylebox_override("panel", box)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size.x = 470
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	card.add_child(column)
@@ -706,6 +691,7 @@ func _build_detail_column() -> Control:
 	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	top.add_child(_detail_icon)
 	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	names.add_theme_constant_override("separation", 6)
 	_detail_name = Label.new()
@@ -714,7 +700,8 @@ func _build_detail_column() -> Control:
 	_detail_state = Label.new()
 	_detail_state.theme_type_variation = &"Strong"
 	_detail_state.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
-	_detail_state.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	UiTheme.wrap_text(_detail_state)
+	_detail_state.custom_minimum_size.x = 295
 	names.add_child(_detail_state)
 	_detail_where = Label.new()
 	_detail_where.theme_type_variation = &"Note"
@@ -724,8 +711,13 @@ func _build_detail_column() -> Control:
 	_detail_text = Label.new()
 	_detail_text.theme_type_variation = &"Body"
 	UiTheme.wrap_text(_detail_text)
-	_detail_text.custom_minimum_size = Vector2(360, 140)
-	column.add_child(_detail_text)
+	# 説明の長さや貸出件数を親の最小サイズに伝えない。マウスの下の枠が動くのを防ぐ。
+	_description_scroll = ScrollContainer.new()
+	_description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_description_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_description_scroll.add_child(_detail_text)
+	column.add_child(_description_scroll)
 	_equip_button = Button.new()
 	_equip_button.text = "そうびする"
 	_equip_button.custom_minimum_size = Vector2(0, 48)
@@ -738,9 +730,15 @@ func _build_detail_column() -> Control:
 	)
 	column.add_child(_equip_button)
 	column.add_child(_section("貸し出し中", ""))
-	_lent_list = VBoxContainer.new()
+	_lent_list = InventoryLoans.new()
+	_lent_list.chosen.connect(_on_lent_pressed)
 	_lent_list.add_theme_constant_override("separation", 6)
-	column.add_child(_lent_list)
+	var loans := ScrollContainer.new()
+	loans.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	loans.custom_minimum_size.y = 110
+	_lent_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	loans.add_child(_lent_list)
+	column.add_child(loans)
 	return card
 
 

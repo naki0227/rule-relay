@@ -237,19 +237,64 @@ func test_gate_path_the_ditch_is_escapable() -> void:
 	assert_true(await _try_walk_to(Vector3(-4.5, 2.0, -5.0), 0.35, 300), "hopped out to the ledge")
 
 
-## 受け入れた技 F3: 足もとの地面のセルを持ち上げ台にすれば、階段も窪みのブロックも無しで段へ上がれる。
-## ゴールへは行けるが、生き物の道（階段と溝）は自分で作るしかない。
-func test_accepted_path_any_ground_cell_lifts_you_to_the_ledge() -> void:
+## 普通の地面をリフトにしたり、崖を切り出して段にしたりはできない。
+func test_gate_path_ground_and_cliff_stay_solid() -> void:
 	await _enter(PATH_ID)
-	await _walk_to(Vector3(4.5, 0.0, 0.5), 0.25)
-	_lend(w.terrain_target(Vector3i(4, -1, 0)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(JUMP)
-	for i in 300:
-		_face(Vector3(4.5, 2.0, -1.5))
-		_me().move_intent = Vector2(0.0, 1.0) if _me().global_position.y > 2.05 else Vector2.ZERO
-		if _me().global_position.z < -1.2 and _me().is_on_floor():
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_gt(_me().global_position.y, 1.9, "ACCEPTED: on the ledge without stairs")
-	assert_true(w.ledger.tokens_on(_block("meadow_lift").entity_id).is_empty(), "lift unused")
+	await _walk_to(Vector3(2.5, 0.0, 0.5), 0.25)
+	w.select_slot(_slot_of(JUMP))
+	for cell: Vector3i in [Vector3i(2, -1, 0), Vector3i(2, 1, -1)]:
+		for ranged: bool in [false, true]:
+			assert_eq(
+				w.lend_to(w.terrain_target(cell), ranged), RuleLedger.LendResult.UNKNOWN_TARGET
+			)
+		assert_eq(WorldQueries.resolve_target(w, {"kind": "cell", "cell": cell}), null)
+		var hit := {
+			"collider": w.terrain._body,
+			"position": Vector3(cell) + Vector3(0.5, 1, 0.5),
+			"normal": Vector3.UP
+		}
+		assert_eq(MedalThrow.target_of_hit(w, hit), null)
+		assert_true(w.terrain.has_cell(cell))
+		assert_false(w.promoted.has(cell))
+	assert_true(w.ledger.player_can(JUMP, _me().player_id))
+	assert_true(w.promoted.is_empty())
+
+
+func test_range_only_releases_inlaid_blocks_and_reset_restores_them() -> void:
+	await _enter(PATH_ID)
+	await _walk_to(Vector3(-0.5, 0.0, 0.8), 0.25)
+	var edge := Vector3i(-1, 1, -1)
+	var pair := Vector3i(-2, 1, -1)
+	var saved := WorldSnapshot.capture(w)
+	w.select_slot(_slot_of(BACK))
+	assert_eq(w.lend_to(w.terrain_target(edge), true), RuleLedger.LendResult.OK)
+	assert_eq(w.promoted.size(), 2)
+	for cell: Vector3i in [edge, pair]:
+		assert_true(w.promoted.has(cell))
+		assert_false(w.terrain.inlays[cell].visible)
+		assert_eq(w.blocks[w.promoted[cell]].get_meta("model"), "ability_block")
+	WorldSnapshot.apply(w, saved)
+	assert_true(w.promoted.is_empty())
+	assert_true(w.terrain.inlays[edge].visible)
+	assert_true(w.terrain.inlays[pair].visible)
+
+
+func test_inlays_are_unique_and_on_exposed_stage_surfaces() -> void:
+	var seen := {}
+	for stage in StageCatalog.all_stages():
+		if not StageWorld.INLAYS.has(stage.stage_id):
+			continue
+		seen[stage.stage_id] = true
+		var used := {}
+		for cell: Vector3i in StageWorld.INLAYS[stage.stage_id]:
+			var found := false
+			var covered := false
+			for box: Array in stage.terrain_boxes:
+				var bounds := AABB(Vector3(box[0]), Vector3(box[1] - box[0]))
+				found = found or bounds.has_point(Vector3(cell))
+				covered = covered or bounds.has_point(Vector3(cell + Vector3i.UP))
+			var label := "%s %s" % [stage.stage_id, cell]
+			assert_true(found and not covered, label)
+			assert_false(stage.fixed_cells.has(cell) or used.has(cell), label)
+			used[cell] = true
+	assert_eq(seen.size(), StageWorld.INLAYS.size())

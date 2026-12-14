@@ -119,7 +119,7 @@ func test_gate_expedition_does_not_save_while_the_jump_is_thrown_away() -> void:
 	await _walk_to(Vector3(6.5, 3.0, -27.5))
 	w.toggle_reach()
 	assert_true(w.throw_mode, "throw reach")
-	await _lend(w.terrain_target(Vector3i(0, 4, -38)), _slot_of(JUMP), TriggerMode.Kind.REPEAT)
+	await _lend(place_probe_pad(w, Vector3i(0, 4, -38)), _slot_of(JUMP), TriggerMode.Kind.REPEAT)
 	w.toggle_reach()
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "jump is away")
 	await _walk_to(Vector3(9.5, 3.0, -27.5), 0.3)

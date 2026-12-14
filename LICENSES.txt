@@ -106,7 +106,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ■ 生成 AI で作った音（効果音 6 種と BGM 3 曲）
   モデル: Stable Audio 3 medium（Stability AI）。手元の PC で生成しました。
   モデルのライセンス: Stability AI Community License
-  効果音の残りと 3D モデル・アイコンは、このゲームのために作ったスクリプトで生成したものです。
+  その他の効果音は、このゲームのために作ったスクリプトで生成しました。
+
+■ 主人公・うさぎ・子ひつじ・ひな・もぐら・芽の精・能力ブロックの 3D モデル
+  Tripo で生成した形状とテクスチャを使用し、Blender で骨格、動作、色分けを加えました。
+  その他の 3D モデルとアイコンは、このゲームのために作ったスクリプトで生成しました。
 
 ■ Godot Engine
 

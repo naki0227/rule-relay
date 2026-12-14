@@ -25,7 +25,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_label.text = "" if director == null else describe(director)
+	var hud := get_parent() as Hud
+	visible = hud == null or not hud.is_menu_open()
+	if visible:
+		_label.text = "" if director == null else describe(director)
 
 
 ## 札の文（テスト用にも使う）。
@@ -66,5 +69,16 @@ static func describe(d: PartyDirector) -> String:
 			)
 	# クリアの時間は、クリアのカードと知らせで出す（札にも出すと、右上の目的の札まで伸びて重なった）
 	var text := "　".join(parts)
+	# 初回は時計を出さない。参加者の tracker は進まないので、ひとりの再挑戦だけ。
+	if (
+		d.in_stage()
+		and d.net == null
+		and d.last_clear_text == ""
+		and not d.lifecycle.is_vote_open()
+	):
+		var best := ReplayTime.best(d.progress, d.stage_id)
+		if best != "":
+			var elapsed := int(d.tracker.seconds)
+			return text + "\n%d:%02d　自己ベスト %s" % [elapsed / 60, elapsed % 60, best]
 	var missing := d.goal_missing_text()
 	return text if missing == "" else text + "\n" + missing

@@ -19,6 +19,8 @@ GODOT="$HOME/godot/godot" tools/check.sh --build   # + Windows exe を build/win
 
 品質ゲートの内訳と依存の理由は [docs/adr/0002-testing-and-ci.md](docs/adr/0002-testing-and-ci.md)。CI（GitHub Actions）は同じスクリプトを実行し、Windows の exe を成果物として残す。
 
+操作の再現、進行の確認、持ち物の揺れの計測には [検証用 CLI](docs/agent-cli.md) を使えます。
+
 ## ディレクトリ
 
 | パス | 役割 |

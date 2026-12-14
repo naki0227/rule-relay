@@ -193,16 +193,16 @@ func test_jump_then_move_hint_when_a_block_holds_both() -> void:
 	assert_eq(_shown(), PackedStringArray(["貸したWを使う"]), "then the plain fire hint")
 
 
-# --- 1-4 押し石の小道: 地面にも渡せる -----------------------------------------------
+# --- 1-4 押し石の小道: 金縁のブロックを押そう -----------------------------------------------
 
 
-## 段のふちの下で「地面にも渡せる」。地面に渡すと数える。投げるは、まだ持っていない。
+## 段のふちの下で「金縁のブロックを押そう」。地面に渡すと数える。投げるは、まだ持っていない。
 func test_push_path_spot_teaches_lending_to_the_ground() -> void:
 	await _enter("w1_push_path")
 	assert_eq(_slot_of(RuleAction.Kind.THROW), -1, "throw is taught later (1-5)")
 	await _attach_hud()
 	await _walk_to(Vector3(-2.5, 0.0, 1.0), 0.4)
-	assert_eq(_shown(), PackedStringArray(["地面にも渡せる"]))
+	assert_eq(_shown(), PackedStringArray(["金縁のブロックを押そう"]))
 	assert_eq(hud.context_keys(), PackedStringArray(["左クリック"]))
 	_learn("ground")
 	assert_eq(_shown(), PackedStringArray(), "gone once learned")

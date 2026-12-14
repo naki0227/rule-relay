@@ -72,9 +72,11 @@ static func build_stage(world: GameWorld, def: StageDef, style: BiomeStyle) -> B
 	rng.seed = SEED + hash(def.stage_id)
 	var bounds := play_bounds(def)
 	scenery._build_ring(bounds, rng)
+	WorldLandmark.build(scenery, bounds, def)
 	scenery._build_below(bounds, rng)
 	scenery._build_sky_features(bounds, rng)
 	BiomePlayDecor.build(scenery, world, def, style, rng)
+	MeadowHills.banks(scenery, def, world.terrain)
 	scenery.apply_quality()
 	return scenery
 
@@ -142,6 +144,9 @@ func _fade_night_sky() -> void:
 
 
 func _build_ring(bounds: AABB, rng: RandomNumberGenerator) -> void:
+	if _style.id == Biome.Id.MEADOW:
+		MeadowHills.build(self, bounds, rng)
+		return
 	var center := bounds.get_center()
 	var floor_y := bounds.position.y
 	var half := Vector2(bounds.size.x, bounds.size.z) * 0.5

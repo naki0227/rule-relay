@@ -266,6 +266,12 @@ def build_island_base():
 
 
 def build_ability_block():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import studio_cast
+    studio_cast.build("block")
+
+
+def build_procedural_block():
     """能力を受け取るブロック: 面取りした枠と、色を変えられる各面のパネル。
     パネルのマテリアル名 "Panel" をゲーム側で探して、ブロックごとの色に置き換える。"""
     reset_scene()
@@ -289,7 +295,7 @@ def build_ability_block():
             for sz in (-1, 1):
                 add_sphere(bm, 0.06, (sx * 0.43, sy * 0.43, sz * 0.43), subdiv=2, material_index=2)
     obj = mesh_object("AbilityBlock", bm, [frame, panel, rivet], smooth_angle=35)
-    save_and_export("ability_block", [obj])
+    save_and_export("block_procedural", [obj])
 
 
 # --- 共通の部品（build_cast.py などからも使う） ------------------------------

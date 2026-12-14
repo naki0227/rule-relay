@@ -165,7 +165,7 @@ func test_gate_rolling_isle_is_not_a_running_jump() -> void:
 func test_gate_rolling_isle_is_out_of_reach_even_by_stacking_jumps() -> void:
 	await _enter(ROLLING_ID)
 	await _walk_to(Vector3(6.5, 0.0, -0.5), 0.2)
-	_lend(w.terrain_target(Vector3i(6, -1, -1)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(place_probe_pad(w, Vector3i(6, -1, -1)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	var pressed := false
 	var farthest := 0.0

@@ -31,7 +31,7 @@ func test_gate_stacked_jump_falls_short_of_the_far_plateau() -> void:
 	await _enter(STAGE_ID)
 	await _climb_to_the_terrace()
 	await _walk_to(Vector3(-4.5, 2.0, -2.5), 0.2)
-	_lend(w.terrain_target(Vector3i(-5, 1, -3)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(place_probe_pad(w, Vector3i(-5, 1, -3)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	var pressed := false
 	var farthest := 0.0

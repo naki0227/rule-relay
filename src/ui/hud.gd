@@ -15,6 +15,7 @@ var inventory: InventoryPanel
 var pause_menu: PauseMenu
 ## 広場の洞くつの中で開くワールドの地図（GameRoot が開く。docs/adr/0027）
 var world_map: WorldMap
+var next_island: NextIsland
 var toasts: ToastStack
 var crosshair: Crosshair
 ## 願いの行き先が画面の外にあるときの矢印。
@@ -22,11 +23,13 @@ var wish_pointer: WishPointer
 var hints: HintMemory = HintMemory.new()
 ## この島に来てからの秒数（一時停止中は数えない）。目安の時間を過ぎたら、やり直しの案内を出す。
 var stage_seconds: float = 0.0
+var lift_question_started := -1.0
 ## 効果音（無くても動く。テストでは入れない）。
 var sounds: SoundBank
 
 var _root: Control
 var _hotbar: Control
+var _trail: LoanTrail
 var _slots: Array[HotbarSlot] = []
 var _item_name: PanelContainer
 var _item_name_label: Label
@@ -52,6 +55,14 @@ func _ready() -> void:
 		world.state_changed.connect(refresh)
 		world.message_posted.connect(toasts.push)
 		world.goal_reached.connect(_show_goal)
+		world.goal_reached.connect(next_island.offer)
+		if world is StageWorld:
+			(world as StageWorld).personal_best.connect(
+				func(time_text: String) -> void:
+					_goal_title.text = "自己ベスト更新！"
+					_goal_note.text = time_text
+					_goal_note.visible = true
+			)
 		world.checkpoint_changed.connect(refresh)
 	refresh()
 
@@ -111,6 +122,7 @@ func refresh() -> void:
 			and world.player != null
 			and world.player.floor_blocks(t.action)
 		)
+	_trail.sync(_slots, me)
 	_badge.show_state(world.lend_mode, world.throw_mode)
 	if world.selected_slot != _last_selected:
 		# 島に来た最初の表示では名前を出さない（島を作った直後は能力を配る前なので、W があるのに
@@ -170,7 +182,7 @@ func set_aim(aim: Crosshair.Aim) -> void:
 ## 初めての人には、必要になった順に1つずつ出る（docs/onboarding.md）: 歩く → 見回す → 入口 →
 ## 能力を選ぶ・渡す → 貸した単発を使う → 取り戻す → …（目安の時間を過ぎたら）やり直し・メニュー。
 func update_context(target: Node3D, in_reach: bool, on_checkpoint: bool) -> void:
-	if is_inventory_open():
+	if is_inventory_open() or is_world_map_open():
 		_context.visible = false
 		_context.set_meta("key", "")
 		return
@@ -297,7 +309,7 @@ static func token_label(token: RuleToken) -> String:
 
 
 func _set_world_hud_visible(on: bool) -> void:
-	for node: CanvasItem in [crosshair, _hotbar, toasts]:
+	for node: CanvasItem in [crosshair, _hotbar, toasts, _trail]:
 		node.visible = on
 	if not on:
 		_context.visible = false
@@ -373,6 +385,9 @@ func _build() -> void:
 	crosshair.position = Vector2(-24, -24)
 	crosshair.size = Vector2(48, 48)
 	_root.add_child(crosshair)
+	_trail = LoanTrail.new()
+	_trail.world = world
+	_root.add_child(_trail)
 
 	_context = _bubble()
 	# 照準の右下に出す（肩越しのカメラで、キャラクターは照準の左にいる）
@@ -539,4 +554,6 @@ func _build_goal_card() -> void:
 	_goal_note.theme_type_variation = &"Note"
 	_goal_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_goal_note)
+	next_island = NextIsland.new()
+	box.add_child(next_island)
 	_center_band(_goal, 96.0, false)

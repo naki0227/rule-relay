@@ -6,6 +6,7 @@ extends GameWorld
 ## ブロック・生き物は定義の順に作るので、entity_id は StageLoadout.register_entities と同じになる。
 
 ## チェックポイントの台座の上で F を押したとき（全員復活の操作）。
+signal personal_best(time_text: String)
 signal checkpoint_interacted(player_id: int, checkpoint_id: String)
 ## 自分が広場の洞くつの奥（地図が開く箱）に歩いて入ったとき（docs/adr/0027。自分の画面だけ。地図を開く）。
 signal cave_entered(world_id: String)
@@ -13,6 +14,34 @@ signal cave_entered(world_id: String)
 signal return_chosen(player_id: int)
 ## 広場の小さな発見の場所に、自分が入ったとき（知らせを出すだけ）。
 signal secret_found(key: String)
+
+## 草地や岩壁とは別に、金縁の能力ブロックを埋め込む場所。未指定の島には置かない。
+## 通常の台は def.blocks。ここでは押し出すまで地面と一体の足場だけを扱う。
+const INLAYS := {
+	"w1_lift_steps": [Vector3i(-1, 1, -7)],
+	"w1_push_path":
+	[
+		Vector3i(-2, 1, -1),
+		Vector3i(-1, 1, -1),
+		Vector3i(5, 1, -1),
+		Vector3i(0, 1, -6),
+		Vector3i(5, 2, -8)
+	],
+	"w2_echo_bells": [Vector3i(-1, -1, 0), Vector3i(-1, 1, -7)],
+	"w2_rolling_shots": [Vector3i(-4, 1, -5)],
+	"w2_timed_bells": [Vector3i(8, -1, 1), Vector3i(10, -1, 1)],
+	"windy_ridge": [Vector3i(0, -1, -6), Vector3i(-5, 3, -15)],
+	"ban_garden": [Vector3i(2, -1, 3), Vector3i(5, 1, -13), Vector3i(0, -1, -3)],
+	"long_expedition": [Vector3i(8, 4, -35)],
+	"w5_first_signs": [Vector3i(-3, -1, -2), Vector3i(8, -1, 4)],
+	"w5_ice_garden": [Vector3i(-7, -1, 7)],
+	"w7_summit_3": [Vector3i(6, -1, 2)],
+	"w7_summit_6": [Vector3i(6, -1, -43)],
+	"o2_1": [Vector3i(10, 1, 0)],
+	"o2_2": [Vector3i(2, 5, -20)],
+	"o2_3": [Vector3i(4, 1, -22), Vector3i(-4, 5, -25)],
+	"o2_4": [Vector3i(0, 1, -20)],
+}
 
 const CHECKPOINT_RADIUS: float = 1.3
 ## 地図を閉じたときに立つ、洞くつの口の面からのきょり（m）と、そのあと地図が開かない秒数
@@ -54,8 +83,9 @@ func _ready() -> void:
 	PrototypeIsland.build_environment(self)
 	if def.overworld == null and WorldLook.of(self) != null:
 		WorldLook.of(self).apply_style(Biome.style_for_stage(def.stage_id))  # ワールドごとの空と光
-	# 地形のどのセルにも能力を渡せる（渡したセルは動くブロックになる）
-	build_terrain(def.terrain_boxes, def.fixed_cells, terrain_style_lookup(def))
+	build_terrain(
+		def.terrain_boxes, def.fixed_cells, terrain_style_lookup(def), INLAYS.get(def.stage_id, [])
+	)
 	if def.overworld == null:
 		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
 		BiomeScenery.build_stage(self, def, Biome.style_for_stage(def.stage_id))
@@ -68,7 +98,8 @@ func _ready() -> void:
 		)
 		entity_ids[b.key] = block.entity_id
 	for c in def.creatures:
-		var creature := add_creature(c.position, c.look)
+		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
+		creature.dress_for_world(Biome.for_stage(def.stage_id))
 		creature.held_item = c.held_item
 		entity_ids[c.key] = creature.entity_id
 		# 願いの行き先（巣）と一文。行き先には薄い光の柱を立てる（WishMarker）
@@ -102,6 +133,8 @@ func _ready() -> void:
 	if def.festival:
 		SummitFestival.build(self, goal)  # 最終ステージのお祝い（見た目と知らせだけ）
 	spawn_player(def.spawn_point(0))
+	if def.stage_id == StageCatalog.INTRO_ID:
+		IntroMeadow.new().plant(self)
 
 
 ## 地形の見た目の値（docs/adr/0024）: 広場は場所（地方）ごと、ステージはそのワールドのバイオーム。
@@ -231,10 +264,14 @@ func can_restore_previous_checkpoint() -> bool:
 ## positions は正式参加者（players）のアバターの位置、active は生きて操作している人。
 func clear_snapshot(players: PackedInt32Array, active: PackedInt32Array) -> Dictionary:
 	var positions := {}
+	var grounded := PackedInt32Array()
 	for player_id in players:
 		var avatar := avatar_of(player_id)
 		if avatar != null:
 			positions[player_id] = avatar.global_position
+			var standing := avatar.remote_on_floor if avatar.puppet else avatar.is_on_floor()
+			if standing:
+				grounded.append(player_id)
 	var entities := {}
 	for key: String in entity_ids:
 		var id := int(entity_ids[key])
@@ -242,7 +279,13 @@ func clear_snapshot(players: PackedInt32Array, active: PackedInt32Array) -> Dict
 			entities[key] = blocks[id].global_position
 		elif creatures.has(id):
 			entities[key] = creatures[id].global_position
-	return {"positions": positions, "active": active, "entities": entities, "activated": activated}
+	return {
+		"positions": positions,
+		"grounded": grounded,
+		"active": active,
+		"entities": entities,
+		"activated": activated,
+	}
 
 
 func _has_something_to_handle(target: Node3D) -> bool:
@@ -286,4 +329,6 @@ func _add_pad(at: Vector3, text: String, model_name: String, label_height: float
 	var pad := ModelLibrary.instantiate(model_name)
 	pad.position = at
 	add_child(pad)
-	PrototypeIsland.add_label(self, at + Vector3(0.0, label_height, 0.0), text)
+	var sign := PrototypeIsland.add_label(self, at + Vector3(0.0, label_height, 0.0), text)
+	if model_name == "checkpoint_pad":
+		sign.hide_near_player = self

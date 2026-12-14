@@ -116,6 +116,7 @@ func test_summit_6_festival_lanterns_and_guests() -> void:
 	for spec in specs:
 		assert_false(_goal().has_point(spec.home), "guests stand outside the goal hollow")
 		assert_false(spec.stage_id.ends_with(World7Finale.SUMMIT_6), "not the final stage itself")
+		assert_ne(CampaignPlan.slot(spec.stage_id), null, "guests keep their home region")
 	festival.start()
 	festival.start()
 	assert_eq(festival.guests.size(), specs.size(), "the guests appear once")

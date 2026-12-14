@@ -428,30 +428,62 @@ def build_bunny():
     ink = mat("Ink", pal.INK, 0.35)
     shine = mat("Shine", "#ffffff", 0.2, emission="#ffffff", strength=0.5)
     blush = mat("Blush", pal.BLUSH, 0.8)
-    mats = [fur, inner, belly, ink, shine, blush]
-    FU, IN, BE, INK, SH, BL = range(6)
+    scarf = mat("Scarf", "#198583")
+    trim = mat("Trim", "#ffaf38", 0.55)
+    petal = mat("Petal", "#fff8db")
+    nose = mat("Nose", "#945147")
+    mats = [fur, inner, belly, ink, shine, blush, scarf, trim, petal, nose]
+    FU, IN, BE, INK, SH, BL, SC, GOLD, PETAL, NOSE = range(10)
     s = 0.8
     objects = []
 
+    def oval(bm, xyz, radii, color, segments=(16, 10)):
+        pal.ellipsoid(bm, s, tuple(v * s for v in xyz), radii, segments, color)
+
     def body(bm):
-        pal.ellipsoid(bm, 0.26 * s, (0, -0.02 * s, 0.24 * s), (1.0, 1.08, 0.9), (28, 16), FU)
-        pal.ellipsoid(bm, 0.17 * s, (0, 0.12 * s, 0.2 * s), (1.0, 0.6, 0.95), (20, 12), BE)
+        oval(bm, (0, -0.02, 0.24), (0.252, 0.275, 0.234), FU, (28, 16))
+        oval(bm, (0, 0.155, 0.21), (0.17, 0.112, 0.16), BE)
+        # えり巻きと、台のジャンプの印を刻んだ留め具
+        oval(bm, (0, 0.008, 0.37), (0.253, 0.275, 0.071), SC, (28, 12))
+        oval(bm, (0, 0.272, 0.332), (0.061, 0.022, 0.061), GOLD)
+        for sign in (-1, 1):
+            pal.capsule(bm, 0.009 * s, (0, 0.295 * s, 0.35 * s),
+                        (sign * 0.029 * s, 0.295 * s, 0.326 * s), 8, NOSE)
+            oval(bm, (sign * 0.177, 0.182, 0.235), (0.068, 0.082, 0.099), FU)
+            oval(bm, (sign * 0.17, 0.216, 0.19), (0.06, 0.057, 0.054), BE)
 
     objects.append(base._join_as("Body", [part("Body", mats, body)], (0, 0, 0.12 * s)))
 
     def head(bm):
-        pal.ellipsoid(bm, 0.22 * s, (0, 0.1 * s, 0.56 * s), (1.08, 0.95, 0.92), (28, 16), FU)
-        _face(bm, s, 0.3 * s, 0.58 * s, 0.09 * s, INK, SH, BL, eye=0.036)
-        pal.ellipsoid(bm, 0.025 * s, (0, 0.31 * s, 0.53 * s), (1.2, 0.7, 0.8), (10, 6), BL)
+        oval(bm, (0, 0.088, 0.598), (0.28, 0.242, 0.228), FU, (32, 20))
+        for sign in (-1, 1):
+            oval(bm, (sign * 0.126, 0.20, 0.525), (0.137, 0.097, 0.095), FU)
+            oval(bm, (sign * 0.165, 0.286, 0.526), (0.049, 0.012, 0.024), BL)
+            oval(bm, (sign * 0.105, 0.303, 0.609), (0.035, 0.025, 0.05), INK)
+            oval(bm, (sign * 0.105 + 0.008, 0.326, 0.627), (0.011, 0.005, 0.013), SH, (10, 6))
+            oval(bm, (sign * 0.04, 0.305, 0.535), (0.065, 0.034, 0.048), BE)
+        oval(bm, (0, 0.342, 0.56), (0.028, 0.015, 0.019), NOSE)
+        # 島に咲く花とおそろいの、片耳の根元の花
+        for i in range(5):
+            angle = math.tau * i / 5
+            oval(bm, (0.192 + 0.047 * math.sin(angle), 0.222, 0.752 + 0.047 * math.cos(angle)),
+                 (0.038, 0.026, 0.038), PETAL, (10, 8))
+        oval(bm, (0.192, 0.249, 0.752), (0.036, 0.022, 0.036), GOLD)
 
     objects.append(base._join_as("Head", [part("Head", mats, head)], (0, 0.06 * s, 0.42 * s)))
     for side, sx in (("L", -1), ("R", 1)):
 
         def ear(bm, sx=sx):
-            pal.capsule(bm, 0.06 * s, (sx * 0.1 * s, 0.06 * s, 0.7 * s),
-                        (sx * 0.16 * s, 0.02 * s, 1.0 * s), 14, FU)
-            pal.capsule(bm, 0.035 * s, (sx * 0.105 * s, 0.1 * s, 0.74 * s),
-                        (sx * 0.155 * s, 0.065 * s, 0.96 * s), 10, IN)
+            # 先端が丸く、根元で細くなる左右非対称の耳。
+            lean = sx * (0.36 if sx < 0 else 0.19)
+            for depth, width, length, color in [(0.0, 0.09, 0.246, FU), (0.041, 0.052, 0.192, IN)]:
+                before = set(bm.verts)
+                oval(bm, (0, 0, 0), (width, width * 0.63, length), color, (20, 14))
+                for v in set(bm.verts) - before:
+                    h = v.co.z / s
+                    v.co.x = v.co.x * (1 + 0.19 * h / length) + s * (sx * 0.12 + lean * (h + 0.15))
+                    v.co.y += s * (0.069 + depth - h * 0.15)
+                    v.co.z += s * 0.913
 
         objects.append(base._join_as("Ear" + side, [part("Ear" + side, mats, ear)],
                                      (sx * 0.1 * s, 0.06 * s, 0.7 * s)))
@@ -481,6 +513,12 @@ def build_bunny():
              "Tail": "b_tail", "FootL": "b_foot_l", "FootR": "b_foot_r"}
     for obj in objects:
         rigmod.bind(obj, rig, bones[obj.name])
+    bunny_actions(rig, s)
+    root = group("BunnyRoot", [rig])
+    rigmod.save_and_export_rigged("bunny_procedural", [root, rig] + objects)
+
+
+def bunny_actions(rig, s):
     rigmod.action(rig, "idle", 48, {
         "b_body": _keys_puff(48, [0.0, 0.02]),
         "b_ear_l": _keys_rot(48, [0.0, 0.0, 0.0, -0.35], 0),
@@ -504,8 +542,23 @@ def build_bunny():
         "b_head": _keys_rot(20, [0.15, -0.15], 2),
         "b_tail": _keys_rot(20, [0.4, -0.4], 2),
     })
-    root = group("BunnyRoot", [rig])
-    rigmod.save_and_export_rigged("critter_bunny", [root, rig] + objects)
+    # 岩棚から下をのぞき、片耳を立ててプレイヤーを待つ。
+    rigmod.action(rig, "look", 44, {
+        "b_head": _keys_rot(44, [0, -0.32, -0.38, -0.31], 0),
+        "b_ear_l": _keys_rot(44, [0, 0.2, 0.42, 0.14], 2),
+        "b_ear_r": _keys_rot(44, [0, -0.06, 0.03, -0.12], 0),
+        "b_body": _keys_puff(44, [0, 0.035, 0.055, 0.035]),
+    })
+    rigmod.action(rig, "hop", 24, {
+        "b_root": [(1, None, (0, 0, 0), None), (5, None, (0, 0, 0), None),
+                   (12, None, (0, 0.38 * s, 0), None), (19, None, (0, 0, 0), None),
+                   (25, None, (0, 0, 0), None)],
+        "b_body": _keys_puff(24, [0, 0.13, -0.04, -0.025, 0, 0.1]),
+        "b_ear_l": _keys_rot(24, [0, -0.22, -0.48, 0.12, 0.21, -0.14], 0),
+        "b_ear_r": _keys_rot(24, [0, -0.16, -0.35, 0.07, 0.18, -0.1], 0),
+        "b_foot_l": _keys_rot(24, [0, 0, -0.37, -0.53, 0, 0], 0),
+        "b_foot_r": _keys_rot(24, [0, 0, -0.37, -0.53, 0, 0], 0),
+    })
 
 
 LAMB_LEGS = {"LegFL": (-0.12, 0.13), "LegFR": (0.12, 0.13), "LegBL": (-0.12, -0.13),
@@ -600,17 +653,26 @@ def build_lamb():
     happy["b_tail"] = _keys_rot(20, [0.7, -0.7], 1)
     rigmod.action(rig, "happy", 20, happy)
     root = group("LambRoot", [rig])
-    rigmod.save_and_export_rigged("critter_lamb", [root, rig] + objects)
+    rigmod.save_and_export_rigged("lamb_procedural", [root, rig] + objects)
+
+
+def build_studio(name):
+    import studio_cast
+    studio_cast.build(name)
 
 
 BUILDERS = {
     "creature": build_creature,
     "kit": build_kit,
-    "bunny": build_bunny,
-    "lamb": build_lamb,
+    "chick": lambda: build_studio("chick"),
+    "mole": lambda: build_studio("mole"),
+    "sprout": lambda: build_studio("sprout"),
+    "bunny": lambda: build_studio("bunny"),
+    "lamb": lambda: build_studio("lamb"),
 }
 # 名前を明示したときだけ作る旧版（プレイヤーはいま Tripo 版。引数なしでは作らない）
-EXPLICIT_ONLY = {"player_procedural": build_player}
+EXPLICIT_ONLY = {"player_procedural": build_player, "bunny_procedural": build_bunny,
+                 "lamb_procedural": build_lamb}
 # 使わなくなった名前: 作らずに、どこで作るかを伝える
 MOVED = {"player": "プレイヤー（traveler）は art/scripts/build_traveler_tripo.py で作る（Tripo のモデルを加工）"}
 

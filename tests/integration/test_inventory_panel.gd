@@ -127,3 +127,28 @@ func test_large_bag_stays_fast() -> void:
 	started = Time.get_ticks_usec()
 	panel.set_query("禁止", InventoryQuery.Category.ALL)
 	assert_lt((Time.get_ticks_usec() - started) / 1000.0, 400.0, "search stays responsive")
+
+
+func test_hover_and_refresh_keep_bag_and_hotbar_still() -> void:
+	for i in 96:
+		ledger.give_player_item(RuleAction.ALL[i % RuleAction.ALL.size()], i % 7 == 0)
+	ledger.register_entity(10, EntityKind.Kind.BLOCK)
+	ledger.lend(jump.id, PackedInt32Array([10]), TriggerMode.Kind.REPEAT)
+	panel.refresh()
+	panel.select_vessel(stored_w.id)
+	for i in 4:
+		await tree.process_frame
+	var scroll := panel._grid.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 420
+	var row := panel._lent_list.get_child(0)
+	var slot := panel._hotbar_slots[0].get_global_rect()
+	var book := panel._book.get_global_rect()
+	for i in 12:
+		panel.hover(panel._grid.entries[i].vessel_id)
+		if i % 3 == 0:
+			panel.refresh()
+		await tree.process_frame
+		assert_eq(scroll.scroll_vertical, 420)
+		assert_eq(panel._lent_list.get_child(0), row)
+		assert_eq(panel._book.get_global_rect(), book)
+		assert_eq(panel._hotbar_slots[0].get_global_rect(), slot)

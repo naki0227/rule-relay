@@ -165,10 +165,14 @@ func _ride_warp(stone: Vector3, frames: int = 900) -> bool:
 ## 足もとの地面のセル（cell）にジャンプを単発で渡して乗り、上がる途中で戻ったジャンプで自分も跳び、
 ## toward へ進む（受け入れた技「ブロックの上昇＋自分のジャンプ」）。床に着くまで進み続け、着いた所を返す。
 func _lift_jump_toward(
-	cell: Vector3i, toward: Vector3, frames: int = 900, stop_over: bool = false
+	cell: Vector3i, toward: Vector3, frames: int = 900, stop_over: bool = false, probe: bool = false
 ) -> Vector3:
 	var me := _me().player_id
-	_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(
+		place_probe_pad(w, cell) if probe else w.terrain_target(cell),
+		_slot_of(JUMP),
+		TriggerMode.Kind.SINGLE_SHOT
+	)
 	w.press_action(JUMP)
 	var pressed := false
 	var left_floor := false
@@ -242,7 +246,12 @@ func _ensure_on_hotbar(action: RuleAction.Kind) -> void:
 ## edge から跳んで target へ滑空し、dash_at（進む向きの座標がそこを過ぎたら）でダッシュする。
 ## stop_over なら target の真上で止まって降りる。床に着いた所を返す。
 func _glide_dash(
-	edge: Vector3, target: Vector3, dash_at: Vector3, stop_over: bool = true, lift: bool = false
+	edge: Vector3,
+	target: Vector3,
+	dash_at: Vector3,
+	stop_over: bool = true,
+	lift: bool = false,
+	probe: bool = false
 ) -> Vector3:
 	await _walk_to(edge, 0.2)
 	var dir := Vector3(target.x - edge.x, 0.0, target.z - edge.z).normalized()
@@ -252,7 +261,11 @@ func _glide_dash(
 	var lifted := not lift
 	if lift:
 		var cell := Vector3i(floori(edge.x), roundi(edge.y) - 1, floori(edge.z))
-		_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+		_lend(
+			place_probe_pad(w, cell) if probe else w.terrain_target(cell),
+			_slot_of(JUMP),
+			TriggerMode.Kind.SINGLE_SHOT
+		)
 		w.press_action(JUMP)
 	for i in 1200:
 		var flat := Vector3(

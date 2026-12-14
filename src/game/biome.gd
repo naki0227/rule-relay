@@ -70,12 +70,17 @@ static func _make(id: Id) -> BiomeStyle:
 	s.id = id
 	match id:
 		Id.MEADOW:
+			s.top_dark = Color("#387d54")
+			s.top_light = Color("#91c455")
+			s.soil = Color("#935e40")
+			s.root_color = Color("#427537")
+			s.top_variation = 0.92
 			s.scenery = &"hills"
 			s.waterfalls = 2
 		Id.DESERT:
 			# 砂岩の谷: 砂の上面、黄土と淡いばら色の層の崖、深い青空と白っぽい杏色の地平線、高く強い日。
 			# 層は第 1 段階より彩度を下げた（選択の夕日色と混ざらないように）
-			s.top_dark = Color("#e4c690")
+			s.top_dark = Color("#d4aa76")
 			s.top_light = Color("#f2dcae")
 			s.top_variation = 0.6
 			s.cap_overhang = 0.03
@@ -96,7 +101,7 @@ static func _make(id: Id) -> BiomeStyle:
 			s.fog_density = 0.004
 			s.sun_color = Color(1.0, 0.9, 0.74)
 			s.sun_elevation = 62.0
-			s.sun_energy = 1.2
+			s.sun_energy = 1.0
 			s.ambient = Color("#fff0dc")
 			s.cloud = Color("#fff8ec")
 			s.water = Color("#74cbc6")
@@ -107,7 +112,7 @@ static func _make(id: Id) -> BiomeStyle:
 			s.decor_set = &"desert"
 		Id.SEA:
 			# 南の島: 白い砂の上面、白い石灰岩の崖、島のまわりの浅い青緑の海、澄んだ青空
-			s.top_dark = Color("#f1e3c0")
+			s.top_dark = Color("#e0ca9c")
 			s.top_light = Color("#fbf3dc")
 			s.top_variation = 0.55
 			s.cap_overhang = 0.04
@@ -128,7 +133,7 @@ static func _make(id: Id) -> BiomeStyle:
 			s.fog_density = 0.0032
 			s.sun_color = Color(1.0, 0.97, 0.88)
 			s.sun_elevation = 58.0
-			s.sun_energy = 1.2
+			s.sun_energy = 1.0
 			s.ambient = Color("#f2fbff")
 			s.water = Color("#45d3cf")
 			s.water_deep = Color("#1f8fb3")
@@ -200,7 +205,8 @@ static func _make(id: Id) -> BiomeStyle:
 			s.waterfalls = 1
 			s.decor_set = &"flower"
 		Id.SNOW:
-			s.top_dark = Color("#e4edf5")
+			s.sun_energy = 0.92
+			s.top_dark = Color("#c4d8ed")
 			s.top_light = Color("#fbfdff")
 			s.top_variation = 0.5
 			s.cap_overhang = 0.09
@@ -232,7 +238,8 @@ static func _make(id: Id) -> BiomeStyle:
 			s.decor_set = &"snow"
 		Id.CLOUD_RAINBOW:
 			# 雲の上と虹: 白い雲の上面、淡い虹の色の層の崖（さんご色の淡い桃から。強い赤は使わない）、下は雲の海
-			s.top_dark = Color("#eef2fb")
+			s.sun_energy = 0.88
+			s.top_dark = Color("#d6def7")
 			s.top_light = Color("#ffffff")
 			s.top_variation = 0.4
 			s.cap_overhang = 0.1
@@ -358,7 +365,7 @@ static func _make(id: Id) -> BiomeStyle:
 			s.sun_color = Color(1.0, 0.93, 0.78)
 			s.sun_elevation = 60.0
 			s.ambient = Color("#fff4dc")
-			s.ambient_energy = 0.62
+			s.ambient_energy = 0.49
 			s.cloud = Color("#f6fbf4")
 			s.water = Color("#7fcdbb")
 			s.water_deep = Color("#3f9a88")

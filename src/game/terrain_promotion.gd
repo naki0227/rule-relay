@@ -1,6 +1,6 @@
 class_name TerrainPromotion
 extends RefCounted
-## 地形のセルを動くブロックにする／地形へ戻す（2026-11-19 本人の判断: どのブロックにも渡せる）。
+## 埋め込み式の能力ブロックを動かす／元の場所へ戻す。
 ## GameWorld から切り出した。ブロックの ID はセルの並び順で決まるので、復元しても同じ ID になる。
 
 const MODELS := {
@@ -12,13 +12,15 @@ static func build(
 	w: GameWorld,
 	boxes: Array,
 	fixed_cells: Array[Vector3i] = [],
-	style_lookup: Callable = Callable()
+	style_lookup: Callable = Callable(),
+	inlays: Array = []
 ) -> void:
 	w.terrain = TerrainGrid.new()
 	w.terrain.name = "Terrain"
+	w.terrain.sandbox = w is PrototypeIsland
 	w.terrain.style_lookup = style_lookup
 	w.add_child(w.terrain)
-	w.terrain.build(boxes, fixed_cells)
+	w.terrain.build(boxes, fixed_cells, inlays)
 	var sorted := w.terrain.cells.keys()
 	sorted.sort()
 	for i in sorted.size():
@@ -33,9 +35,15 @@ static func build(
 static func promote(w: GameWorld, cell: Vector3i) -> RuleBlock:
 	if w.promoted.has(cell):
 		return w.blocks[w.promoted[cell]]
+	if not w.terrain.is_lendable(cell):
+		return null
 	var kind := w.terrain.remove_cell(cell)
 	var model := String(MODELS.get(kind, "rock_cell"))
-	var block := w.add_block(cell, Color.WHITE, model, w._terrain_ids[cell])
+	var color := Color.WHITE
+	if w.terrain.inlays.has(cell):
+		model = "ability_block"
+		color = TerrainGrid.INLAY_COLOR
+	var block := w.add_block(cell, color, model, w._terrain_ids[cell])
 	w.promoted[cell] = block.entity_id
 	return block
 
@@ -45,7 +53,8 @@ static func promote_many(w: GameWorld, cells: Array) -> Array[RuleBlock]:
 	var made: Array[RuleBlock] = []
 	w.terrain.begin_batch()
 	for cell: Vector3i in cells:
-		made.append(promote(w, cell))
+		if w.terrain.is_lendable(cell):
+			made.append(promote(w, cell))
 	w.terrain.end_batch()
 	return made
 

@@ -40,11 +40,19 @@ static func search(
 ) -> Array[Entry]:
 	var words := normalize(text).split(" ", false)
 	var result: Array[Entry] = []
+	# 同じ表示・検索語の器が何個あっても、文字の正規化は検索中に1回だけ。
+	var normalized: Dictionary[String, String] = {}
 	for v in _all_vessels(ledger, player_id):
 		var entry := describe(ledger, v)
 		if not _in_category(entry, category):
 			continue
-		var haystack := search_text(entry)
+		if words.is_empty():
+			result.append(entry)
+			continue
+		var raw := _search_terms(entry)
+		if not normalized.has(raw):
+			normalized[raw] = normalize(raw)
+		var haystack := normalized[raw]
 		var matched := true
 		for word in words:
 			if not haystack.contains(word):
@@ -98,13 +106,17 @@ static func describe(ledger: RuleLedger, v: RuleVessel) -> Entry:
 
 ## 検索対象の文字列（正規化済み）。
 static func search_text(entry: Entry) -> String:
+	return normalize(_search_terms(entry))
+
+
+static func _search_terms(entry: Entry) -> String:
 	var parts := PackedStringArray([entry.label, entry.state_text])
 	parts.append("禁止" if entry.token.is_prohibition else "能力")
 	parts.append(location_text(entry))
 	parts.append_array(action_words(entry.token.action))
 	if entry.is_equipment:
 		parts.append_array(["装備", "そうび", RuleVessel.part_label(entry.part), "equipment"])
-	return normalize(" ".join(parts))
+	return " ".join(parts)
 
 
 ## 行動ごとの検索語（表示名のほかに、キー名・読み・方角・英語でも引ける）。
@@ -188,19 +200,25 @@ static func _in_category(entry: Entry, category: Category) -> bool:
 
 
 static func _all_vessels(ledger: RuleLedger, player_id: int) -> Array[RuleVessel]:
-	var result: Array[RuleVessel] = []
-	for slot in RuleLedger.HOTBAR_SIZE:
-		var v := ledger.hotbar_vessel(slot, player_id)
-		if v != null:
-			result.append(v)
-	for part: RuleVessel.Part in [
-		RuleVessel.Part.HEAD, RuleVessel.Part.BODY, RuleVessel.Part.HANDS, RuleVessel.Part.FEET
-	]:
-		var equipped := ledger.equipped_vessel(part, player_id)
-		if equipped != null:
-			result.append(equipped)
-	result.append_array(ledger.inventory_vessels(player_id))
-	return result
+	# 9枠と装備4部位のために全所持品を13回走査せず、ID順の一覧から振り分ける。
+	var slots: Array[RuleVessel] = []
+	var gear: Array[RuleVessel] = []
+	var bag: Array[RuleVessel] = []
+	for v in ledger.all_vessels():
+		if v.owner_id != player_id:
+			continue
+		match v.location:
+			RuleVessel.Location.HOTBAR:
+				slots.append(v)
+			RuleVessel.Location.EQUIPPED:
+				gear.append(v)
+			RuleVessel.Location.INVENTORY:
+				bag.append(v)
+	slots.sort_custom(func(a: RuleVessel, b: RuleVessel) -> bool: return a.slot < b.slot)
+	gear.sort_custom(func(a: RuleVessel, b: RuleVessel) -> bool: return a.part < b.part)
+	slots.append_array(gear)
+	slots.append_array(bag)
+	return slots
 
 
 ## 器を離れた能力がどこにあるか（貸出中の表示用）。

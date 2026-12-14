@@ -147,23 +147,17 @@ func test_gate_summit_3_summit_gate_is_shut_without_the_chime() -> void:
 	assert_lt(_door_open_amount("stair_gate"), 0.05, "shut at the start")
 
 
-## 受け入れた技: 塔の段の崖の下の地面のセルにジャンプを単発で渡して乗ると、扉も札も使わずに段へ上がれる
-## （2026-11-20 本人が残すと決めた技。どの段差 2 にも効く）。
-func test_accepted_summit_3_ground_cell_lift_skips_the_stair_gate() -> void:
+## 塔の足もとはリフトに変わらない。
+func test_gate_summit_3_ground_cannot_skip_the_stair_gate() -> void:
 	await _enter(World7Stages.SUMMIT_3)
 	await _walk_to(Vector3(0.5, 0.0, -0.5), 0.2)
-	_lend(w.terrain_target(Vector3i(0, -1, -1)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
-	await wait_physics_frames(4)
-	w.press_action(JUMP)
-	for i in 300:
-		var high := _me().global_position.y > 1.9
-		_face(Vector3(0.5, 2.0, -3.5))
-		_me().move_intent = Vector2(0.0, 1.0) if high else Vector2.ZERO
-		if high and _me().global_position.z < -2.4 and _me().is_on_floor():
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_gt(_me().global_position.y, 1.9, "the ground cell lifted me onto the tower step")
+	w.select_slot(_slot_of(JUMP))
+	assert_eq(
+		w.lend_to(w.terrain_target(Vector3i(0, -1, -1)), false),
+		RuleLedger.LendResult.UNKNOWN_TARGET
+	)
+	assert_true(w.promoted.is_empty())
+	assert_lt(_door_open_amount("stair_gate"), 0.05)
 
 
 # --- 7-4 流れの上の鐘 ----------------------------------------------------------

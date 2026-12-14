@@ -1,6 +1,6 @@
 class_name ScreenBlur
 extends ColorRect
-## メニューの背景。後ろの景色を少しだけぼかし、生成りの色を薄く重ねる。
+## メニューの背景。後ろの景色を少しだけぼかし、暗い青緑を重ねる。
 ## 景色を主役にするため、暗くしすぎない・ぼかしすぎない（soft のとき）。
 
 const SHADER := preload("res://assets/shaders/screen_blur.gdshader")
@@ -16,6 +16,6 @@ func _ready() -> void:
 	blur.shader = SHADER
 	if soft:
 		blur.set_shader_parameter("blur_lod", 1.4)
-		blur.set_shader_parameter("tint", Color(1.0, 0.97, 0.92, 0.32))
-		blur.set_shader_parameter("vignette", 0.0)
+		blur.set_shader_parameter("tint", Color(0.09, 0.19, 0.22, 0.50))
+		blur.set_shader_parameter("vignette", 0.24)
 	material = blur

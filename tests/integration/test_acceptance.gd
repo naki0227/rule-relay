@@ -257,3 +257,20 @@ func test_range_prohibition_and_f_takes_everything() -> void:
 	island.interact(island.row[2])  # 狙ったブロックに付いているもの（範囲の禁止）を全部回収
 	assert_false(island.ledger.token(ban.token_id).is_lent())
 	assert_true(island.ledger.entity_prohibited(island.row[1].entity_id, JUMP), "its own stays")
+
+
+func test_jump_just_before_landing_is_buffered_once() -> void:
+	var player := island.player
+	player.request_jump()
+	await wait_physics_frames(6)
+	assert_false(player.is_on_floor())
+	for frame in 120:
+		if player.velocity.y < -1 and player.feet_position().y < 0.45:
+			break
+		await tree.physics_frame
+	assert_false(player.is_on_floor())
+	player.request_jump()
+	await wait_physics_frames(8)
+	assert_gt(player.velocity.y, 0.0)
+	await wait_physics_frames(90)
+	assert_true(player.is_on_floor())

@@ -49,9 +49,10 @@ func hovered_vessel_id() -> int:
 	return entries[_hover_index].vessel_id if _hover_index < entries.size() else -1
 
 
-func select(vessel_id: int) -> void:
+func select(vessel_id: int, reveal: bool = true) -> void:
 	selected_id = vessel_id
-	_scroll_into_view(index_of(vessel_id))
+	if reveal:
+		_scroll_into_view(index_of(vessel_id))
 	queue_redraw()
 
 

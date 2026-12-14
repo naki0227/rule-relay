@@ -6,16 +6,7 @@ extends Node3D
 ## 歩く先は家の位置から決まる乱数なので、協力中もどの画面でもだいたい同じ動きになる（同期はしない）。
 
 ## 種類 → モデル（art/scripts/build_cast.py）
-const SPECIES: Dictionary[String, String] = {
-	"wish": "creature_wish",
-	"kit": "creature_kit",
-	"bunny": "critter_bunny",
-	"lamb": "critter_lamb",
-}
-## 色を変えるマテリアル（種類ごと）
-const FUR: Dictionary[String, String] = {
-	"wish": "Fur", "kit": "Fur", "bunny": "Fur", "lamb": "Wool"
-}
+const SPECIES := WorldCast.MODELS
 const WANDER_RADIUS: float = 1.6
 const SPEED: float = 0.9
 const ARRIVE_CHEER: float = 2.4
@@ -45,11 +36,11 @@ func setup(p_spec: OverworldLayout.ResidentSpec) -> void:
 
 
 func _ready() -> void:
-	_model = ModelLibrary.instantiate(String(SPECIES.get(spec.species, "critter_bunny")))
+	var kind := String(SPECIES.get(spec.species, "critter_bunny"))
+	_model = ModelLibrary.instantiate(kind)
 	_model.rotation.y = PI  # モデルの正面（-Z）を、この節の +Z（進む向き）にそろえる
 	add_child(_model)
-	if spec.tint != Color.WHITE:
-		ModelLibrary.tint_material(_model, String(FUR.get(spec.species, "Fur")), spec.tint)
+	WorldCast.dress(_model, kind, Biome.for_stage(spec.stage_id), spec.tint)
 	for node in _model.find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
 		geometry.visibility_range_end = FAR

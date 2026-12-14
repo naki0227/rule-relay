@@ -10,10 +10,10 @@ const REPEAT := TriggerMode.Kind.REPEAT
 
 ## 受け入れた技の高さを測る: 地面のセルに単発のジャンプを貸して乗り、戻ったジャンプですぐ自分も跳ぶと
 ## 約 7 上がる（だから寄り道の関所の扉は高さ 9）。
-func test_accepted_lift_then_own_jump_reaches_about_seven() -> void:
+func test_probe_pad_then_own_jump_reaches_about_seven() -> void:
 	await _enter("o1_1")
 	await _walk_to(Vector3(-2.5, 0.0, 6.5), 0.2)
-	_lend(w.terrain_target(Vector3i(-3, -1, 6)), _slot_of(JUMP), SINGLE)
+	_lend(place_probe_pad(w, Vector3i(-3, -1, 6)), _slot_of(JUMP), SINGLE)
 	w.press_action(JUMP)
 	var best := 0.0
 	var pressed := false
@@ -33,7 +33,7 @@ func test_accepted_lift_then_own_jump_reaches_about_seven() -> void:
 func test_gate_o1_1_gate_is_not_jumped_over() -> void:
 	await _enter("o1_1")
 	await _walk_to(Vector3(0.0, 0.0, -3.6), 0.2)
-	await _lift_jump_toward(Vector3i(0, -1, -4), Vector3(0.0, 0.0, -9.0))
+	await _lift_jump_toward(Vector3i(0, -1, -4), Vector3(0.0, 0.0, -9.0), 900, false, true)
 	assert_gt(_me().global_position.z, -5.0, "stayed south of the closed gate")
 
 
@@ -156,7 +156,7 @@ func test_gate_o1_3_gate_two_needs_the_chime_too() -> void:
 func test_gate_o1_4_the_rule_blocks_lifts_and_the_hopper_flips_the_gate() -> void:
 	await _enter("o1_4")
 	await _walk_to(Vector3(-3.5, 0.0, 6.5), 0.2)
-	_lend(w.terrain_target(Vector3i(-4, -1, 6)), _slot_of(JUMP), SINGLE)
+	_lend(place_probe_pad(w, Vector3i(-4, -1, 6)), _slot_of(JUMP), SINGLE)
 	w.press_action(JUMP)
 	await wait_physics_frames(40)
 	assert_lt(_me().global_position.y, 0.3, "the banned single shot does not fire")
@@ -188,5 +188,5 @@ func test_gate_o1_5_final_gate_needs_all_three() -> void:
 	await _walk_route(
 		[Vector3(-11.0, 0.0, 0.5), Vector3(-0.5, 0.0, -5.5), Vector3(-0.5, 0.0, -9.0)]
 	)
-	await _lift_jump_toward(Vector3i(-1, -1, -9), Vector3(-0.5, 0.0, -14.0))
+	await _lift_jump_toward(Vector3i(-1, -1, -9), Vector3(-0.5, 0.0, -14.0), 900, false, true)
 	assert_gt(_me().global_position.z, -10.6, "stayed south of the final gate")

@@ -96,6 +96,7 @@ func test_a_block_on_ice_slides_until_it_hits_something() -> void:
 func test_an_ice_cell_turned_into_a_block_is_still_ice() -> void:
 	var frost := world.find_child("IceFrost", false, false) as IceFrost
 	assert_eq(frost.plate_count(), 18, "frost on every ice top")
+	world.terrain.sandbox = true  # 旧地形の取り外し時の物理・表示の回帰試験
 	var block := TerrainPromotion.promote(world, Vector3i(0, -1, 0))
 	assert_true(block.is_ice(), "the moving cell keeps the ice look and grip")
 	assert_true(world.nature.is_ice(Vector3i(0, -1, 0)))

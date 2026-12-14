@@ -90,6 +90,7 @@ func test_play_decor_sits_on_free_edge_cells_and_hides_when_the_cell_is_lent() -
 	for spawn in world.def.spawn_points:
 		var top := Vector3(cell) + Vector3(0.5, 1.0, 0.5)
 		assert_gt(spawn.distance_to(top), BiomePlayDecor.CLEAR - 0.8, "away from spawn")
+	world.terrain.sandbox = true  # 旧地形の取り外し時の物理・表示の回帰試験
 	TerrainPromotion.promote(world, cell)
 	await tree.process_frame
 	await tree.process_frame
@@ -162,3 +163,83 @@ func test_hub_sky_moves_to_the_region_you_stand_in() -> void:
 			0.0002,
 			"%s keeps the hub's light fog" % region
 		)
+
+
+func test_meadow_cascades_are_curved_and_vegetation_is_batched() -> void:
+	var world := _world(StageCatalog.by_id("w1_push_path"))
+	var sc := _scenery(world)
+	var falls := sc.get_node("Waterfalls") as MeshInstance3D
+	var banks := sc.get_node("Wildflowers") as MeshInstance3D
+	assert_eq(banks.mesh.get_surface_count(), 1)
+	var rows := {}
+	var bounds := BiomeScenery.play_bounds(world.def)
+	var arrays := falls.mesh.surface_get_arrays(0)
+	var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var uv := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	for i in points.size():
+		rows[uv[i].y] = true
+		assert_gt(BiomeScenery.rect_distance(bounds, points[i]), BiomeScenery.CLEAR)
+	assert_gt(rows.size(), 10, "a curved sheet from the crest into the mist")
+	var repeated := _world(StageCatalog.by_id("w1_push_path"))
+	var other := _scenery(repeated).get_node("Wildflowers") as MeshInstance3D
+	assert_eq(banks.mesh.get_aabb(), other.mesh.get_aabb(), "same banks for both clients")
+
+
+## 抜いたブロックの跡。区画をまたいでも、上面3枚と側面2枚の入り隅は同じ頂点になる。
+func test_inner_cliff_rim_meets_after_removing_a_cell() -> void:
+	for x: int in [-1, 1]:
+		for z: int in [-1, 1]:
+			var ctx := TerrainMesher.Context.new()
+			var dx := Vector3i(x, 0, 0)
+			var dz := Vector3i(0, 0, z)
+			for cell: Vector3i in [Vector3i.ZERO, dx, dz, dx + dz]:
+				ctx.cells[cell] = "grass"
+			ctx.cells.erase(dx + dz)
+			var top := TerrainMesher.Sink.new()
+			TerrainMesher._add_face(ctx, ctx.cells, Vector3i.ZERO, Vector3i.UP, top)
+			var corner := top.verts[0]
+			var target := Vector3(1 if x > 0 else 0, 1, 1 if z > 0 else 0)
+			for vertex in top.verts:
+				if vertex.distance_to(target) < corner.distance_to(target):
+					corner = vertex
+			for edge: Vector3i in [dx, dz]:
+				for normal: Vector3i in [Vector3i.UP, dx + dz - edge]:
+					var face := TerrainMesher.Sink.new()
+					TerrainMesher._add_face(ctx, ctx.cells, edge, normal, face)
+					var nearest := INF
+					for vertex in face.verts:
+						nearest = minf(nearest, vertex.distance_to(corner))
+					assert_lt(nearest, 0.00001, "shared rim at %s on %s" % [corner, normal])
+
+
+## 全ステージの実際の初期配置を組み立てる。演出は遊び場の外、動物の役は各島の定義に従う。
+func test_campaign_landmarks_and_companions() -> void:
+	var seen := {}
+	for region in CampaignPlan.worlds():
+		var id := Biome.for_world(region.id)
+		var landmark := WorldLandmark.NAMES[id] as String
+		assert_false(seen.has(landmark), "distinct landmark for " + region.id)
+		seen[landmark] = true
+		for slot in CampaignPlan.built_slots(region):
+			var def := StageCatalog.by_id(slot.stage_id)
+			var world := _world(def)
+			var view := _scenery(world).get_node(landmark) as MeshInstance3D
+			assert_ne(view, null, slot.stage_id)
+			if view != null:
+				var box := view.transform * view.get_aabb()
+				var gap := BiomeScenery.play_bounds(def).position.z - box.end.z
+				assert_gt(gap, BiomeScenery.CLEAR - 0.01, slot.stage_id)
+			for role in def.creatures:
+				var creature := world.creatures[world.entity_ids[role.key]] as Creature
+				var model := creature.look
+				assert_true(WorldCast.LABELS.has(model), slot.stage_id + " " + role.key)
+				for species: String in ["bunny", "lamb", "mole"]:
+					if role.key.split("_").has(species):
+						assert_eq(model, WorldCast.MODELS[species], slot.stage_id)
+				assert_eq(creature.display_name(), WorldCast.label(model, id))
+				assert_true(creature._rig.has(RigAnimator.LOOK))
+				assert_true(creature._rig.has(RigAnimator.HOP))
+			world.free()
+			_nodes.clear()
+			await tree.process_frame
+	assert_eq(seen.size(), Biome.WORLDS.size())

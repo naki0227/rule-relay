@@ -338,41 +338,25 @@ func test_gate_three_bells_north_bell_is_not_rung_from_the_step() -> void:
 	assert_false(await _try_ring_from("north_bell", Vector3(-3.5, 3.0, -16.6)), "from the west")
 
 
-# --- 1. 抜け道: どの地面のセルも「持ち上げ台」になる --------------------------------
-
-
-## 窪みのブロック（lift）を使わず、段丘（高さ 2）の好きな所で、足もとの地面のセルにジャンプを
-## 単発で貸す。セルが動くブロックになって 2.5 跳び、そのまま頂上（高さ 4）へ移れる。
-func test_accepted_any_ground_cell_is_a_lift_on_the_hill() -> void:
+## 窪みの台を無視し、段丘の地面をそのまま持ち上げることはできない。
+func test_gate_hill_ground_cannot_replace_the_lift() -> void:
 	await _enter(StageCatalog.HILL_ID)
-	# 東の小島の動物は巣に着いたことにする（投げて渡す道は test_open_islands。ここは段丘から頂上への技を見る）
-	var critter := w.creatures[int(w.entity_ids["islet_critter"])] as Creature
-	var nest := OpenIslands.HILL_NEST.get_center()
-	critter.restore_state({"position": Vector3(nest.x, 0.0, nest.z), "velocity": Vector3.ZERO})
 	await _walk_route([Vector3(0.5, 1.0, 1.5), Vector3(3.5, 2.0, -1.5), Vector3(3.5, 2.0, -4.5)])
-	var lift_cell := Vector3i(3, 1, -5)
-	_lend(w.terrain_target(lift_cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(JUMP)
-	for i in 240:
-		_face(Vector3(0.5, 4.0, -4.5))
-		_me().move_intent = Vector2(0.0, 1.0) if _me().global_position.y > 4.05 else Vector2.ZERO
-		if _me().global_position.x < 2.0 and _me().is_on_floor():
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	await _walk_to(Vector3(0.5, 3.0, -6.0))  # 頂上の奥のゴール（窪み）へ歩いて入る
-	assert_true(await _cleared(), "ACCEPTED: reached the summit on a promoted ground cell")
-	var pit_lift := _block("lift")
-	assert_true(w.ledger.tokens_on(pit_lift.entity_id).is_empty(), "the pit lift was never used")
+	w.select_slot(_slot_of(JUMP))
+	assert_eq(
+		w.lend_to(w.terrain_target(Vector3i(3, 1, -5)), false), RuleLedger.LendResult.UNKNOWN_TARGET
+	)
+	assert_true(w.promoted.is_empty())
+	assert_true(w.ledger.player_can(JUMP, _me().player_id))
 
 
 ## 足もとのセルに単発のジャンプを貸して起動し、返ってきたジャンプで、上昇中のセルの上から
 ## 自分でも跳ぶ。セルの上昇の速さが加わって、どこまで上がるかを測る。
-func test_accepted_lift_then_own_jump_stacks() -> void:
+func test_probe_pad_then_own_jump_stacks() -> void:
 	await _enter(StageCatalog.QUARRY_ID)
 	await _walk_to(Vector3(0.5, 0.0, 2.5))
 	var cell := Vector3i(0, -1, 2)
-	_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(place_probe_pad(w, cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	var best := 0.0
 	var pressed := false
@@ -389,14 +373,14 @@ func test_accepted_lift_then_own_jump_stacks() -> void:
 
 
 ## 上の重ね跳びで、採石場の段丘（高さ 2）から縁（高さ 5）へ、窪み・ブーツ・グローブなしで出る。
-func test_accepted_quarry_rim_from_the_terrace_by_stacking() -> void:
+func test_probe_pad_quarry_rim_from_the_terrace_by_stacking() -> void:
 	await _enter(StageCatalog.QUARRY_ID)
 	await _pick_and_wear(Vector3(-4.5, 0.0, 4.5), RuleVessel.Part.FEET)  # 底 → 段はブーツ
 	await _walk_to(Vector3(-5.5, 2.0, 4.5))
 	var boots := w.ledger.equipped_vessel(RuleVessel.Part.FEET, _me().player_id)
 	assert_true(w.ledger_actions.unequip(boots.id), "take the boots off again")
 	await _walk_to(Vector3(-7.5, 2.0, 0.5))
-	_lend(w.terrain_target(Vector3i(-8, 1, 0)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(place_probe_pad(w, Vector3i(-8, 1, 0)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	var pressed := false
 	for i in 240:
@@ -425,12 +409,13 @@ func test_accepted_quarry_floor_without_jump_needs_the_reset_vote() -> void:
 	await _walk_to(Vector3(-3.5, 0.0, -3.5))
 	w.toggle_reach()
 	assert_true(w.throw_mode, "throw reach")
-	await _lend(w.terrain_target(Vector3i(-11, 4, -11)), _slot_of(JUMP), TriggerMode.Kind.REPEAT)
+	var pad := place_probe_pad(w, Vector3i(-11, 4, -11))
+	await _lend(pad, _slot_of(JUMP), TriggerMode.Kind.REPEAT)
 	w.toggle_reach()
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "jump is away")
 	# いちばん近い底の隅から F で回収を試みる
 	await _walk_to(Vector3(-4.7, 0.0, -4.7), 0.2)
-	w.interact(w.terrain_target(Vector3i(-11, 4, -11)))
+	w.interact(pad)
 	await wait_physics_frames(2)
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "out of touch from the floor")
 	# ブーツを履いて段（高さ 2）へ跳ぼうとしても跳べない
@@ -459,7 +444,7 @@ func test_gate_no_way_to_walk_cannot_be_saved_and_restart_recovers() -> void:
 		Vector3i(0, -1, -4), Vector3i(1, -1, -4), Vector3i(2, -1, -4), Vector3i(3, -1, -4)
 	]
 	for i in MOVES.size():
-		await _lend(w.terrain_target(cells[i]), _slot_of(MOVES[i]), TriggerMode.Kind.SIGNAL)
+		await _lend(place_probe_pad(w, cells[i]), _slot_of(MOVES[i]), TriggerMode.Kind.SIGNAL)
 	w.toggle_reach()
 	_me().move_intent = Vector2(0.0, 1.0)
 	w.press_action(DASH)

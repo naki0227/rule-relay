@@ -204,7 +204,7 @@ func test_windy_ridge_cliff_edges_cannot_be_pushed() -> void:
 	]:
 		assert_false(w.terrain.is_lendable(cell), "the cliff edge %s is fixed" % cell)
 		assert_true(w.terrain.has_cell(cell), "but still solid ground %s" % cell)
-	assert_true(w.terrain.is_lendable(Vector3i(0, 1, -8)), "one cell back is ordinary ground")
+	assert_false(w.terrain.is_lendable(Vector3i(0, 1, -8)), "one cell back is ordinary ground")
 	await _walk_to(Vector3(2.0, 0.0, -4.5), 0.3)
 	w.select_slot(_slot_of(BACK))
 	assert_eq(

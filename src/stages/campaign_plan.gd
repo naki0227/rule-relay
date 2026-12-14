@@ -296,7 +296,7 @@ static func _meadow() -> World:
 		w,
 		"w1_push_path",
 		"押し石の小道",
-		"地面にも渡せる（段のふちのセルを押す）・まとめて渡す・生き物の道を作る",
+		"金縁のブロックを押そう・まとめて渡す・生き物の道を作る",
 		{"species": "kit", "tint": Color("#f3d9b8"), "building": "ow_stall"}
 	)
 	_slot(
@@ -498,7 +498,7 @@ static func _garden() -> World:
 		w,
 		StageCatalog.FORT_ID,
 		"砦跡",
-		"鐘と要石・壁を地形ごと動かす",
+		"鐘と要石・切れ目から要石を運ぶ",
 		{"hard": true, "species": "wish", "building": "ow_lookout"}
 	)
 	return w

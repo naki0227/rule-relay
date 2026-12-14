@@ -53,7 +53,7 @@ var throw_serial: int = 0
 ## 自分のアバターだけが毎フレーム調べる（参加者の画面でも自分で調べるので、跳んでから戻されることはない）。
 var floor_bans: Dictionary = {}
 
-var _jump_requested: bool = false
+var _jump_buffer: float = 0.0
 ## ダッシュの残りの距離（m）と向き。ダッシュ中は重力を受けない（穴の上も抜けられる）。
 var _dash_left: float = 0.0
 var _dash_dir: Vector3 = Vector3.ZERO
@@ -93,7 +93,7 @@ func _ready() -> void:
 ## 念のためここでも ledger を確認し、床にいるときだけ跳ぶ。
 func request_jump() -> void:
 	if not puppet:
-		_jump_requested = true
+		_jump_buffer = 0.11
 
 
 ## ダッシュ（方向キーの向きへ、まっすぐ 3 マス×持っている数）。W/A/D のどれかが要る。
@@ -256,6 +256,7 @@ func _physics_process(delta: float) -> void:
 		_follow_remote(delta)
 		return
 	if _dash_left > 0.0:
+		_jump_buffer = 0.0
 		_dash_step(delta)
 		return
 	if is_on_floor():
@@ -273,15 +274,18 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= Tuning.GRAVITY * delta
 	if nature != null:
 		NatureMotion.apply(self, delta)
-	if _jump_requested:
-		_jump_requested = false
-		var footing := is_on_floor() or afloat
-		if footing and can(RuleAction.Kind.JUMP):
+	# 着地直前のひと押しを短く覚える。貸し出し・禁止・ダッシュをまたいで持ち越さない。
+	if _jump_buffer > 0.0:
+		_jump_buffer -= delta
+		if not can(RuleAction.Kind.JUMP):
+			_jump_buffer = 0.0
+		elif is_on_floor() or afloat:
+			_jump_buffer = 0.0
 			velocity.y = Tuning.jump_velocity(jump_height())
 			_off_ground = Tuning.PLAYER_AIR_GRACE  # 自分で跳んだら、空中の扱いはすぐ始まる
 			jumped.emit()
-		elif (
-			footing
+		if (
+			(is_on_floor() or afloat)
 			and floor_bans.has(RuleAction.Kind.JUMP)
 			and ledger.player_can(RuleAction.Kind.JUMP, player_id)
 		):

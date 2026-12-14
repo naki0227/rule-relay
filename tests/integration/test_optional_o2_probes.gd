@@ -27,7 +27,9 @@ func test_gate_o2_1_tower_glide_into_the_headwind_falls_short() -> void:
 	await _climb_vane_tower()
 	await _pick(Vector3(-4.5, 6.0, 1.5), FLOAT)
 	await _walk_to(Vector3(-4.5, 6.0, 0.3), 0.2)
-	var landed := await _lift_jump_toward(Vector3i(-5, 5, 0), Vector3(-4.5, 0.0, -45.0))
+	var landed := await _lift_jump_toward(
+		Vector3i(-5, 5, 0), Vector3(-4.5, 0.0, -45.0), 900, false, true
+	)
 	assert_lt(landed.y, -1.0, "the headwind beat the glide (%s)" % landed)
 	await _wait_respawn()
 
@@ -38,7 +40,9 @@ func test_gate_o2_1_lifting_from_the_ground_without_the_tailwind_falls_short() -
 	await _climb_vane_tower()
 	await _pick(Vector3(-4.5, 6.0, 1.5), FLOAT)
 	await _walk_route([Vector3(-1.5, 5.0, 0.5), Vector3(-1.5, 1.0, 4.5), Vector3(3.5, 0.0, 0.5)])
-	var landed := await _lift_jump_toward(Vector3i(3, -1, 0), Vector3(3.5, 0.0, -45.0))
+	var landed := await _lift_jump_toward(
+		Vector3i(3, -1, 0), Vector3(3.5, 0.0, -45.0), 900, false, true
+	)
 	assert_lt(landed.y, -1.0, "still air is not enough (%s)" % landed)
 	await _wait_respawn()
 
@@ -119,7 +123,9 @@ func test_gate_o2_3_low_starts_fall_short() -> void:
 	var on_isle := await _glide_to(Vector3(3.5, 8.0, 0.4), Vector3(4.5, 2.0, -15.5))
 	assert_almost(on_isle.y, 2.0, 0.3, "down on the cloud step")
 	await _walk_to(Vector3(3.5, 2.0, -19.5), 0.2)
-	var landed := await _lift_jump_toward(Vector3i(3, 1, -20), Vector3(-27.5, 8.0, -28.5))
+	var landed := await _lift_jump_toward(
+		Vector3i(3, 1, -20), Vector3(-27.5, 8.0, -28.5), 900, false, true
+	)
 	assert_lt(landed.y, 7.0, "the west island is too high from the cloud step (%s)" % landed)
 
 
@@ -127,7 +133,9 @@ func test_gate_o2_3_low_starts_fall_short() -> void:
 func test_gate_o2_3_spawn_cloud_to_the_west_island_falls_short() -> void:
 	await _enter("o2_3")
 	await _walk_to(Vector3(-3.5, 8.0, 0.4), 0.2)
-	var landed := await _lift_jump_toward(Vector3i(-4, 7, 0), Vector3(-27.5, 8.0, -28.5))
+	var landed := await _lift_jump_toward(
+		Vector3i(-4, 7, 0), Vector3(-27.5, 8.0, -28.5), 900, false, true
+	)
 	assert_lt(landed.y, 7.0, "too far from the spawn cloud (%s)" % landed)
 
 
@@ -158,7 +166,12 @@ func test_gate_o2_5_tower_glide_does_not_reach_the_far_island() -> void:
 	_receive(FLOAT)
 	_receive(RuleAction.Kind.DASH)
 	var landed := await _glide_dash(
-		Vector3(12.5, 9.0, -13.4), Vector3(0.5, 8.0, -60.0), Vector3(12.5, 0.0, -14.6), false, true
+		Vector3(12.5, 9.0, -13.4),
+		Vector3(0.5, 8.0, -60.0),
+		Vector3(12.5, 0.0, -14.6),
+		false,
+		true,
+		true
 	)
 	assert_lt(landed.y, 7.5, "the far island is out of reach (%s)" % landed)
 

@@ -137,7 +137,7 @@ func test_gate_garden_launcher_sign_stops_it_and_blocks_throw_reach() -> void:
 func test_gate_garden_upper_is_not_a_plain_jump_after_dropping_the_rule() -> void:
 	await _enter(StageCatalog.GARDEN_ID)
 	await _walk_to(Vector3(6.5, 0.0, -4.5))
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(6, -1, -3)))
+	_hand_off_ban(JUMP, place_probe_pad(w, Vector3i(6, -1, -3)))
 	var best := await _jump_against(Vector3(6.5, 0.0, -6.2), Vector3(6.5, 2.0, -8.5))
 	assert_lt(best, 1.5, "garden (0) to the upper garden (2)")
 
@@ -145,7 +145,7 @@ func test_gate_garden_upper_is_not_a_plain_jump_after_dropping_the_rule() -> voi
 func test_gate_garden_shrine_is_not_a_plain_jump_and_its_bell_is_out_of_reach() -> void:
 	await _enter(StageCatalog.GARDEN_ID)
 	await _walk_to(Vector3(-2.5, 0.0, -4.5))
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(-2, -1, -3)))
+	_hand_off_ban(JUMP, place_probe_pad(w, Vector3i(-2, -1, -3)))
 	await _lift_up("garden_lift", Vector3(-2.5, 0.0, -5.5), Vector3(-3.5, 2.0, -9.5))
 	var best := await _jump_against(Vector3(-0.5, 2.0, -14.2), Vector3(-0.5, 4.0, -16.5))
 	assert_lt(best, 3.5, "upper garden (2) to the shrine (4)")
@@ -157,7 +157,7 @@ func test_gate_garden_shrine_is_not_a_plain_jump_and_its_bell_is_out_of_reach() 
 func test_gate_garden_signed_lift_needs_its_sign_moved() -> void:
 	await _enter(StageCatalog.GARDEN_ID)
 	await _walk_to(Vector3(-2.5, 0.0, -4.5))
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(-2, -1, -3)))
+	_hand_off_ban(JUMP, place_probe_pad(w, Vector3i(-2, -1, -3)))
 	await _lift_up("garden_lift", Vector3(-2.5, 0.0, -5.5), Vector3(-3.5, 2.0, -9.5))
 	var signed := _block("shrine_lift")
 	var rest_y := signed.global_position.y
@@ -173,7 +173,7 @@ func test_gate_garden_signed_lift_needs_its_sign_moved() -> void:
 func test_accepted_garden_east_gap_of_four_only_at_the_exact_edge() -> void:
 	await _enter(StageCatalog.GARDEN_ID)
 	await _walk_to(Vector3(8.5, 0.0, -2.5))
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(8, -1, -1)))
+	_hand_off_ban(JUMP, place_probe_pad(w, Vector3i(8, -1, -1)))
 	await _walk_to(Vector3(-8.5, 0.0, 0.5))  # チェックポイントで保存（落ちても決まりが戻らない）
 	var route: Array[Vector3] = [Vector3(12.5, 0.0, -2.5)]
 	var offset := await _first_crossing(route, Vector3.RIGHT, 15.0, 4.0)
@@ -209,5 +209,5 @@ func test_gate_garden_hollow_with_the_rule_is_escapable() -> void:
 	assert_true(w.ledger_actions.unequip(gloves.id), "took the gloves off")
 	var out := Vector3(-3.5, 4.0, -22.5)
 	assert_false(await _try_walk_to(out, 0.35, 180), "stuck in the hollow with the rule")
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(0, 2, -23)))
+	_hand_off_ban(JUMP, place_probe_pad(w, Vector3i(0, 2, -23)))
 	assert_true(await _try_walk_to(out, 0.35, 300), "dropped the rule and hopped out")

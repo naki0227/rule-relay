@@ -205,25 +205,29 @@ func test_a_first_timer_follows_the_hints_from_the_hub_to_the_clear() -> void:
 	assert_true(told.contains("落ちたらここから"), "solo: what the pad means for me")
 	assert_false(told.contains("全員"), "solo: no team words")
 
-	# 6. 窪みのブロックを狙う: 最初は W が選ばれているので「[5] ジャンプをえらぶ」。選ぶと「ジャンプを渡す」
+	# 6. 窪みのブロックを狙う: まず考える時間を置き、その後でキーを示す。
 	var lift := _lift()
 	await _put(lift.global_position + Vector3(0.0, 0.6, 1.4))
 	assert_true(await _aim_at(lift), "can aim at the block in the hollow")
+	assert_eq(await _shown(), PackedStringArray(["この台に、何を貸そう？"]))
+	assert_eq(_hud().context_keys(), PackedStringArray([""]))
+	_hud().stage_seconds += TeachHints.LIFT_THINK_SECONDS
 	assert_eq(await _shown(), PackedStringArray(["ジャンプをえらぶ"]))
 	assert_eq(_hud().context_keys(), PackedStringArray(["5"]))
 	await _press(&"slot_5")
 	assert_eq(_hints().uses("select"), 1)
 	assert_eq(await _shown(), PackedStringArray(["ジャンプを渡す"]))
 
-	# 7. 渡す（単発）。手元のジャンプが減り、「[Space] 貸したジャンプを使う」だけが出る
+	# 7. 渡す（単発）。手元のジャンプが減り、台に乗る案内が出る
 	await _press(&"lend_single")
 	assert_eq(_hints().uses("lend"), 1)
 	assert_false(_world().ledger.player_can(JUMP), "the jump went to the block")
-	assert_eq(await _shown(), PackedStringArray(["貸したジャンプを使う"]), "one hint at a time")
-	assert_eq(_hud().context_keys(), PackedStringArray(["Space"]))
+	assert_eq(await _shown(), PackedStringArray(["ジャンプを貸した台に乗る"]))
 
 	# 8. ブロックに乗って Space: ブロックが跳ぶ。頂点で岩棚へ歩き、ゴールの窪みに降りる
 	await _put(lift.global_position + Vector3(0.0, 0.6, 0.0))
+	assert_eq(await _shown(), PackedStringArray(["貸したジャンプを使う"]))
+	assert_eq(_hud().context_keys(), PackedStringArray(["Space"]))
 	_world().camera_rig.yaw = 0.0
 	await _press(&"jump")
 	assert_eq(_hints().uses("fire"), 1)
@@ -246,6 +250,13 @@ func test_a_first_timer_follows_the_hints_from_the_hub_to_the_clear() -> void:
 	await wait_physics_frames(int(PartyDirector.RETURN_DELAY * 60.0) + 10)
 	assert_eq(game.director.stage_id, StageCatalog.HUB_ID)
 	assert_false((await _shown()).has("歩く"), "learned hints stay learned")
+	var home := NodePath("OverworldDressing/Resident_%s" % StageCatalog.INTRO_ID)
+	var bunny := _world().get_node_or_null(home) as OverworldResident
+	assert_ne(bunny, null, "the guest from the ledge moved into town")
+	if bunny != null:
+		assert_eq(bunny.spec.species, "bunny")
+		assert_true(bunny.rig.has(RigAnimator.HOP))
+		assert_eq(bunny.rig.current, RigAnimator.HAPPY)
 
 
 ## 自分が渡したブロックは「[F] 取り戻す」。取り戻したときだけ数え、慣れたら消える。
@@ -301,12 +312,18 @@ func test_hints_follow_the_pad_and_rebinding() -> void:
 	var lift := _lift()
 	await _put(lift.global_position + Vector3(0.0, 0.6, 1.4))
 	assert_true(await _aim_at(lift))
+	assert_eq(await _shown(), PackedStringArray(["この台に、何を貸そう？"]))
+	assert_eq(_hud().context_keys(), PackedStringArray([""]))
+	_hud().stage_seconds += TeachHints.LIFT_THINK_SECONDS
 	assert_eq(await _shown(), PackedStringArray(["ジャンプをえらぶ"]))
 	assert_eq(_hud().context_keys(), PackedStringArray(["LB / RB"]))
 	_world().select_slot(4)
 	assert_eq(await _shown(), PackedStringArray(["ジャンプを渡す"]))
 	assert_eq(_hud().context_keys(), PackedStringArray(["RT"]))
 	_world().lend_to(lift, false)
+	assert_eq(await _shown(), PackedStringArray(["ジャンプを貸した台に乗る"]))
+	assert_eq(_hud().context_keys(), PackedStringArray(["左スティック"]))
+	await _put(lift.global_position + Vector3(0.0, 0.6, 0.0))
 	var shown := await _shown()
 	assert_eq(_hud().context_keys()[shown.find("貸したジャンプを使う")], "A")
 	# キーボードで、ジャンプを J に割り当て直す
@@ -319,3 +336,34 @@ func test_hints_follow_the_pad_and_rebinding() -> void:
 	InputMap.action_add_event(&"jump", key)
 	shown = await _shown()
 	assert_eq(_hud().context_keys()[shown.find("貸したジャンプを使う")], "J")
+
+
+func test_clear_can_continue_to_the_next_island() -> void:
+	game.director.all_stages_open = false
+	await _enter_intro()
+	assert_eq(NextIsland.following(game.director), "")
+	game.director._on_clear()
+	assert_true(game.director.progress.has_cleared(StageCatalog.INTRO_ID))
+	assert_false(_hud().next_island.choose(), "no accidental skip as we touch the goal")
+	await wait_physics_frames(45)
+	assert_true(_hud().next_island.visible)
+	assert_eq(NextIsland.following(game.director), StageCatalog.RELAY_ID)
+	await _press(&"interact")
+	await wait_physics_frames(4)
+	assert_eq(game.director.stage_id, StageCatalog.RELAY_ID)
+	assert_eq(game.director.last_clear_text, "")
+	assert_false(_hud().next_island.visible)
+
+
+func test_normal_start_closes_later_stages_and_regions() -> void:
+	var d := game.director
+	var first := d.overworld_state()
+	assert_true(first.is_stage_open(StageCatalog.INTRO_ID))
+	assert_false(first.is_stage_open(StageCatalog.RELAY_ID))
+	assert_false(first.is_region_open("w2"))
+	d.choose_stage(StageCatalog.RELAY_ID)
+	assert_false(d.in_stage(), "locked even if the map is bypassed")
+	game._apply_overworld_options({"open-all": ""})
+	assert_true(d.overworld_state().is_stage_open(StageCatalog.RELAY_ID))
+	game._apply_overworld_options({})
+	assert_false(d.overworld_state().all_abilities)

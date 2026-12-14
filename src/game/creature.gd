@@ -24,9 +24,10 @@ const SETTLE_TIME: float = 0.6
 ## 頭の上のブロックを調べる間隔と、よけるときの速さの倍率。
 const DODGE_PERIOD: float = 0.1
 const DODGE_SPEED_FACTOR: float = 3.0
-## 見た目のモデル（art/scripts/build_cast.py）。当たり判定はどちらも同じカプセル。
+## 見た目のモデル（art/scripts/build_cast.py）。当たり判定はすべて同じカプセル。
 const MODEL_WISH := "creature_wish"
 const MODEL_KIT := "creature_kit"
+const MODEL_CHICK := "creature_chick"
 ## 願いの一文の既定（StageDef.CreatureSpec.wish_text が空のとき。default_wish で選ぶ）。
 const WISH_NEST := "高いところの巣へ行きたい"
 ## 巣の無い生き物（クリアの条件ではない手伝い役）の一文。頼みごとに見えないようにする。
@@ -76,6 +77,7 @@ var brain: CreatureBrain
 var anchor: Vector2i = Vector2i.ZERO
 ## 最後の判断で選んだ葉（CreatureBrain.Choice）。
 var choice: CreatureBrain.Choice = CreatureBrain.Choice.STAY
+var _regional_name := ""
 var _remote_target: Vector3 = Vector3.ZERO
 
 var _blocked: Dictionary = {}
@@ -152,8 +154,17 @@ func can_walk() -> bool:
 	return false
 
 
+func dress_for_world(id: int) -> void:
+	_regional_name = WorldCast.label(look, id)
+	WorldCast.dress(_body.get_node("Model") as Node3D, look, id)
+
+
 ## 知らせや案内に出す名前。
 func display_name() -> String:
+	if not _regional_name.is_empty():
+		return _regional_name
+	if look == MODEL_CHICK:
+		return "草原のひな"
 	return "子どもの生き物" if look == MODEL_KIT else "生き物"
 
 
@@ -619,6 +630,13 @@ func _update_outline() -> void:
 	mat.albedo_color = Color("#d9483b") if assigned else UiTheme.SUN
 
 
+## 参加者側は物理を計算しないので、同期先との高低差で羽ばたきを判断する。
+func _airborne() -> bool:
+	if remote:
+		return absf(_remote_target.y - global_position.y) > 0.08
+	return not is_on_floor()
+
+
 func _animate(direction: Vector3) -> void:
 	if _body == null:
 		return
@@ -634,7 +652,9 @@ func _animate(direction: Vector3) -> void:
 	_act_left = maxf(0.0, _act_left - delta)
 	if _rig != null:
 		_cheer_left = maxf(0.0, _cheer_left - delta)
-		if _cheer_left > 0.0 and still:
+		if _rig.has(RigAnimator.JUMP) and _airborne():
+			_rig.play(RigAnimator.JUMP)
+		elif _cheer_left > 0.0 and still:
 			_rig.play(RigAnimator.HAPPY)
 		elif _act_left > 0.0 and still:
 			pass  # 見回す・跳ねるを最後まで再生する

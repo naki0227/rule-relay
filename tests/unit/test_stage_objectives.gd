@@ -143,3 +143,21 @@ func test_dead_players_are_not_needed_at_the_goal() -> void:
 
 func test_the_hub_has_no_objectives() -> void:
 	assert_true(StageObjectives.build(StageCatalog.hub()).is_empty())
+
+
+func test_flying_over_a_flag_is_not_landing() -> void:
+	var stage := StageCatalog.intro_jump_lend()
+	var goal := stage.clear_condition
+	var center := goal.goal_area().get_center()
+	var data := {
+		"positions": {1: center, 2: center},
+		"active": PackedInt32Array([1, 2]),
+		"grounded": PackedInt32Array([1])
+	}
+	var objectives := StageObjectives.build(stage)
+	assert_false(goal.is_met(data))
+	assert_eq(goal.goal_stragglers(data), PackedInt32Array([2]))
+	assert_eq(StageObjectives.measure(objectives, data), PackedInt32Array([1, 2]))
+	data["grounded"] = PackedInt32Array([1, 2])
+	assert_true(goal.is_met(data))
+	assert_eq(StageObjectives.measure(objectives, data), PackedInt32Array([2, 2]))

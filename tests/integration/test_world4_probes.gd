@@ -104,7 +104,7 @@ func test_gate_deep_forest_the_closed_cage_keeps_the_weight() -> void:
 func test_gate_deep_forest_no_way_into_the_cage_from_above() -> void:
 	await _enter(DeepForest.ID)
 	await _walk_to(Vector3(-3.5, 1.0, 0.5), 0.2)
-	_lend(w.terrain_target(Vector3i(-4, 0, 0)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(place_probe_pad(w, Vector3i(-4, 0, 0)), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	var pressed := false
 	for f in 300:

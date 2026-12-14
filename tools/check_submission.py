@@ -138,6 +138,7 @@ REQUIRED_IN_LICENSES = (
     "Jolt Physics",
     "Zen Maru Gothic",
     "SIL OPEN FONT LICENSE",
+    "Tripo",
     "Stable Audio 3",
     "Stability AI Community License",
 )
@@ -362,7 +363,11 @@ def _project_sections() -> list[str]:
         "■ 生成 AI で作った音（効果音 6 種と BGM 3 曲）",
         "  モデル: Stable Audio 3 medium（Stability AI）。手元の PC で生成しました。",
         "  モデルのライセンス: Stability AI Community License",
-        "  効果音の残りと 3D モデル・アイコンは、このゲームのために作ったスクリプトで生成したものです。",
+        "  その他の効果音は、このゲームのために作ったスクリプトで生成しました。",
+        "",
+        "■ 主人公・うさぎ・子ひつじ・ひな・もぐら・芽の精・能力ブロックの 3D モデル",
+        "  Tripo で生成した形状とテクスチャを使用し、Blender で骨格、動作、色分けを加えました。",
+        "  その他の 3D モデルとアイコンは、このゲームのために作ったスクリプトで生成しました。",
         "",
     ]
 
@@ -519,6 +524,7 @@ def main(argv: list[str]) -> int:
     for name in sorted(found):
         print(f"  - {name}（SIL Open Font License 1.1）")
     print("  - 効果音 6 種と BGM 3 曲: Stable Audio 3 medium の生成物（Stability AI Community License）")
+    print("  - 主人公・うさぎ・子ひつじ・ひな・もぐら・芽の精・能力ブロックの 3D モデルとテクスチャは Tripo で生成し、Blender で加工")
     for out in targets:
         print(f"submission: OK {_show(out)} ({out.stat().st_size:,} bytes)")
     return 0

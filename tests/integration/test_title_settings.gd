@@ -113,3 +113,27 @@ func test_room_fields_stay_folded_until_friends_is_chosen() -> void:
 	assert_eq(visible_edits, 3, "record name, address and port")
 	title.toggle_room()
 	assert_false(title.is_room_open(), "folds again")
+
+
+func test_intro_shortcut_uses_the_selected_profile() -> void:
+	var profiles := PackedStringArray()
+	title.intro_chosen.connect(func(profile: String) -> void: profiles.append(profile))
+	title._profile.text = "  Island  "
+	for node in title.menu_box().get_children():
+		if node is Button and (node as Button).text.begins_with("最初の島"):
+			(node as Button).pressed.emit()
+	assert_eq(profiles, PackedStringArray(["island"]))
+
+
+func test_island_guest_reacts_after_the_lift_and_settles() -> void:
+	var island := TitleIsland.new()
+	title.add_child(island)
+	assert_eq(island._bunny.current, RigAnimator.IDLE)
+	island._process(2.0)
+	assert_gt(island._lift.position.y, 0.0)
+	assert_eq(island._bunny.current, RigAnimator.HOP)
+	island._process(1.0)
+	assert_eq(island._bunny.current, RigAnimator.HAPPY)
+	island._process(1.5)
+	assert_eq(island._bunny.current, RigAnimator.IDLE)
+	assert_true(island._medal.visible)

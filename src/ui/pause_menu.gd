@@ -193,9 +193,7 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	_card.add_child(column)
-	var title := Label.new()
-	title.text = "ひとやすみ"
-	title.theme_type_variation = &"Title"
+	var title := UiTheme.heading("ひとやすみ")
 	column.add_child(title)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 12)
@@ -204,6 +202,7 @@ func _build() -> void:
 		var key := String(item[0])
 		var button := Button.new()
 		button.text = String(item[1])
+		UiTheme.menu_action(button, key == "resume")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size = Vector2(0, 56)
 		button.pressed.connect(choose.bind(key))
