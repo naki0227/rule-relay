@@ -64,6 +64,8 @@ var nest_throw_direction: Vector2i = Vector2i.ZERO
 ## 同じ巣を使う仲間の定位置。巣の左上からのマス数。
 var nest_offset := Vector2i(-1, -1)
 var single_jump_only := false
+## 巣までに通るワープの石。移動とジャンプがそろったらここへ向かう。
+var warp_entry := Vector2i.MAX
 ## 参加者の画面では、ホストから受け取った位置へ動くだけ（考えない・物理を計算しない）。
 var remote: bool = false
 ## 外の力（風・流れ）の速さ、落ちる速さの上限（浮く）、水に浮かぶ足の高さ（NAN なら浮かない）。
@@ -263,6 +265,7 @@ func _banned_steps(heights: Dictionary) -> Dictionary:
 func situation() -> CreatureBrain.Situation:
 	var s := CreatureBrain.Situation.new()
 	s.start = cell()
+	s.warp_entry = warp_entry
 	for action in RuleAction.ALL:
 		s.abilities[action] = can(action)
 	s.heights = survey.call(cell(), CreatureMind.SEARCH_RADIUS) as Dictionary

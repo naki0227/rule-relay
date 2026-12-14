@@ -103,3 +103,9 @@ func test_grand_gate_reports_missing_inputs_live_without_changing_clear_rules() 
 	assert_true(panel.mechanism_status().contains("東の板"))
 	m.levers[0].toggle()
 	assert_true(panel.mechanism_status().contains("西のレバー"))
+	var elder: Creature = game.director.world.creatures.values()[0]
+	var start := elder.global_position
+	elder.global_position = Vector3(elder.warp_entry.x + 0.5, 0.0, elder.warp_entry.y + 0.5)
+	assert_true(panel.mechanism_status().contains("広場のワープの石を空けよう"))
+	elder.global_position = start
+	assert_true(panel.mechanism_status().contains("西のレバー"))

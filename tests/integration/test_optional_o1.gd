@@ -200,6 +200,14 @@ func test_o1_4_sign_gears_by_parking_the_bans() -> void:
 ## 戸口に箱を入れて西の島へ → レバーとおもり → 発射台の札を外す → 東の小島で板とおもり・生き物を送る
 ## → 発射台に投げるを渡して、3 つそろった扉 F を通る。
 func test_o1_5_grand_contraption() -> void:
+	await _grand_contraption(false)
+
+
+func test_player_returns_before_elder() -> void:
+	await _grand_contraption(true)
+
+
+func _grand_contraption(player_first: bool) -> void:
 	await _enter("o1_5")
 	var cog := _block("cog")
 	await _walk_to(Vector3(-7.0, 0.0, 1.5), 0.3)
@@ -233,15 +241,27 @@ func test_o1_5_grand_contraption() -> void:
 	await _recall_all_from("weight_crate")
 	_give(crate, HEAVY, TriggerMode.Kind.NONE)
 	assert_true(await _wait(func() -> bool: return _active("east_plate")), "the plate is down")
-	await _walk_to(Vector3(15.5, 0.0, 1.5), 0.3)
-	_give_creature("elder", [LEFT, JUMP])
 	var critter := _creature("elder")
-	assert_true(
-		await _wait(func() -> bool: return critter.global_position.x < 8.0, 1200),
-		"the elder took the warp stone home"
-	)
-	await wait_physics_frames(120)
-	assert_true(await _ride_warp(Vector3(14.5, 0.0, -2.5)), "warped home")
+	if player_first:
+		await _walk_to(Vector3(14.5, 0.0, -1.1), 0.3)
+		_give_creature("elder", [JUMP])
+		await wait_physics_frames(40)
+		_give_creature("elder", [LEFT])
+		assert_true(await _ride_warp(Vector3(14.5, 0.0, -2.5)), "player warped first")
+		await wait_physics_frames(180)
+		assert_eq(critter.cell(), Vector2i(14, -3), "waits on the stone while I occupy the exit")
+	else:
+		await _walk_to(Vector3(15.5, 0.0, 1.5), 0.3)
+		_give_creature("elder", [LEFT])
+		await wait_physics_frames(120)
+		assert_true(w.is_within_reach(critter), "waits for the second ability")
+		_give_creature("elder", [JUMP])
+		assert_true(
+			await _wait(func() -> bool: return critter.global_position.x < 8.0, 240),
+			"the elder took the warp stone home"
+		)
+		await wait_physics_frames(120)
+		assert_true(await _ride_warp(Vector3(14.5, 0.0, -2.5)), "warped home")
 	await _walk_to(Vector3(6.5, 0.0, -5.5), 0.3)
 	_give(_block("launcher"), THROW, TriggerMode.Kind.NONE)
 	assert_true(await _wait_until_rung("far_chime"), "the launcher rings the far chime")
@@ -256,3 +276,16 @@ func test_o1_5_grand_contraption() -> void:
 		[Vector3(4.5, 0.0, -20.0), Vector3(4.5, 1.0, -20.5), Vector3(4.5, 2.0, -22.5)]
 	)
 	assert_true(await _cleared(), "cleared the grand contraption")
+
+
+func test_elder_before_crate() -> void:
+	await _enter("o1_5")
+	await _walk_to(Vector3(5.5, 0.0, -2.0), 0.3)
+	assert_true(await _ride_warp(Vector3(5.5, 0.0, -3.5)), "warped east")
+	await _walk_to(Vector3(15.5, 0.0, 1.5), 0.3)
+	var critter := _creature("elder")
+	_give_creature("elder", [JUMP])
+	await wait_physics_frames(45)
+	_give_creature("elder", [LEFT])
+	await wait_physics_frames(240)
+	assert_true(critter.global_position.x < 8.0, "takes the stone instead of climbing the crate")

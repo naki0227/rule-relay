@@ -294,7 +294,7 @@ static func sign_gears() -> StageDef:
 ##    戸口の西の段で止まる（扉は閉じない）。空いた列から西の島へ。レバーを入れ、「重い」を拾う。
 ## 2. 発射台の札を F で回収する（投げる禁止が自分に来る。触って渡すのはできる）。
 ## 3. ワープで東の小島へ。「投げる」を拾う。箱（weight_crate）を北へ送って板に乗せ、W を回収してから
-##    「重い」を渡す（重さ 4）。生き物に A とジャンプを渡すと、北の段へ向かう途中でワープの石を踏み、
+##    「重い」を渡す（重さ 4）。生き物に A とジャンプを渡すと、箱や北の段よりワープの石を優先し、
 ##    広場の島へ移って、扉 F の前の段（高さ 2）で待つ。自分もワープで戻る。
 ## 4. 発射台に「投げる」を触って渡す。時の鐘が鳴り続け、扉 F が開く。生き物が巣へ上がる。
 ## 5. 巣の下で回収し、北の台の窪みへ。
@@ -309,7 +309,7 @@ static func grand_contraption() -> StageDef:
 	m.fill(-20, -4, -13, 5, 0)  # 西の島
 	m.fill(13, -4, 18, 3, 0)  # 東の小島
 	m.fill(16, -4, 16, -4, 1)  # 板の北の段
-	m.fill(14, -4, 14, -4, 1)  # 生き物の誘い（ワープの石の北）
+	m.fill(14, -4, 14, -4, 1)  # ワープの石の北の段
 	m.fill(7, -15, 9, -13, 0)  # 北東の小島（時の鐘）
 	m.fill(-1, -13, 0, -8, 0)  # 北の土手（扉 F）
 	m.fill(0, -7, 0, -7, 1)  # 扉 F の前の段々（東の列。生き物が待つ。発射台の上より高い）
@@ -350,8 +350,10 @@ static func grand_contraption() -> StageDef:
 	)
 	final_gate.require_all = true
 	OptionalWorlds.warp(def, "hub_stone", Vector3i(5, 0, -4), "east_stone")
-	OptionalWorlds.warp(def, "east_stone", Vector3i(14, 0, -3), "hub_stone")
-	OptionalWorlds.creature(def, "elder", Vector3(14.5, 0.0, 0.5), Creature.MODEL_WISH)
+	var entry := Vector3i(14, 0, -3)
+	OptionalWorlds.warp(def, "east_stone", entry, "hub_stone")
+	var elder := OptionalWorlds.creature(def, "elder", Vector3(14.5, 0.0, 0.5), Creature.MODEL_WISH)
+	elder.warp_entry = Vector2i(entry.x, entry.z)
 	def.spawn_points = OptionalWorlds.spawns(Vector3(0.0, 0.0, 5.5))
 	def.checkpoints = [Vector3(-4.5, 0.0, -4.5)]
 	OptionalWorlds.nest_and_goal(def, "elder", GRAND_NEST, goal)
