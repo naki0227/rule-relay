@@ -540,6 +540,7 @@ func _director(side: Node, profile: String) -> PartyDirector:
 	viewport.size = Vector2i(64, 64)
 	side.add_child(viewport)
 	var d := PartyDirector.new()
+	d.classic_stages = true  # 測定済みの縁・壁・床の座標を再現。
 	d.profile = profile
 	viewport.add_child(d)
 	return d

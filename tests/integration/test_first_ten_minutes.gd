@@ -108,33 +108,45 @@ func test_a_short_jump_suggests_the_lift_once_without_lending() -> void:
 
 
 func test_clear_text_and_first_clear_toast_have_no_internal_ids() -> void:
-	_w().player.global_position = _lift().global_position + Vector3(0.0, 0.6, 1.4)
-	await wait_physics_frames(4)
-	_w().select_slot(4)
-	assert_eq(_w().lend_to(_lift(), false), RuleLedger.LendResult.OK)
-	_w().player.global_position = _lift().global_position + Vector3(0.0, 0.6, 0.0)
-	await wait_physics_frames(4)
-	_w().press_action(JUMP)
-	for i in 300:
-		if director.last_clear_text != "":
-			break
-		var at := _w().player.global_position
-		var go := at.y > 2.05 or (at.y > 0.5 and at.z > -8.4)
-		_w().player.move_intent = Vector2(0.0, 1.0) if go else Vector2.ZERO
-		_w().player.view_yaw = 0.0
-		await tree.physics_frame
-	_w().player.move_intent = Vector2.ZERO
-	assert_ne(director.last_clear_text, "", "cleared")
+	await _ride_at(_lift(), 2.0, -7.0)
+	assert_eq(director.last_clear_text, "", "one loan is only the first terrace")
 	var garden := _w().get_node("IntroMeadow") as IntroMeadow
 	assert_true(garden._celebrated, "rode the lift to the ledge")
 	assert_true(garden._petals.visible)
 	assert_eq(garden._bunny.current, RigAnimator.HAPPY)
+	var last_lift := _w().blocks[int(_w().entity_ids["relay_lift"])]
+	await _ride_at(last_lift, 4.0, -13.4)
+	await wait_physics_frames(5)  # 着地を全員集合として判定する次のフレームまで待つ。
+	assert_ne(director.last_clear_text, "", "cleared")
 	assert_false(director.last_clear_text.contains("付与"), director.last_clear_text)
 	await wait_physics_frames(5)
 	var joined := " ".join(told)
 	assert_true(joined.contains(PartyDirector.FIRST_CLEAR_TEXT), joined)
 	assert_false(joined.contains("tmp_"), "no reward IDs on screen: " + joined)
 	assert_false(PartyBanner.describe(director).contains("クリア"), "the banner stays short")
+
+
+func _ride_at(lift: RuleBlock, height: float, stop: float) -> void:
+	_w().player.global_position = lift.global_position + Vector3(0.0, 0.6, 1.4)
+	await wait_physics_frames(4)
+	_w().select_slot(4)
+	assert_eq(_w().lend_to(lift, false), RuleLedger.LendResult.OK)
+	_w().player.global_position = lift.global_position + Vector3(0.0, 0.6, 0.0)
+	await wait_physics_frames(4)
+	_w().press_action(JUMP)
+	for i in 300:
+		if director.last_clear_text != "":
+			break
+		var at := _w().player.global_position
+		if at.z < stop and _w().player.is_on_floor():
+			break
+		var go := (
+			at.y > height + 0.05 or (at.y > height - 1.5 and at.z < lift.global_position.z - 0.75)
+		)
+		_w().player.move_intent = Vector2(0.0, 1.0) if go else Vector2.ZERO
+		_w().player.view_yaw = 0.0
+		await tree.physics_frame
+	_w().player.move_intent = Vector2.ZERO
 
 
 func test_token_names_match_the_hotbar() -> void:

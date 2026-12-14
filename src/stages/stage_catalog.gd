@@ -50,7 +50,20 @@ static var test_stages: Dictionary[String, Callable] = {}
 
 ## 旧配置に依存する1引数の参照と、広場・報酬の57枠は変えない。
 ## ここへ移行した面だけ、入場時に新しい定義を専用配置へ組み替える。
-static var layouts: Dictionary[String, Callable] = {}
+static var layouts: Dictionary[String, Callable] = {
+	"bell_valley": BellLayouts.valley,
+	"w2_echo_bells": BellLayouts.echo,
+	"three_bells": BellLayouts.three,
+	"w2_rolling_shots": BellLayouts.rolling,
+	"w2_timed_bells": BellLayouts.timed,
+	"windy_ridge": BellLayouts.ridge,
+	"intro_jump_lend": MeadowLayouts.intro,
+	"relay_carry": MeadowLayouts.relay,
+	"w1_lift_steps": MeadowLayouts.steps,
+	"w1_push_path": MeadowLayouts.path,
+	"hill_top": MeadowLayouts.hill,
+	"quarry": MeadowLayouts.quarry,
+}
 
 ## stage_id → そのステージを作る関数（_index が初めて呼ばれたときに 1 回だけ作る）。
 ## 定義（StageDef）そのものは覚えない。呼んだ側が受け取った定義を書き換えても（テストがする）、

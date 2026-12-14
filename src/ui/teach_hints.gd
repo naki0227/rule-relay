@@ -176,10 +176,11 @@ static func _waiting_lift(world: GameWorld, pending: Array[RuleToken]) -> bool:
 		return false
 	if w.ledger.players().size() != 1 or pending.size() != 1:
 		return false
-	var id := int(w.entity_ids.get("lift", -1))
-	if not w.blocks.has(id) or not pending[0].holder_ids.has(id):
-		return false
-	return not FloorBans.blocks_under(w.player).has(w.blocks[id])
+	for key: String in ["lift", "relay_lift"]:
+		var id := int(w.entity_ids.get(key, -1))
+		if w.blocks.has(id) and pending[0].holder_ids.has(id):
+			return not FloorBans.blocks_under(w.player).has(w.blocks[id])
+	return false
 
 
 static func _jump_then_move(w: GameWorld, me: int) -> Array:

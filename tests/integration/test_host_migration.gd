@@ -62,6 +62,8 @@ func _make_side(i: int) -> void:
 	view.size = Vector2i(16, 16)
 	side.add_child(view)
 	var director := PartyDirector.new()
+	# 旧座標・旧配布数の操作ルートも、比較用配置の回帰テストとして残す。
+	director.classic_stages = true
 	director.profile = "zz_test_migration_%d" % i
 	view.add_child(director)
 	var net := NetWorld.new()

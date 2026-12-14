@@ -21,6 +21,8 @@ func before_each() -> void:
 	party = NetParty.new(self, 2, "zz_test_group_move_net")
 	host = party.directors[0]
 	client = party.directors[1]
+	# 全員がジャンプを持ち始める旧配置で、同じ能力の受け渡しを検証する。
+	party.host().classic_stages = true
 	await party.open(StageCatalog.HUB_ID, 36100)
 	await party.join(1)
 	await party.enter(StageCatalog.INTRO_ID)
