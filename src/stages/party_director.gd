@@ -51,6 +51,8 @@ var profile: String = "player"
 var table: RewardTable = RewardTable.provisional()
 var stage_id: String = ""
 var stage_run_id: String = ""
+## 新旧の配置を比較する場合だけホストが明示。通常の起動では人数で自動選択する。
+var classic_stages := OS.get_cmdline_user_args().has("--classic-stages")
 ## 最後にクリアした結果の文（HUD の表示用）。
 var last_clear_text: String = ""
 ## ゴールにまだ来ていない生きている人（ホストが決めて party の配信で参加者へも届く。HUD の表示用）。
@@ -127,9 +129,6 @@ func is_spectating() -> bool:
 	)
 
 
-# --- ステージの出入り --------------------------------------------------------
-
-
 ## ステージ（またはハブ）に入る。権威だけが呼ぶ。参加者へも同じステージを組み立てさせる。
 func enter_stage(new_stage_id: String) -> void:
 	if not is_authority() or StageCatalog.by_id(new_stage_id) == null:
@@ -139,11 +138,13 @@ func enter_stage(new_stage_id: String) -> void:
 	var first_visit := world == null
 	_run_serial += 1
 	var run_id := "%s#%d-%d" % [new_stage_id, Time.get_unix_time_from_system(), _run_serial]
-	_build(new_stage_id, run_id)
+	_build(new_stage_id, run_id, StageCatalog.layout_for(new_stage_id, players, classic_stages))
 	# ステージから出てきた（または起動して最初の広場）なら、入ったステージのワールドの洞くつの前へ
 	cave_return.choose(world.def, from_stage, first_visit)
 	if in_stage() and cave_return.remember(new_stage_id, progress):
 		store.save(profile, progress)
+	if not players.has(RuleLedger.PLAYER_ID):
+		world.ledger.set_player_present(RuleLedger.PLAYER_ID, false)
 	for player_id in players:
 		if not world.ledger.has_entity(player_id):
 			world.ledger.register_player(player_id)
@@ -152,13 +153,16 @@ func enter_stage(new_stage_id: String) -> void:
 	lifecycle = PartyLifecycle.new()
 	if in_stage():
 		lifecycle.start_stage(players)
+		lifecycle.join_on_reset = world.def.variant.mode() != StageVariant.Mode.SOLO
 	tracker.reset(world.ledger)
 	_clear_timer = -1.0
 	_snapshots = {PartyLifecycle.STAGE_START: _capture()}
 	# 先にステージを組み立てさせてから出現地点へ動かす（逆だと参加者の新しい世界では、
 	# 古い世界へ届いた移動が失われ、全員が1人目の出現地点に重なる）
 	if _online():
-		_enter.rpc(new_stage_id, run_id, overworld_state().to_dict())
+		_enter.rpc(
+			new_stage_id, run_id, overworld_state().to_dict(), world.def.variant.identity(stage_id)
+		)
 	for player_id in players:
 		_teleport(player_id, arrival_for(player_id), cave_return.yaw)
 	_broadcast_party()
@@ -175,7 +179,7 @@ func is_cleared() -> bool:
 	return _clear_timer >= 0.0
 
 
-func _build(new_stage_id: String, run_id: String) -> void:
+func _build(new_stage_id: String, run_id: String, variant: StageVariant = null) -> void:
 	var me := local_id()
 	if world != null:
 		world.queue_free()
@@ -188,7 +192,7 @@ func _build(new_stage_id: String, run_id: String) -> void:
 	hub_vote = StagePickVote.new()
 	hub_pick = {}
 	world = StageWorld.new()
-	world.setup(_def_for(new_stage_id))
+	world.setup(_def_for(new_stage_id, variant))
 	objectives = StageObjectives.build(world.def)
 	_objective_counts = PackedInt32Array()
 	world.vote_request = request_vote
@@ -216,7 +220,9 @@ func _build(new_stage_id: String, run_id: String) -> void:
 func _present_players() -> PackedInt32Array:
 	if world == null:
 		return PackedInt32Array([RuleLedger.PLAYER_ID])
-	return world.ledger.players()
+	var players := connected_players() if _online() and is_authority() else world.ledger.players()
+	players.sort()
+	return players
 
 
 ## 洞くつの地図でステージを選んだ（自分の画面。ひとり・ホストはすぐ入り、参加者は投票。StagePickVote.pick）。
@@ -232,8 +238,10 @@ func choose_stage(chosen: String) -> void:
 ## 洞くつの地図のステージの一覧（参加者はホストから届いた広場の様子で決める。WorldMap.entries_for）。
 func map_entries(world_id: String) -> Array[WorldMap.Entry]:
 	var entries := WorldMap.entries_for(overworld_state(), world_id)
+	var players := _present_players()
 	for entry in entries:
-		entry.personal_best = ReplayTime.best(progress, entry.stage_id)
+		var key := StageCatalog.layout_for(entry.stage_id, players, classic_stages).record_key()
+		entry.personal_best = ReplayTime.best(progress, entry.stage_id, key)
 	return entries
 
 
@@ -252,13 +260,12 @@ func overworld_state() -> OverworldState:
 
 
 ## ステージの定義。広場だけは、いまの進行から組み立てる。
-func _def_for(new_stage_id: String) -> StageDef:
+func _def_for(new_stage_id: String, variant: StageVariant) -> StageDef:
 	if new_stage_id == StageCatalog.HUB_ID:
-		return Overworld.build(overworld_state())
-	return StageCatalog.by_id(new_stage_id)
-
-
-# --- 毎フレーム（権威） --------------------------------------------------------
+		var hub := Overworld.build(overworld_state())
+		hub.variant = StageVariant.new([], classic_stages)
+		return hub
+	return StageCatalog.by_id(new_stage_id, variant)
 
 
 func _physics_process(delta: float) -> void:
@@ -359,9 +366,6 @@ func _rescue_in_hub() -> void:
 			_teleport(player_id, arrival_for(player_id), cave_return.yaw)
 
 
-# --- このステージから出る・最初から ------------------------------------------
-
-
 ## メニューの「このステージから出る」。ひとり・ホストならすぐ全員で、入ったステージのワールドの洞くつの前へ戻る。
 ## 参加者はホストへ送り、投票になる（過半数。「チェックポイントからやり直す」と同じ母数・30 秒）。
 func request_leave_stage() -> void:
@@ -388,9 +392,6 @@ func tell_everyone(text: String) -> void:
 	world.message_posted.emit(text)
 	if _online() and net.is_host():
 		_say.rpc(text)
-
-
-# --- 全員復活・全員リセット ------------------------------------------------
 
 
 func _on_checkpoint_interacted(player_id: int, cp: String) -> void:
@@ -449,33 +450,7 @@ func _vote_as(player_id: int, seen_resets: int) -> void:
 
 
 func _apply_reset(decision: PartyResetDecision) -> void:
-	var start: Dictionary = _snapshots[PartyLifecycle.STAGE_START]
-	var saved: Dictionary = _snapshots.get(decision.checkpoint_id, start)
-	var at := (
-		world.checkpoint_position(decision.checkpoint_id)
-		if decision.checkpoint_id != PartyLifecycle.STAGE_START
-		else world.spawn_for(RuleLedger.PLAYER_ID)
-	)
-	WorldSnapshot.apply(world, saved["world"] as Dictionary)
-	loadout.restore_state(saved["loadout"] as Dictionary)
-	# 鳴らした鐘も、その時点に戻す（やり直したのに「鳴らした」まま数えない）
-	world.activated = (saved.get("activated", PackedStringArray()) as PackedStringArray).duplicate()
-	for player_id in decision.active_player_ids:
-		if not world.ledger.has_entity(player_id):
-			world.ledger.register_player(player_id)
-		elif not world.ledger.players().has(player_id):
-			world.ledger.set_player_present(player_id, true)
-	# いない人（抜けた・通信が切れたまま）の手元は、戻った先のチェックポイントに置く（拾える）
-	for player_id in world.ledger.players():
-		if not decision.active_player_ids.has(player_id):
-			world.ledger.set_player_present(player_id, false, at)
-	for player_id in decision.joined_player_ids:
-		loadout.give_start(world.ledger, player_id, decision.active_player_ids.find(player_id))
-	if decision.headcount_changed():
-		loadout.rebuild_helpers(world.ledger, decision.headcount)
-	for i in decision.active_player_ids.size():
-		_teleport(decision.active_player_ids[i], at + Vector3(0.8 * i, 0.3, 0.0))
-	world.message_posted.emit("チェックポイントからやり直します（世界も元に戻りました）")
+	DirectorReset.apply(self, decision)
 
 
 func _capture() -> Dictionary:
@@ -486,13 +461,12 @@ func _capture() -> Dictionary:
 	}
 
 
-# --- クリアと報酬 -----------------------------------------------------------
-
-
 func _on_clear() -> void:
 	var rewards := StageRunRewards.new(stage_id, stage_run_id)
 	var statuses := PartyExit.reward_statuses(lifecycle, world.ledger.players())
-	rewards.settle(statuses, tracker.metrics(), int(Time.get_unix_time_from_system()))
+	var metrics := tracker.metrics()
+	metrics.layout = world.def.variant.record_key()
+	rewards.settle(statuses, metrics, int(Time.get_unix_time_from_system()))
 	_runs.append(rewards)
 	_clear_timer = RETURN_DELAY
 	var text := "クリア！ %s（目安 %d 分）" % [ReplayTime.clock(tracker.seconds), world.def.target_minutes]
@@ -543,7 +517,9 @@ func _apply_reward(event: Dictionary) -> bool:
 			and event.get("stage_id") == stage_id
 			and result.improved_axes.has(PlayerProgress.AXIS_FASTEST)
 		):
-			world.personal_best.emit(ReplayTime.best(progress, stage_id))
+			world.personal_best.emit(
+				ReplayTime.best(progress, stage_id, world.def.variant.record_key())
+			)
 	return result.should_acknowledge()
 
 
@@ -555,9 +531,6 @@ func connected_players() -> PackedInt32Array:
 			if player_id != local_id() and net.session.peer_of_player(player_id) != -1:
 				result.append(player_id)
 	return result
-
-
-# --- オンライン -------------------------------------------------------------
 
 
 ## ホスト移譲に備えて、進行の状態をまるごと書き出す（ホストが参加者へ定期的に配る）。
@@ -598,7 +571,8 @@ func _on_player_joined(player_id: int) -> void:
 			net.session.peer_of_player(player_id),
 			stage_id,
 			stage_run_id,
-			overworld_state().to_dict()
+			overworld_state().to_dict(),
+			world.def.variant.identity(stage_id)
 		)
 	if in_stage():
 		if (
@@ -606,7 +580,8 @@ func _on_player_joined(player_id: int) -> void:
 			or lifecycle.state_of(player_id) == PartyLifecycle.State.LEFT
 		):
 			lifecycle.join(player_id)
-			world.message_posted.emit(_name(player_id) + "が来ました（次にチェックポイントからやり直すと合流）")
+			var how := "次にチェックポイントからやり直すと合流" if lifecycle.join_on_reset else "「このステージを最初から」で協力に合流"
+			world.message_posted.emit(_name(player_id) + "が来ました（" + how + "）")
 		else:
 			lifecycle.reconnect(player_id)
 	if not _known_players.has(player_id):
@@ -673,12 +648,24 @@ func _name(player_id: int) -> String:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _enter(new_stage_id: String, run_id: String, overworld: Dictionary) -> void:
-	if StageCatalog.by_id(new_stage_id) == null:
+func _enter(
+	new_stage_id: String, run_id: String, overworld: Dictionary, layout: Dictionary
+) -> void:
+	var variant := StageCatalog.decode_layout(new_stage_id, layout)
+	if variant == null:
+		if world != null:
+			world.message_posted.emit("ステージの配置が一致しません。同じバージョンで参加してください")
 		return
+	if (
+		world != null
+		and run_id == stage_run_id
+		and not variant.matches(stage_id, world.def.variant.identity(stage_id))
+	):
+		return
+	classic_stages = variant.classic
 	_remote_overworld = overworld
 	if new_stage_id != stage_id or run_id != stage_run_id or world == null:
-		_build(new_stage_id, run_id)
+		_build(new_stage_id, run_id, variant)
 		lifecycle = PartyLifecycle.new()
 		party_changed.emit()
 

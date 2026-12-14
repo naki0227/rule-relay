@@ -44,7 +44,13 @@ static func describe(d: PartyDirector) -> String:
 		if state == PartyLifecycle.State.DEAD_SPECTATING:
 			parts.append("観戦中（仲間が台座で %s を押すと復活）" % InputMode.key(&"interact"))
 		elif state == PartyLifecycle.State.WAITING_SPECTATOR:
-			parts.append("観戦中（次にチェックポイントからやり直すと合流）")
+			parts.append(
+				(
+					"観戦中（次にチェックポイントからやり直すと合流）"
+					if d.lifecycle.join_on_reset
+					else "観戦中（「このステージを最初から」で協力に合流）"
+				)
+			)
 		if d.lifecycle.is_vote_open():
 			(
 				parts
@@ -76,7 +82,7 @@ static func describe(d: PartyDirector) -> String:
 		and d.last_clear_text == ""
 		and not d.lifecycle.is_vote_open()
 	):
-		var best := ReplayTime.best(d.progress, d.stage_id)
+		var best := ReplayTime.best(d.progress, d.stage_id, d.world.def.variant.record_key())
 		if best != "":
 			var elapsed := int(d.tracker.seconds)
 			return text + "\n%d:%02d　自己ベスト %s" % [elapsed / 60, elapsed % 60, best]

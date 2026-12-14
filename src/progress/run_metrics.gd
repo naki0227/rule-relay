@@ -12,6 +12,8 @@ var abilities_used: int = 0
 var hand_offs: int = 0
 ## クリア時の正式参加人数（StageRunRewards.settle が報酬対象の人数で上書きする）
 var party_size: int = 1
+## 入場時に固定した配置の記録枠。空なら旧配置（旧セーブと同じ）。
+var layout: String = ""
 ## この走行で拾った収集品の ID
 var collectibles: PackedStringArray = PackedStringArray()
 
@@ -55,6 +57,7 @@ func to_dict() -> Dictionary:
 		"abilities_used": abilities_used,
 		"hand_offs": hand_offs,
 		"party_size": party_size,
+		"layout": layout,
 		"collectibles": Array(collectibles),
 	}
 
@@ -72,6 +75,7 @@ static func from_dict(data: Dictionary) -> RunMetrics:
 	metrics.abilities_used = int(data["abilities_used"])
 	metrics.hand_offs = int(data["hand_offs"])
 	metrics.party_size = int(data["party_size"])
+	metrics.layout = str(data.get("layout", ""))
 	for item: Variant in picked:
 		if item is String:
 			metrics.collectibles.append(item as String)

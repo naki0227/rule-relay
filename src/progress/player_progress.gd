@@ -168,10 +168,13 @@ func applied_event_count() -> int:
 
 
 ## 記録 1 項目: {"value", "party_size", "stage_run_id"}。記録が無ければ空。
-func record(stage_id: String, axis: String) -> Dictionary:
+func record(stage_id: String, axis: String, layout: String = "") -> Dictionary:
 	if not _stages.has(stage_id):
 		return {}
-	var records: Dictionary = _stages[stage_id].get("records", {})
+	var stage: Dictionary = _stages[stage_id]
+	var records: Dictionary = stage.get("records", {})
+	if layout != "":
+		records = (stage.get("variant_records", {}) as Dictionary).get(layout, {})
 	var entry: Dictionary = records.get(axis, {})
 	return entry.duplicate()
 
@@ -228,7 +231,11 @@ static func from_dict(data: Dictionary) -> PlayerProgress:
 func _stage_entry(stage_id: String) -> Dictionary:
 	if not _stages.has(stage_id):
 		_stages[stage_id] = {
-			"first_cleared_at": -1, "clear_count": 0, "records": {}, "party_sizes": []
+			"first_cleared_at": -1,
+			"clear_count": 0,
+			"records": {},
+			"variant_records": {},
+			"party_sizes": []
 		}
 	return _stages[stage_id]
 
@@ -254,6 +261,13 @@ func _update_records(
 	stage: Dictionary, metrics: RunMetrics, run_id: String, result: ClearResult
 ) -> void:
 	var records: Dictionary = stage["records"]
+	if metrics.layout != "":
+		if not stage.has("variant_records"):
+			stage["variant_records"] = {}
+		var variants := stage["variant_records"] as Dictionary
+		if not variants.has(metrics.layout):
+			variants[metrics.layout] = {}
+		records = variants[metrics.layout] as Dictionary
 	for axis: String in RECORD_AXES:
 		var value := metrics.axis_value(RECORD_AXES[axis])
 		var best: Dictionary = records.get(axis, {})
@@ -275,9 +289,8 @@ func _sorted(set_key: String) -> PackedStringArray:
 
 
 ## JSON を通ると整数が小数になるので、数を int に戻して形をそろえる。
-static func _normalized_stage(entry: Dictionary) -> Dictionary:
+static func _normalized_records(raw_records: Variant) -> Dictionary:
 	var records: Dictionary = {}
-	var raw_records: Variant = entry.get("records", {})
 	if raw_records is Dictionary:
 		for axis: Variant in raw_records:
 			var best: Variant = (raw_records as Dictionary)[axis]
@@ -288,6 +301,17 @@ static func _normalized_stage(entry: Dictionary) -> Dictionary:
 					"party_size": int(record_entry.get("party_size", 1)),
 					"stage_run_id": str(record_entry.get("stage_run_id", "")),
 				}
+	return records
+
+
+static func _normalized_stage(entry: Dictionary) -> Dictionary:
+	var records := _normalized_records(entry.get("records", {}))
+	var variants := {}
+	var raw: Variant = entry.get("variant_records", {})
+	if raw is Dictionary:
+		for key: Variant in raw:
+			if key is String and key != "":
+				variants[key] = _normalized_records((raw as Dictionary)[key])
 	var sizes: Array = []
 	var raw_sizes: Variant = entry.get("party_sizes", [])
 	if raw_sizes is Array:
@@ -299,5 +323,6 @@ static func _normalized_stage(entry: Dictionary) -> Dictionary:
 		"first_cleared_at": int(entry.get("first_cleared_at", -1)),
 		"clear_count": maxi(0, int(entry.get("clear_count", 0))),
 		"records": records,
+		"variant_records": variants,
 		"party_sizes": sizes,
 	}

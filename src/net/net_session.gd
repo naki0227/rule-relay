@@ -15,6 +15,9 @@ signal join_refused
 signal state_changed(generation: int)
 signal result_received(seq: int, result: Dictionary)
 
+## 新旧で別の地形・entity順を同じ部屋に持ち込まない。旧版は引数なし（0）で拒否。
+const PROTOCOL := 1
+
 var ledger: RuleLedger
 ## 自分のプレイヤー ID（参加前は -1）。
 var player_id: int = -1
@@ -137,26 +140,32 @@ func close() -> void:
 
 
 func _on_connected() -> void:
-	_request_join.rpc_id(1, _session_key)
+	_request_join.rpc_id(1, _session_key, PROTOCOL)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _request_join(session_key: String) -> void:
+func _request_join(session_key: String, protocol: int = 0) -> void:
 	if not is_host():
 		return
 	var peer := multiplayer.get_remote_sender_id()
+	if protocol != PROTOCOL:
+		_refuse.rpc_id(peer)
+		return
 	var id := _roster.join(ledger, session_key, peer)
 	if id == -1:
 		_refuse.rpc_id(peer)
 		return
 	player_joined.emit(id)
 	generation += 1
-	_welcome.rpc_id(peer, id)
+	_welcome.rpc_id(peer, id, PROTOCOL)
 	_broadcast()
 
 
 @rpc("authority", "call_remote", "reliable")
-func _welcome(assigned_id: int) -> void:
+func _welcome(assigned_id: int, protocol: int = 0) -> void:
+	if protocol != PROTOCOL:
+		join_refused.emit()
+		return
 	player_id = assigned_id
 	joined.emit(player_id)
 

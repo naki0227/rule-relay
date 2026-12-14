@@ -41,6 +41,8 @@ const VOTE_TIME_LIMIT: float = 30.0
 ## 上の仮の既定値。テストや将来の設定で部屋ごとに切り替えられるように変数にしてある。
 var revive_at_older_checkpoints: bool = REVIVE_AT_OLDER_CHECKPOINTS
 var dead_can_vote: bool = DEAD_CAN_VOTE
+## ソロ専用面の途中参加は「最初から」の新runで合流。CPでは現在の配置・人数を守る。
+var join_on_reset := true
 var survivors_can_reset_early: bool = SURVIVORS_CAN_RESET_EARLY
 var vote_time_limit: float = VOTE_TIME_LIMIT
 
@@ -339,6 +341,7 @@ func to_dict() -> Dictionary:
 		"yes_votes": votes,
 		"reset_count": _reset_count,
 		"headcount": _headcount,
+		"join_on_reset": join_on_reset,
 		"pending_reset": _pending_reset.to_dict() if _pending_reset != null else {},
 	}
 
@@ -359,6 +362,7 @@ static func from_dict(data: Dictionary) -> PartyLifecycle:
 		lc._yes_votes[id] = true
 	lc._reset_count = int(data["reset_count"])
 	lc._headcount = int(data["headcount"])
+	lc.join_on_reset = bool(data.get("join_on_reset", true))
 	var pending := data["pending_reset"] as Dictionary
 	if not pending.is_empty():
 		lc._pending_reset = PartyResetDecision.from_dict(pending)
@@ -376,7 +380,7 @@ func _is_formal_present(state: State) -> bool:
 ## 仮（7-2・4.3）: 生存者が0人で、死亡観戦か途中待機の人が部屋にいれば戻す
 ## （正式参加者が全員抜けて待機の人だけが残った場合も、待機の人を合流させて戻す）。
 func _after_change() -> void:
-	var waiting := players_in(State.WAITING_SPECTATOR).size()
+	var waiting := players_in(State.WAITING_SPECTATOR).size() if join_on_reset else 0
 	var someone_here := players_in(State.DEAD_SPECTATING).size() + waiting > 0
 	if players_in(State.ACTIVE).is_empty() and someone_here:
 		_full_reset(PartyResetDecision.Reason.NO_ONE_ALIVE)
@@ -410,10 +414,11 @@ func _full_reset(reason: PartyResetDecision.Reason) -> void:
 	var d := PartyResetDecision.new()
 	d.reason = reason
 	d.checkpoint_id = latest_checkpoint()
-	d.joined_player_ids = players_in(State.WAITING_SPECTATOR)
+	if join_on_reset:
+		d.joined_player_ids = players_in(State.WAITING_SPECTATOR)
 	for id: int in _states.keys():
 		var state: State = _states[id]
-		if _is_formal_present(state) or state == State.WAITING_SPECTATOR:
+		if _is_formal_present(state) or (join_on_reset and state == State.WAITING_SPECTATOR):
 			_states[id] = State.ACTIVE
 	for id: int in _state_before_disconnect.keys():
 		_state_before_disconnect[id] = State.ACTIVE

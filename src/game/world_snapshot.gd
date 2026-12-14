@@ -24,6 +24,7 @@ static func capture(w: GameWorld) -> Dictionary:
 	for bell in w.bells:
 		bell_states.append(bell.capture_state())
 	return {
+		"layout": _layout(w),
 		"promoted": w.promoted.duplicate(),
 		"ledger": w.ledger.snapshot(),
 		"creatures": creature_states,
@@ -39,7 +40,23 @@ static func capture(w: GameWorld) -> Dictionary:
 	}
 
 
+static func _layout(w: GameWorld) -> Dictionary:
+	if not w is StageWorld:
+		return {}
+	var stage := (w as StageWorld).def
+	return stage.variant.identity(stage.stage_id)
+
+
+static func matches(w: GameWorld, snapshot: Dictionary) -> bool:
+	if not w is StageWorld:
+		return (snapshot.get("layout", {}) as Dictionary).is_empty()
+	var stage := (w as StageWorld).def
+	return stage.variant.matches(stage.stage_id, snapshot.get("layout", {}) as Dictionary)
+
+
 static func apply(w: GameWorld, snapshot: Dictionary) -> void:
+	if not matches(w, snapshot):
+		return
 	# 地形から動くブロックにしたセル: 保存時に地形だったものは地形へ戻し、保存時にブロックだったものはブロックにする
 	var saved := snapshot.get("promoted", {}) as Dictionary
 	if w.terrain != null:
