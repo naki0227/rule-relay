@@ -4,74 +4,26 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
-    inputs:
-      release_tag:
-        description: "Private playtest version (e.g. v0.5.3). Run from main."
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ inputs.release_tag || '' }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   GODOT_VERSION: "4.6.3"
-  BUILDS_REPO: naki0227/rule-relay-builds
-  STAGING_TAG: rr-stage-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   checks:
     name: format / lint / static / test / build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
-    environment: ${{ github.event_name == 'workflow_dispatch' && 'private-playtest' || 'ci' }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-
-      - name: Verify the playtest version on main
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          TAG: ${{ inputs.release_tag }}
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Use vMAJOR.MINOR.PATCH"; exit 1; }
-          python3 tools/release_version.py verify-tag "$TAG" --github
-
-      - name: Check authorization for the private build repository
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          [[ -n "$GH_TOKEN" ]] || { echo "::error::Set RULE_RELAY_RELEASE_TOKEN in the private-playtest environment"; exit 1; }
-          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private and accessible"; exit 1; }
-
-      - name: Check macOS signing secrets (playtest only)
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          MACOS_DEVELOPER_ID_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
-          MACOS_DEVELOPER_ID_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_PASSWORD }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_P8: ${{ secrets.ASC_P8 }}
-        run: |
-          missing=()
-          for name in MACOS_DEVELOPER_ID_P12_BASE64 MACOS_DEVELOPER_ID_PASSWORD ASC_KEY_ID ASC_ISSUER_ID ASC_P8; do
-            if [ -z "${!name:-}" ]; then
-              missing+=("$name")
-            fi
-          done
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::error title=Mac の署名の Secrets が足りません::タグ ${{ inputs.release_tag }} の Release には署名と公証を済ませた Mac 版が要ります。未登録: ${missing[*]}（登録の仕方は docs/macos-signing.md）"
-            exit 1
-          fi
-          echo "Mac の署名と公証に要る Secrets は 5 つともあります"
 
       - uses: actions/setup-python@v6
         with:
@@ -94,17 +46,9 @@ jobs:
         run: tools/install_godot.sh "$HOME/godot"
 
       - name: Run quality gate (no executable artifacts)
-        if: github.event_name != 'workflow_dispatch'
         env:
           TEST_SHARD_TIMEOUT: "1200"
         run: GODOT="$HOME/godot/godot" tools/check.sh --jobs=4
-
-      - name: Run release quality gate and export all three platforms
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          TEST_SHARD_TIMEOUT: "1200"
-        run: GODOT="$HOME/godot/godot" tools/check.sh --build --jobs=4
 
       - name: Upload logs
         if: always()
@@ -113,217 +57,3 @@ jobs:
           name: godot-logs
           path: build/logs
           if-no-files-found: ignore
-
-
-      - name: Store intermediate builds in a private draft
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private"; exit 1; }
-          mkdir -p stage
-          tar -czf stage/windows.tar.gz -C build/windows .
-          tar -czf stage/linux.tar.gz -C build/linux .
-          cp build/macos/rule-relay.zip stage/macos-unsigned.zip
-          gh release create "$STAGING_TAG" stage/* -R "$BUILDS_REPO" --target main --draft \
-            --title "$STAGING_TAG (CI staging)" --notes "Temporary transfer for workflow run $GITHUB_RUN_ID"
-
-  windows-smoke:
-    name: Windows launch smoke test
-    needs: checks
-    runs-on: windows-latest
-    timeout-minutes: 15
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    environment: private-playtest
-    steps:
-
-      - name: Fetch Windows build from the private draft
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p windows.tar.gz --dir .
-          tar -xzf windows.tar.gz -C build
-
-      - name: Launch exported exe headless
-        shell: pwsh
-        run: |
-          $log = Join-Path $PWD "smoke.log"
-          $p = Start-Process -FilePath "build/rule-relay.exe" `
-            -ArgumentList @("--headless", "--quit-after", "300", "--log-file", $log) `
-            -Wait -PassThru
-          if (Test-Path $log) { Get-Content $log }
-          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
-          if ((Test-Path $log) -and (Select-String -Path $log -Pattern '^(SCRIPT )?ERROR:' -Quiet)) {
-            throw "errors in log"
-          }
-
-  macos-smoke:
-    name: macOS launch smoke test
-    needs: checks
-    runs-on: macos-latest
-    timeout-minutes: 15
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    environment: private-playtest
-    steps:
-
-      - name: Fetch macOS build from the private draft
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p macos-unsigned.zip --dir build
-          mv build/macos-unsigned.zip build/rule-relay.zip
-
-      - name: Launch exported app headless (solo)
-        run: |
-          cd build
-          unzip -q rule-relay.zip
-          app="$(ls -d *.app | head -n 1)"
-          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -n 1)"
-          log="$PWD/smoke.log"
-          "$bin" --headless --quit-after 300 --log-file "$log" -- --solo --profile=ci_smoke
-          cat "$log"
-          if grep -E '^(SCRIPT )?ERROR:' "$log"; then
-            echo "errors in log"
-            exit 1
-          fi
-
-
-  macos-notarize:
-    name: macOS sign and notarize (Developer ID)
-    needs: checks
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: macos-latest
-    timeout-minutes: 40
-    environment: private-playtest
-    steps:
-
-      - name: Fetch unsigned macOS build from the private draft
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p macos-unsigned.zip --dir build
-          mv build/macos-unsigned.zip build/rule-relay.zip
-
-      - name: Import Developer ID certificate
-        env:
-          P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_PASSWORD }}
-        run: |
-          kc="$RUNNER_TEMP/signing.keychain-db"
-          kc_password="$(uuidgen)"
-          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "$kc_password" "$kc"
-          security set-keychain-settings -lut 3600 "$kc"
-          security unlock-keychain -p "$kc_password" "$kc"
-          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -f pkcs12 \
-            -T /usr/bin/codesign -T /usr/bin/security
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$kc_password" "$kc" >/dev/null
-          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-          rm -f "$RUNNER_TEMP/cert.p12"
-          if ! security find-identity -v -p codesigning "$kc" | grep -q '"Developer ID Application'; then
-            echo "::error::.p12 に Developer ID Application の証明書（秘密鍵つき）がありません。Apple Distribution / Apple Development では Mac 版を配れません"
-            exit 1
-          fi
-
-      - name: Sign the app
-        run: |
-          cd build
-          unzip -q rule-relay.zip
-          app="$(ls -d *.app | head -n 1)"
-          codesign --force --deep --options runtime --timestamp \
-            --sign "Developer ID Application" "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
-
-      - name: Notarize and staple
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_P8: ${{ secrets.ASC_P8 }}
-        run: |
-          cd build
-          app="$(ls -d *.app | head -n 1)"
-          key="$RUNNER_TEMP/AuthKey.p8"
-          printf '%s' "$ASC_P8" > "$key"
-          ditto -c -k --keepParent "$app" notarize.zip
-          xcrun notarytool submit notarize.zip --key "$key" --key-id "$ASC_KEY_ID" \
-            --issuer "$ASC_ISSUER_ID" --wait --timeout 30m
-          rm -f "$key" notarize.zip
-          xcrun stapler staple "$app"
-          spctl --assess --type execute --verbose=2 "$app"
-          mkdir -p ../signed
-          ditto -c -k --keepParent "$app" ../signed/rule-relay-macos.zip
-
-      - name: Attach the signed Mac build to the private draft
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        run: gh release upload "$STAGING_TAG" -R "$BUILDS_REPO" signed/rule-relay-macos.zip
-
-      - name: Remove the signing keychain
-        if: always()
-        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
-
-  release:
-    name: Publish release to private build repository
-    needs: [checks, windows-smoke, macos-smoke, macos-notarize]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: private-playtest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
-
-      - name: Fetch staged builds from the private draft
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist/windows dist/linux dist/macos
-          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p windows.tar.gz -p linux.tar.gz -p rule-relay-macos.zip --dir .
-          tar -xzf windows.tar.gz -C dist/windows
-          tar -xzf linux.tar.gz -C dist/linux
-          mv rule-relay-macos.zip dist/macos/
-
-
-      - name: Package and check the release ZIPs (with LICENSES.txt)
-        env:
-          TAG: ${{ inputs.release_tag }}
-        run: |
-          python3 tools/check_submission.py --release-tag "$TAG" \
-            --windows-exe dist/windows/rule-relay.exe \
-            --macos-zip dist/macos/rule-relay-macos.zip \
-            --linux-bin dist/linux/rule-relay.x86_64 \
-            --out-dir release --require-notarized
-          ls -la release
-
-      - name: Publish checked files to the private repository only
-        env:
-          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
-          TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private"; exit 1; }
-          if gh release view "$TAG" -R "$BUILDS_REPO" >/dev/null 2>&1; then
-            echo "::error::Release $TAG already exists; refusing to overwrite it."
-            exit 1
-          fi
-          files=("release/rule-relay-${TAG}-windows.zip" "release/rule-relay-${TAG}-macos.zip" "release/rule-relay-${TAG}-linux.zip")
-          notes="$RUNNER_TEMP/release-notes.md"
-          printf 'Build source: %s @ %s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > "$notes"
-          if [[ -f "docs/release-notes/${TAG}.md" ]]; then
-            printf '\n' >> "$notes"
-            cat "docs/release-notes/${TAG}.md" >> "$notes"
-          fi
-          gh release create "$TAG" "${files[@]}" -R "$BUILDS_REPO" --target main \
-            --title "Rule Relay $TAG (playtest)" --notes-file "$notes" --prerelease
-          gh release delete "$STAGING_TAG" -R "$BUILDS_REPO" --yes || echo "::warning::Could not remove the private staging draft."
