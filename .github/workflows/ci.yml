@@ -3,40 +3,57 @@ name: CI
 on:
   push:
     branches: [main]
-    # v で始まるタグ（例: v0.1.0）を push すると、配布用の Release も作る（release ジョブ）
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Private playtest version (e.g. v0.5.3). Run from main."
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ inputs.release_tag || '' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   GODOT_VERSION: "4.6.3"
+  BUILDS_REPO: naki0227/rule-relay-builds
+  STAGING_TAG: rr-stage-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   checks:
     name: format / lint / static / test / build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'private-playtest' || 'ci' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
-      # タグ（v*）のときは、まずタグのコミットのプリセットがタグと同じ版かを見る（set で書き換える前）。
-      # 版を上げる PR のマージ前に Release を作ると、タグが古い版のコミットを指す（v0.3.1 で起きた）。
-      # 違えば、タグとプリセットの版と直し方を、注釈とジョブのまとめに日本語で出して止める。
-      - name: Check the tag against the presets (tag only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: python3 tools/release_version.py verify-tag "$GITHUB_REF_NAME" --github
+      - name: Verify the playtest version on main
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Use vMAJOR.MINOR.PATCH"; exit 1; }
+          python3 tools/release_version.py verify-tag "$TAG" --github
 
-      # タグ（v*）のときは、30 分の書き出しと公証を待たずに、Mac の署名に要る Secrets がそろっているかを最初に見る。
-      # 値は表示しない（名前だけ）。タグ以外（main・PR・手動）は、これまでどおり署名と公証を飛ばす。
-      - name: Check macOS signing secrets (tag only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Check authorization for the private build repository
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::Set RULE_RELAY_RELEASE_TOKEN in the private-playtest environment"; exit 1; }
+          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private and accessible"; exit 1; }
+
+      - name: Check macOS signing secrets (playtest only)
+        if: github.event_name == 'workflow_dispatch'
         env:
           MACOS_DEVELOPER_ID_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
           MACOS_DEVELOPER_ID_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_PASSWORD }}
@@ -51,7 +68,7 @@ jobs:
             fi
           done
           if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::error title=Mac の署名の Secrets が足りません::タグ ${GITHUB_REF_NAME} の Release には署名と公証を済ませた Mac 版が要ります。未登録: ${missing[*]}（登録の仕方は docs/macos-signing.md）"
+            echo "::error title=Mac の署名の Secrets が足りません::タグ ${{ inputs.release_tag }} の Release には署名と公証を済ませた Mac 版が要ります。未登録: ${missing[*]}（登録の仕方は docs/macos-signing.md）"
             exit 1
           fi
           echo "Mac の署名と公証に要る Secrets は 5 つともあります"
@@ -76,18 +93,16 @@ jobs:
       - name: Install Godot (checksum verified)
         run: tools/install_godot.sh "$HOME/godot"
 
-      # タグのときは、書き出しの前にアプリの版をタグから入れる（v0.2.1 → Mac 0.2.1・Windows 0.2.1.0）。
-      # check.sh は RELEASE_TAG があると、プリセットと書き出した exe・.app の版がタグと同じかも確かめる。
-      - name: Set app version from the tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: python3 tools/release_version.py set "$GITHUB_REF_NAME"
-
-      # テストは 4 つの Godot で並列に流す（GitHub のランナーは 4 コア。組ごとのログは build/logs/test_shard_<i>.log）
-      - name: Run quality gate and Windows / macOS / Linux export
+      - name: Run quality gate (no executable artifacts)
+        if: github.event_name != 'workflow_dispatch'
         env:
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-          # 1 組の時間切れはハングの検出用で、速さの予算ではない。テストが増えて CI の組が 570 秒前後になり、
-          # 既定の 600 秒で落ち始めたので広げる（2026-12-02、テストの失敗はなし）。
+          TEST_SHARD_TIMEOUT: "1200"
+        run: GODOT="$HOME/godot/godot" tools/check.sh --jobs=4
+
+      - name: Run release quality gate and export all three platforms
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
           TEST_SHARD_TIMEOUT: "1200"
         run: GODOT="$HOME/godot/godot" tools/check.sh --build --jobs=4
 
@@ -99,44 +114,39 @@ jobs:
           path: build/logs
           if-no-files-found: ignore
 
-      - name: Upload Windows build
-        uses: actions/upload-artifact@v5
-        with:
-          name: rule-relay-windows
-          path: build/windows
-          retention-days: 14
 
-      - name: Upload macOS build
-        uses: actions/upload-artifact@v5
-        with:
-          name: rule-relay-macos
-          path: build/macos
-          retention-days: 14
-
-      - name: Upload submission ZIPs (Windows / macOS / Linux, with LICENSES.txt)
-        uses: actions/upload-artifact@v5
-        with:
-          name: rule-relay-submission
-          path: build/submission
-          retention-days: 14
-
-      - name: Upload Linux build (Steam Deck)
-        uses: actions/upload-artifact@v5
-        with:
-          name: rule-relay-linux
-          path: build/linux
-          retention-days: 14
+      - name: Store intermediate builds in a private draft
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private"; exit 1; }
+          mkdir -p stage
+          tar -czf stage/windows.tar.gz -C build/windows .
+          tar -czf stage/linux.tar.gz -C build/linux .
+          cp build/macos/rule-relay.zip stage/macos-unsigned.zip
+          gh release create "$STAGING_TAG" stage/* -R "$BUILDS_REPO" --target main --draft \
+            --title "$STAGING_TAG (CI staging)" --notes "Temporary transfer for workflow run $GITHUB_RUN_ID"
 
   windows-smoke:
     name: Windows launch smoke test
     needs: checks
     runs-on: windows-latest
     timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: private-playtest
     steps:
-      - uses: actions/download-artifact@v5
-        with:
-          name: rule-relay-windows
-          path: build
+
+      - name: Fetch Windows build from the private draft
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p windows.tar.gz --dir .
+          tar -xzf windows.tar.gz -C build
 
       - name: Launch exported exe headless
         shell: pwsh
@@ -156,11 +166,18 @@ jobs:
     needs: checks
     runs-on: macos-latest
     timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: private-playtest
     steps:
-      - uses: actions/download-artifact@v5
-        with:
-          name: rule-relay-macos
-          path: build
+
+      - name: Fetch macOS build from the private draft
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p macos-unsigned.zip --dir build
+          mv build/macos-unsigned.zip build/rule-relay.zip
 
       - name: Launch exported app headless (solo)
         run: |
@@ -177,41 +194,25 @@ jobs:
           fi
 
 
-  # Mac 版を Developer ID で署名し、Apple の公証に通す（初回起動の「開発元を確認できません」をなくす）。
-  # main と手動実行では、Secrets が登録されるまでは何もせずに通る。PR では動かさない。
-  # タグ（v*）では Secrets が無いと通さない（checks ジョブの最初の段で、足りない名前を出して止める）。
-  # 必要な Secrets（docs/macos-signing.md）:
-  #   MACOS_DEVELOPER_ID_P12_BASE64 / MACOS_DEVELOPER_ID_PASSWORD: Developer ID Application 証明書（秘密鍵つき .p12）
-  #   ASC_KEY_ID / ASC_ISSUER_ID / ASC_P8: App Store Connect の API キー（公証に使う）
   macos-notarize:
     name: macOS sign and notarize (Developer ID)
     needs: checks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
     timeout-minutes: 40
-    env:
-      HAS_SIGNING: >-
-        ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 != '' && secrets.MACOS_DEVELOPER_ID_PASSWORD != ''
-        && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_P8 != '' }}
-      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    environment: private-playtest
     steps:
-      - name: Signing secrets are not set yet
-        if: env.HAS_SIGNING != 'true'
-        run: |
-          if [ "$IS_TAG" = "true" ]; then
-            echo "::error::タグの Release には署名と公証が要りますが、Secrets が足りません（docs/macos-signing.md）"
-            exit 1
-          fi
-          echo "::notice::署名用の Secrets が未登録なので、署名と公証を飛ばしました（docs/macos-signing.md）"
 
-      - uses: actions/download-artifact@v5
-        if: env.HAS_SIGNING == 'true'
-        with:
-          name: rule-relay-macos
-          path: build
+      - name: Fetch unsigned macOS build from the private draft
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p macos-unsigned.zip --dir build
+          mv build/macos-unsigned.zip build/rule-relay.zip
 
       - name: Import Developer ID certificate
-        if: env.HAS_SIGNING == 'true'
         env:
           P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_PASSWORD }}
@@ -233,7 +234,6 @@ jobs:
           fi
 
       - name: Sign the app
-        if: env.HAS_SIGNING == 'true'
         run: |
           cd build
           unzip -q rule-relay.zip
@@ -243,7 +243,6 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
 
       - name: Notarize and staple
-        if: env.HAS_SIGNING == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -262,50 +261,43 @@ jobs:
           mkdir -p ../signed
           ditto -c -k --keepParent "$app" ../signed/rule-relay-macos.zip
 
-      - name: Upload signed macOS build
-        if: env.HAS_SIGNING == 'true'
-        uses: actions/upload-artifact@v5
-        with:
-          name: rule-relay-macos-signed
-          path: signed
-          retention-days: 30
+      - name: Attach the signed Mac build to the private draft
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: gh release upload "$STAGING_TAG" -R "$BUILDS_REPO" signed/rule-relay-macos.zip
 
       - name: Remove the signing keychain
-        if: always() && env.HAS_SIGNING == 'true'
+        if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
-  # タグ（v*）を push したときだけ: Windows 版・署名と公証済みの Mac 版・Linux 版（Steam Deck）を Release に並べる。
-  # ZIP は提出用と同じ tools/check_submission.py で作って確かめる（LICENSES.txt の同梱・秘密や原本が無い・Steam が無い・
-  # Mac の .app に署名と公証の票がある・exe と .app の版がタグと同じ）。Mac 版は macos-notarize ジョブの ZIP を使う。
   release:
-    name: GitHub Release (tag)
+    name: Publish release to private build repository
     needs: [checks, windows-smoke, macos-smoke, macos-notarize]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: write
+    environment: private-playtest
     steps:
       - uses: actions/checkout@v5
-
-      - uses: actions/download-artifact@v5
         with:
-          name: rule-relay-windows
-          path: dist/windows
+          persist-credentials: false
 
-      - uses: actions/download-artifact@v5
-        with:
-          name: rule-relay-macos-signed
-          path: dist/macos
 
-      - uses: actions/download-artifact@v5
-        with:
-          name: rule-relay-linux
-          path: dist/linux
+      - name: Fetch staged builds from the private draft
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/windows dist/linux dist/macos
+          gh release download "$STAGING_TAG" -R "$BUILDS_REPO" -p windows.tar.gz -p linux.tar.gz -p rule-relay-macos.zip --dir .
+          tar -xzf windows.tar.gz -C dist/windows
+          tar -xzf linux.tar.gz -C dist/linux
+          mv rule-relay-macos.zip dist/macos/
+
 
       - name: Package and check the release ZIPs (with LICENSES.txt)
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.release_tag }}
         run: |
           python3 tools/check_submission.py --release-tag "$TAG" \
             --windows-exe dist/windows/rule-relay.exe \
@@ -314,29 +306,24 @@ jobs:
             --out-dir release --require-notarized
           ls -la release
 
-      - name: Create the release
+      - name: Publish checked files to the private repository only
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
         run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private"; exit 1; }
+          if gh release view "$TAG" -R "$BUILDS_REPO" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
           files=("release/rule-relay-${TAG}-windows.zip" "release/rule-relay-${TAG}-macos.zip" "release/rule-relay-${TAG}-linux.zip")
-          # 版ごとのリリースノート（docs/release-notes/<タグ>.md）があれば、自動の変更一覧の前に置く
-          notes=()
-          if [ -f "docs/release-notes/${TAG}.md" ]; then
-            notes=(--notes-file "docs/release-notes/${TAG}.md")
+          notes="$RUNNER_TEMP/release-notes.md"
+          printf 'Build source: %s @ %s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > "$notes"
+          if [[ -f "docs/release-notes/${TAG}.md" ]]; then
+            printf '\n' >> "$notes"
+            cat "docs/release-notes/${TAG}.md" >> "$notes"
           fi
-          # GitHub の画面で Release を先に作った場合は、そこへ ZIP を足す。
-          # 説明文が空なら docs/release-notes/<タグ>.md で埋める。手で書いた説明文は書き換えず、
-          # ノートと違えば貼り方を警告で出す（本人の意図した編集を消さない。tools/release_version.py release-body）。
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
-            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/release-body.md"
-            python3 tools/release_version.py release-body "$TAG" --github \
-              --body-file "$RUNNER_TEMP/release-body.md" --action-file "$RUNNER_TEMP/release-body-action"
-            if [ "$(cat "$RUNNER_TEMP/release-body-action")" = "fill" ]; then
-              gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "docs/release-notes/${TAG}.md"
-            fi
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "rule-relay $TAG" \
-              --generate-notes "${notes[@]}" "${files[@]}"
-          fi
+          gh release create "$TAG" "${files[@]}" -R "$BUILDS_REPO" --target main \
+            --title "Rule Relay $TAG (playtest)" --notes-file "$notes" --prerelease
+          gh release delete "$STAGING_TAG" -R "$BUILDS_REPO" --yes || echo "::warning::Could not remove the private staging draft."
