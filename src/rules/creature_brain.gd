@@ -29,6 +29,7 @@ const LOOK_AT_PLAYER_RANGE: float = 8.0
 class Situation:
 	extends RefCounted
 	var start: Vector2i = Vector2i.ZERO
+	var warp_entry := Vector2i.MAX
 	## マスごとの立てる高さ（地形とブロック）と、地形だけの高さ。
 	var heights: Dictionary = {}
 	var ground: Dictionary = {}
@@ -195,8 +196,29 @@ func _nest_idle(s: Situation) -> bool:
 
 func _follow_route(s: Situation) -> bool:
 	var plan := CreatureMind.plan(
-		s.start, s.heights, s.abilities, s.jump_height, s.can_climb, s.blocked, s.searching
+		s.start,
+		s.heights,
+		s.abilities,
+		s.jump_height,
+		s.can_climb,
+		s.blocked,
+		s.searching,
+		s.warp_entry
 	)
+	if s.warp_entry != Vector2i.MAX:
+		if s.start == s.warp_entry:
+			# 出口が空くまで石から離れない。転送判定は毎フレーム行われる。
+			s.decision.choice = Choice.WAIT_AT_STOP
+			return true
+		if (
+			not plan.path.is_empty()
+			and plan.path.back() == s.warp_entry
+			and not s.abilities.get(RuleAction.Kind.JUMP, false)
+		):
+			# 一枚目を渡した時点で手が届かなくならないようにする。
+			s.decision.choice = Choice.WAIT_AT_STOP
+			s.decision.needs.append(RuleAction.Kind.JUMP)
+			return true
 	if plan.path.is_empty():
 		return false
 	s.decision.choice = Choice.FOLLOW_ROUTE

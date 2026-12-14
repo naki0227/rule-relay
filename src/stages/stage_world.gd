@@ -104,6 +104,7 @@ func _ready() -> void:
 		creature.nest_throw_direction = c.nest_throw_direction
 		creature.nest_offset = c.nest_offset
 		creature.single_jump_only = c.single_jump_only
+		creature.warp_entry = c.warp_entry
 		entity_ids[c.key] = creature.entity_id
 		# 願いの行き先（巣）と一文。行き先には薄い光の柱を立てる（WishMarker）
 		creature.wish_box = def.clear_condition.carry_area(c.key)

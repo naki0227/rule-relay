@@ -63,7 +63,8 @@ static func plan(
 	jump_height: float,
 	can_climb: bool,
 	blocked_steps: Dictionary = {},
-	searching: bool = false
+	searching: bool = false,
+	waypoint: Vector2i = Vector2i.MAX
 ) -> Plan:
 	var result := Plan.new()
 	if not heights.has(start):
@@ -95,6 +96,10 @@ static func plan(
 			if h > best_height + 0.1:
 				best = next
 				best_height = h
+	# 同じ島から歩いて行ける経由地を高所より優先する。転送後は元の石へ戻らない。
+	if waypoint != Vector2i.MAX and came_from.has(waypoint):
+		best = waypoint
+		best_height = float(heights[best])
 	for cell: Vector2i in heights:
 		var dx := absi(cell.x - start.x)
 		var dz := absi(cell.y - start.y)
