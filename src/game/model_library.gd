@@ -79,3 +79,6 @@ static func tint_material(root: Node, material_name: String, color: Color) -> vo
 				var tinted := base.duplicate() as StandardMaterial3D
 				tinted.albedo_color = color
 				mesh_instance.set_surface_override_material(i, tinted)
+				# スキン付きメッシュの解放中も描画側が色を参照する。再着色時は同じキーで置換。
+				if mesh_instance.skin != null:
+					root.set_meta("tint_%d_%d" % [node.get_instance_id(), i], tinted)

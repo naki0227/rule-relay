@@ -25,7 +25,7 @@ var blocks: Dictionary[int, RuleBlock] = {}
 var creatures: Dictionary[int, Creature] = {}
 ## 鐘（音源）。F で鳴らすと、しばらく音波を出す。
 var bells: Array[Bell] = []
-## 動かない地形（どのセルも、能力を渡すと動くブロックになる）
+## 動かない地形（埋め込んだ能力ブロックだけが動く）
 var terrain: TerrainGrid
 ## 地形から動くブロックにしたセル → ブロックの ID
 var promoted: Dictionary[Vector3i, int] = {}
@@ -177,11 +177,10 @@ func terrain_target(cell: Vector3i) -> TerrainCell:
 
 
 ## 動かない地形を作る。boxes: [[最小のセル, 最大のセル, 種類], ...]（種類は grass / rock / sand / ice）。
-## どのセルも、能力を渡すと動くブロックになる（TerrainPromotion）。style_lookup はセルの見た目の値（docs/adr/0024）。
 func build_terrain(
-	boxes: Array, fixed_cells: Array[Vector3i] = [], style_lookup := Callable()
+	boxes: Array, fixed_cells: Array[Vector3i] = [], style_lookup := Callable(), inlays: Array = []
 ) -> void:
-	TerrainPromotion.build(self, boxes, fixed_cells, style_lookup)
+	TerrainPromotion.build(self, boxes, fixed_cells, style_lookup, inlays)
 	nature.terrain = terrain
 
 
@@ -371,8 +370,7 @@ func lend_to(target: Node3D, use_range: bool) -> RuleLedger.LendResult:
 	return WorldLending.lend(self, target, use_range)
 
 
-## 範囲付与で選ばれるブロック（プレビューと付与で同じ計算）。動くブロックの ID と、地形のままのセル
-## （渡すときに動くブロックになる）を分けて返す。range_spec にも使える {center, radius, layer, ids, cells}。
+## 範囲付与の動くブロック（ids）と埋め込み式の台（cells）。プレビューと付与で同じ計算。
 func range_selection(target: Node3D) -> Dictionary:
 	var center := target.global_position
 	var layer := floori(center.y - 0.5 + 0.001)
@@ -536,17 +534,18 @@ func aimed_block() -> Node3D:
 	):
 		_aim_hint = {"target": collider, "point": hit["position"]}
 		return collider
-	# 付与先に当たらなかったら、照準の近くの生き物・ブロックを選ぶ（地形のセルより優先する）
-	var assisted := AimAssist.pick(self, cam)
-	if assisted != null:
-		return assisted
+	# 金縁のブロックに直接当たったときは、近くの動物への補助より優先。
 	if collider != null and terrain != null and terrain.is_terrain_body(collider):
 		var cell := TerrainGrid.cell_at_hit(hit["position"] as Vector3, hit["normal"] as Vector3)
-		if terrain.is_lendable(cell):  # 動かせない縁のセルは狙わない（土台と同じ）
+		if terrain.is_lendable(cell):
+			if terrain.sandbox:
+				var assisted := AimAssist.pick(self, cam)
+				if assisted != null:
+					return assisted
 			_terrain_target.point_at(cell)
 			_aim_hint = {"target": _terrain_target, "cell": cell, "point": hit["position"]}
 			return _terrain_target
-	return null
+	return AimAssist.pick(self, cam)
 
 
 ## 照準の光線が target に当たった点（当たっていなければ null）。投げたメダルはここを狙う。

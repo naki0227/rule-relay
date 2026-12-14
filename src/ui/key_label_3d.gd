@@ -14,6 +14,8 @@ const GONE_AT: float = 2.0
 ## チェックポイントの「チェックポイント」が、台座のそばで画面の端からはみ出すほど大きくなり、照準の下の案内に
 ## 重なっていた（2026-11-22 の通し）。広場の立て札は HubLabels が決めるので切る。
 var fit_to_camera: bool = true
+## 台座を通り過ぎたときに看板が旅人や照準にかぶらないようにする。
+var hide_near_player: GameWorld
 
 var template: String = "":
 	set(value):
@@ -27,6 +29,10 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		fit(cam.global_position.distance_to(global_position))
+		if hide_near_player != null and hide_near_player.player != null:
+			var offset := global_position - hide_near_player.player.global_position
+			if absf(offset.y) < 3.0 and Vector2(offset.x, offset.z).length() < 3.0:
+				visible = false
 
 
 ## カメラとのきょりに合わせて、大きさと濃さを決める（テストからも呼ぶ）。

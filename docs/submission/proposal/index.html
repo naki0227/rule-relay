@@ -160,7 +160,7 @@
           <path d="M70 50 L118 42"/><path d="M70 45 Q160 0 228 26"/><path d="M70 64 Q160 110 226 92"/>
         </g>
       </svg>
-      <p>地形のセルを含むどのブロックにも、動物にも、仲間にも（承認なし）。</p>
+      <p>金縁のブロック・発射台・動物・仲間。通常の地面と崖は固定。</p>
     </div>
     <div class="card">
       <h3>3 つの発動方式</h3>
@@ -374,7 +374,7 @@
     <figure class="shot"><img src="../../images/w1-teaching/03-intro-lend.png" alt=""><figcaption>1-1 ジャンプ・ブロックに渡す</figcaption></figure>
     <figure class="shot"><img src="../../images/w1-teaching/04-relay-take-back.png" alt=""><figcaption>1-2 F で取る</figcaption></figure>
     <figure class="shot"><img src="../../images/w1-teaching/07-steps-critter.png" alt=""><figcaption>1-3 繰り返し・W/A/S/D・動物</figcaption></figure>
-    <figure class="shot"><img src="../../images/w1-teaching/08-path-ground.png" alt=""><figcaption>1-4 地面に渡す・範囲</figcaption></figure>
+    <figure class="shot"><img src="../../images/w1-teaching/08-path-ground.png" alt=""><figcaption>1-4 金縁の台に渡す・範囲</figcaption></figure>
     <figure class="shot"><img src="../../images/w1-teaching/09-hill-throw.png" alt=""><figcaption>1-5 投げる・装備</figcaption></figure>
     <figure class="shot"><img src="../../images/w1-teaching/11-quarry-ban.png" alt=""><figcaption>1-6 禁止</figcaption></figure>
   </div>
@@ -416,7 +416,7 @@
       </div>
       <div class="card">
         <h3>3D モデルはスクリプトで作る</h3>
-        <p>Blender の Python スクリプトで生成した自作のモデル 50 点とアイコン。画像生成 AI・3D 生成 AI は使っていない。</p>
+        <p>主人公・うさぎ・子ひつじ・能力ブロックは Tripo で生成し、Blender で加工。ほかのモデルとアイコンは Blender の Python スクリプトで作成。</p>
       </div>
       <div class="card">
         <h3>音</h3>
@@ -493,17 +493,17 @@
       <td>効果音は AI が測定値で選んだ（足音 4 つは本人が指定）。BGM は仮の選曲。本人の試聴 <span class="mark fill">【記入】</span></td>
     </tr>
     <tr>
-      <th>ChatGPT<br><small>OpenAI</small></th>
-      <td><span class="mark fill">【記入】</span></td>
-      <td>企画の相談（仕様は本人が選択）</td>
-      <td>2026-11-17</td>
-      <td>本人が仕様を選択</td>
+      <th>ChatGPT<br>Codex<br><small>OpenAI</small></th>
+      <td><span class="mark fill">【記入】</span><br>Codex は GPT-6（詳細版要確認）</td>
+      <td>企画相談。Codex は操作・記録・タイトル・メダル演出・導入と島の移動の設計、コード生成、UIと解放条件の調整、追加3点のモデル加工、検証用CLI、フレーム計測、テストと試遊資料</td>
+      <td>2026-11-17<br>2026-12-12</td>
+      <td>仕様は本人が選択。12月分は実機確認待ち</td>
     </tr>
   </table>
   <div class="grid" style="grid-template-columns: repeat(3, 1fr); margin-top:5mm">
-    <div class="card leaf"><h3>使っていないもの</h3><p>画像生成 AI・3D 生成 AI（モデルとアイコンはスクリプトで生成）。ゲームの中で動く AI もない。この企画書の図も HTML と SVG で描いた。</p></div>
+    <div class="card leaf"><h3>Tripo（2026-12-05〜）</h3><p>Studio HD（v3.5-20261108）でテキストから主人公・うさぎ・子ひつじ・能力ブロックの形状とテクスチャを生成。骨格・動作・色分けは Blender で追加。</p></div>
     <div class="card"><h3>ライセンスと権利</h3><p>生成音声のモデルは Stability AI Community License。特定の個人の声・作家の作風を真似る指示は出していない <span class="mark fill">【記入】</span> 本人の最終確認</p></div>
-    <div class="card honey"><h3>ガイドラインは策定中</h3><p>2026-11-22 時点の公式の AI 利用ガイドラインは「策定中」。確定版（2026-12-15 以降）で読み直す <span class="mark">【要確認】</span></p></div>
+    <div class="card honey"><h3>AI 利用ガイドライン</h3><p>2026年12月11日確定版に基づき、使用ツールとモデル・版、使用工程と用途、使用時期を申告する。</p></div>
   </div>
   <div class="foot"><span>出典: docs/ai-usage.md、proposal-draft 3.6、docs/submission/checklist.md 3</span><span>13</span></div>
 </section>
@@ -543,7 +543,7 @@
       <div class="card" style="font-size:9.6pt">
         <h3>協力で遊ぶ（2〜4 人）</h3>
         <p>タイトルの「友だちと遊ぶ」→ ホストは「部屋を作る」。参加者はホストの IP アドレスを入れて「部屋に入る」（ポート 24565）。インターネット越しはホスト側で UDP 24565 のポート開放が要る。1 台で試すなら 2 つ起動し、2 つ目は記録の名前を変えて 127.0.0.1 に入る。</p>
-        <p class="note" style="margin-top:1mm">審査員向けに 1 台で 2 つ起動する手順を載せるか <span class="mark open">【未決】</span>　試遊版は全ステージが開いている。提出版の開き方 <span class="mark open">【未決】</span></p>
+        <p class="note" style="margin-top:1mm">審査員向けに 1 台で 2 つ起動する手順を載せるか <span class="mark open">【未決】</span>　通常は島をクリアすると次の島が開く。提出版の開き方 <span class="mark open">【未決】</span></p>
       </div>
     </div>
   </div>
@@ -575,7 +575,7 @@
     <div style="display:flex; flex-direction:column; gap:3.5mm">
       <div class="card">
         <h3>使ったもの</h3>
-        <p style="font-size:9pt">Godot Engine 4.6.3（MIT）・Jolt Physics（MIT）・Godot 組み込みの部品（各ライセンス）・Zen Maru Gothic（SIL OFL 1.1）・Stable Audio 3 medium の生成音（Stability AI Community License）・自作のモデルとアイコン。外部のアドオン・CC0 素材は使っていない。全文は ZIP の LICENSES.txt。</p>
+        <p style="font-size:9pt">Godot Engine 4.6.3（MIT）・Jolt Physics（MIT）・Godot 組み込みの部品（各ライセンス）・Zen Maru Gothic（SIL OFL 1.1）・Stable Audio 3 medium の生成音（Stability AI Community License）・Tripo で生成した4点・自作のモデルとアイコン。外部のアドオン・CC0 素材は使っていない。全文は ZIP の LICENSES.txt。</p>
       </div>
       <div class="card">
         <h3>これから<span class="tag-plan">案</span></h3>

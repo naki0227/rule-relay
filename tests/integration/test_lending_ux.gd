@@ -74,7 +74,7 @@ func test_aim_slightly_off_a_block_still_selects_it() -> void:
 	assert_eq(target, lift, "the assist picked the lift block")
 
 
-## 段の上から見て、段の縁の陰に隠れた生き物は選ばない（壁越しには渡せない）。地形のセルになる。
+## 段の上から見て、段の縁の陰に隠れた生き物は選ばない（壁越しには渡せない）。
 func test_aim_does_not_pick_an_occluded_creature() -> void:
 	await _enter_path()
 	var kit := _creature("kit")
@@ -84,7 +84,7 @@ func test_aim_does_not_pick_an_occluded_creature() -> void:
 	assert_false(AimAssist.is_visible_from(w, eye, kit), "the ledge hides the kit")
 	var target := _aim_from(eye, center)
 	assert_ne(target, kit, "no lending through the ledge")
-	assert_true(target is TerrainCell, "the ray hit the ledge itself")
+	assert_eq(target, null, "a cliff blocks the ray without becoming a target")
 
 
 ## 届かない生き物は、照準の近くでも選ばない（届く距離の規則は変えない）。
@@ -98,14 +98,13 @@ func test_aim_does_not_pick_a_creature_out_of_reach() -> void:
 	assert_ne(target, kit)
 
 
-## 近くに生き物もブロックも無ければ、これまでどおり地形のセルを狙える。
-func test_aim_at_open_ground_still_targets_the_terrain_cell() -> void:
+## 近くに生き物もブロックも無ければ、地面は選ばれない。
+func test_aim_at_open_ground_has_no_target() -> void:
 	await _enter_path()
 	await _walk_to(Vector3(4.5, 0.0, 5.5), 0.4)
 	var ground := Vector3(5.5, 0.0, 3.5)
 	var target := _aim_from(ground + Vector3(1.0, 4.0, 4.0), ground)
-	assert_true(target is TerrainCell, "a terrain cell")
-	assert_eq((target as TerrainCell).cell, Vector3i(5, -1, 3))
+	assert_eq(target, null, "grass is scenery")
 
 
 # --- 移動をもらった生き物の見せ方（1-4） -------------------------------------------------
@@ -129,7 +128,7 @@ func test_kit_without_a_move_asks_for_one() -> void:
 			hud.hints.used(key)
 	hud.update_context(kit, true, false)
 	assert_true(hud.context_actions().has("移動をあげる"))
-	assert_eq(hud.context_target_name(), "子どもの生き物", "names the aimed creature")
+	assert_eq(hud.context_target_name(), "草原のひな", "names the aimed creature")
 	for i in HintMemory.LEARN_AFTER:
 		hud.hints.used("creature_move")
 	hud.update_context(kit, true, false)

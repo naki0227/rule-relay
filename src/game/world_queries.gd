@@ -133,13 +133,15 @@ static func receive_sound(target: Node3D) -> StringName:
 static func target_name(w: GameWorld, target: Node3D) -> String:
 	if target is Creature:
 		return (target as Creature).display_name()
+	if target is TerrainCell and w.terrain.inlays.has((target as TerrainCell).cell):
+		return "ブロック"
 	if target is Bell:
 		return "鐘"
 	if target is PlayerAvatar:
 		return "仲間"
 	if target is RuleBlock:
 		var id := (target as RuleBlock).entity_id
-		if w.promoted.values().has(id):
+		if w.terrain != null and w.terrain.sandbox and w.promoted.values().has(id):
 			return ""
 		return "発射台" if w._launchers.has(id) else "ブロック"
 	return ""

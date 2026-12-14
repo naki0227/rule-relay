@@ -227,9 +227,9 @@ func test_push_path_fill_from_the_flowers_and_carve_from_above() -> void:
 	await _walk_to(Vector3(7.5, 2.0, -5.5))
 	await _walk_to(Vector3(7.5, 2.0, -2.5))
 	await _walk_to(Vector3(6.5, 2.0, -2.5), 0.3)
-	var landed := await _push_cell(Vector3i(4, 1, -1), BACK)
-	assert_eq(landed, Vector3i(4, 0, 0), "carved the stairs from the ledge")
-	await _walk_to(Vector3(4.5, 1.0, -0.5))
+	var landed := await _push_cell(Vector3i(5, 1, -1), BACK)
+	assert_eq(landed, Vector3i(5, 0, 0), "carved the stairs from the ledge")
+	await _walk_to(Vector3(5.5, 1.0, -0.5))
 	await _walk_to(Vector3(2.5, 0.0, 1.5))
 	var kit := _creature("kit")
 	var slots: Array[int] = [_slot_of(RIGHT)]
@@ -237,6 +237,6 @@ func test_push_path_fill_from_the_flowers_and_carve_from_above() -> void:
 	assert_true(
 		await _wait_creature_in("kit", OpenIslandsW1.PATH_NEST, 2400), "the kit reached its nest"
 	)
-	await _walk_to(Vector3(4.5, 1.0, -0.5))
+	await _walk_to(Vector3(5.5, 1.0, -0.5))
 	await _walk_into_goal([Vector3(4.5, 2.0, -2.0)])
 	assert_true(await _cleared(), "filled the ditch from the far side")

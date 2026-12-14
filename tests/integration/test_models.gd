@@ -6,6 +6,9 @@ const MODELS: Array[String] = [
 	"traveler",
 	"creature_wish",
 	"creature_kit",
+	"creature_chick",
+	"creature_sprout",
+	"creature_mole",
 	"goal_flag",
 	"goal_corner",
 	"checkpoint_pad",
@@ -34,15 +37,21 @@ const RIGGED: Dictionary[String, Array] = {
 	"traveler": [&"idle", &"walk", &"jump", &"happy", &"throw"],
 	"creature_wish": [&"idle", &"walk", &"happy", &"look", &"hop"],
 	"creature_kit": [&"idle", &"walk", &"happy", &"look", &"hop"],
-	"critter_bunny": [&"idle", &"walk", &"happy"],
-	"critter_lamb": [&"idle", &"walk", &"happy"],
+	"creature_chick": [&"idle", &"walk", &"jump", &"happy", &"look", &"hop"],
+	"creature_mole": [&"idle", &"walk", &"jump", &"happy", &"look", &"hop"],
+	"creature_sprout": [&"idle", &"walk", &"jump", &"happy", &"look", &"hop"],
+	"critter_bunny": [&"idle", &"walk", &"happy", &"look", &"hop"],
+	"critter_lamb": [&"idle", &"walk", &"happy", &"look", &"hop"],
 }
-## 骨格付きのモデルの部品（別々のメッシュのまま骨で動かす）。
+## Tripo 版は Body 内の頂点に骨の重みを付け、ほかは部品ごとに動かす。
 const PARTS: Dictionary[String, Array] = {
 	"traveler": ["Body"],  # Tripo の 1 つのメッシュを、重みで骨に結ぶ（art/scripts/build_traveler_tripo.py）
 	"creature_wish": ["Body", "WingL", "WingR", "FootL", "FootR", "Sprout"],
-	"critter_bunny": ["Body", "Head", "EarL", "EarR", "Tail", "FootL", "FootR"],
-	"critter_lamb": ["Body", "Head", "EarL", "EarR", "Tail", "LegFL", "LegFR", "LegBL", "LegBR"],
+	"critter_bunny": ["Body"],
+	"creature_chick": ["Body"],
+	"creature_mole": ["Body"],
+	"creature_sprout": ["Body"],
+	"critter_lamb": ["Body"],
 }
 
 var _nodes: Array[Node] = []
@@ -173,6 +182,29 @@ func test_avatar_color_follows_player_id() -> void:
 	assert_eq(_override_color(avatar, ArtPalette.ACCENT), ArtPalette.PLAYER_COLORS[2])
 
 
+func test_inventory_preview_fits_the_traveler_and_matches_player_three() -> void:
+	var panel := InventoryPanel.new()
+	panel.player_id = 3
+	panel.ledger = RuleLedger.new()
+	panel.theme = UiTheme.get_theme()
+	_keep(panel)
+	tree.root.add_child(panel)
+	panel.open()
+	await tree.process_frame
+	var preview := panel.find_children("*", "CharacterPreview", true, false)[0] as CharacterPreview
+	assert_eq(_override_color(preview._model, ArtPalette.ACCENT), ArtPalette.PLAYER_COLORS[2])
+	var camera := preview.find_children("*", "Camera3D", true, false)[0] as Camera3D
+	var body := preview._model.find_child("Body", true, false) as MeshInstance3D
+	var bounds := body.mesh.get_aabb()
+	for angle: float in [-0.6, 0.0, 0.6]:
+		preview._model.rotation.y = PI + angle
+		for i in 8:
+			var corner := body.to_global(bounds.get_endpoint(i))
+			var local := camera.to_local(corner)
+			assert_lt(absf(local.y), camera.size * 0.5, "full height including the tuft")
+			assert_lt(absf(local.x), camera.size * 0.5, "arms and luggage")
+
+
 func test_goal_marker_has_flag_corners_and_floor() -> void:
 	var marker := GoalMarker.new()
 	_keep(marker)
@@ -249,3 +281,55 @@ func _override_color(root: Node, material_name: String) -> Color:
 				var tinted := mesh_instance.get_surface_override_material(i) as StandardMaterial3D
 				return tinted.albedo_color if tinted != null else Color.BLACK
 	return Color.BLACK
+
+
+func test_studio_animals_keep_moving_limbs_and_tintable_fur() -> void:
+	for kind: String in ["critter_bunny", "critter_lamb"]:
+		var animal := ModelLibrary.instantiate(kind)
+		_keep(animal)
+		tree.root.add_child(animal)
+		var skeleton := animal.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var body := animal.find_child("Body", true, false) as MeshInstance3D
+		var bones := {}
+		for i in body.mesh.get_surface_count():
+			var arrays := body.mesh.surface_get_arrays(i)
+			var indices := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+			var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+			for k in indices.size():
+				if weights[k] > 0.15:
+					bones[body.skin.get_bind_name(indices[k])] = true
+		for suffix: String in ["head", "ear_l", "ear_r", "foot_l", "foot_r", "arm_l", "arm_r"]:
+			assert_true(bones.has(StringName("b_" + suffix)), kind + " " + suffix)
+		var material := "Fur" if kind == "critter_bunny" else "Wool"
+		ModelLibrary.tint_material(animal, material, Color.SKY_BLUE)
+		assert_eq(_override_color(animal, material), Color.SKY_BLUE)
+		assert_almost(body.mesh.get_aabb().position.y, 0.0, 0.02)
+		var animator := RigAnimator.new(animal)
+		animator.play(RigAnimator.WALK)
+		animator.player.advance(0.19)
+		animator.player.seek(animator.player.current_animation_length * 0.25, true)
+		skeleton.force_update_all_bone_transforms()
+		var foot := skeleton.find_bone("b_foot_l")
+		assert_gt(absf(skeleton.get_bone_pose_rotation(foot).get_angle()), 0.08)
+
+
+func test_meadow_chick_flaps_both_wings_without_moving_the_jump_origin() -> void:
+	var chick := ModelLibrary.instantiate(Creature.MODEL_CHICK)
+	_keep(chick)
+	tree.root.add_child(chick)
+	var body := chick.find_child("Body", true, false) as MeshInstance3D
+	assert_almost(body.mesh.get_aabb().position.y, 0.0, 0.015, "feet on the ground")
+	assert_almost(body.mesh.get_aabb().size.y, 0.665, 0.01, "fits the capsule")
+	var skeleton := chick.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var animator := RigAnimator.new(chick)
+	animator.play(RigAnimator.JUMP)
+	animator.player.advance(0.2)
+	for name: String in ["b_wing_l", "b_wing_r"]:
+		var wing := skeleton.find_bone(name)
+		assert_ne(wing, -1, name)
+		animator.player.seek(0.125, true)
+		var raised := skeleton.get_bone_pose_rotation(wing)
+		animator.player.seek(0.25, true)
+		assert_gt(raised.angle_to(skeleton.get_bone_pose_rotation(wing)), 0.65, name)
+		var root := skeleton.find_bone("b_root")
+		assert_lt(skeleton.get_bone_pose_position(root).length(), 0.001, "physics moves the root")

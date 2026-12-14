@@ -78,5 +78,17 @@ static func small_button(text: String) -> Button:
 	normal.bg_color = UiTheme.CREAM_DEEP
 	normal.border_color = UiTheme.EDGE
 	button.add_theme_stylebox_override("normal", normal)
+	var ring := normal.duplicate() as StyleBoxFlat
+	ring.draw_center = false
+	ring.border_color = UiTheme.SUN
+	ring.set_border_width_all(3)
+	ring.set_expand_margin_all(2)
+	button.add_theme_stylebox_override("focus", ring)
+	var on := normal.duplicate() as StyleBoxFlat
+	on.bg_color = UiTheme.PINE
+	on.border_color = UiTheme.PINE
+	for state: String in ["pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, on)
+		button.add_theme_color_override("font_" + state + "_color", UiTheme.CREAM)
 	button.mouse_entered.connect(button.grab_focus)
 	return button

@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ## 判定の材料（snapshot の辞書。実行時の層が毎フレーム作って渡す）:
 ## - "positions": Dictionary  正式参加者の player_id → 足もとの位置（Vector3）
+## - "grounded": 足場に立っている人。床の情報のない旧形式では位置だけを判定する。
 ## - "active": PackedInt32Array  正式参加者のうち、いま操作中（生きている）人
 ## - "entities": Dictionary  ステージ内の key（StageDef の BlockSpec.key など）→ 位置（Vector3）
 ## - "activated": PackedStringArray  作動した仕掛けの key（鳴らした鐘など）
@@ -166,10 +167,9 @@ func goal_stragglers(snapshot: Dictionary) -> PackedInt32Array:
 	var missing := PackedInt32Array()
 	if not goal.has_volume():
 		return missing
-	var positions := snapshot.get("positions", {}) as Dictionary
 	var someone_in := false
 	for id in _active(snapshot):
-		if positions.has(id) and goal.has_point(positions[id] as Vector3):
+		if at_goal(snapshot, id, goal):
 			someone_in = true
 		else:
 			missing.append(id)
@@ -214,13 +214,20 @@ func _anyone_high(snapshot: Dictionary) -> bool:
 	return false
 
 
-func _everyone_in_goal(snapshot: Dictionary) -> bool:
+## 通過だけでは旗に到達したことにしない。判定・人数表示・待ち合わせで同じ条件を使う。
+static func at_goal(snapshot: Dictionary, id: int, goal: AABB) -> bool:
+	if snapshot.has("grounded") and not (snapshot["grounded"] as PackedInt32Array).has(id):
+		return false
 	var positions := snapshot.get("positions", {}) as Dictionary
+	return positions.has(id) and goal.has_point(positions[id] as Vector3)
+
+
+func _everyone_in_goal(snapshot: Dictionary) -> bool:
 	var active := _active(snapshot)
 	if active.is_empty():
 		return false
 	for id in active:
-		if not positions.has(id) or not area.has_point(positions[id] as Vector3):
+		if not at_goal(snapshot, id, area):
 			return false
 	return true
 

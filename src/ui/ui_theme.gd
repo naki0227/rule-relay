@@ -12,8 +12,10 @@ const CREAM_DEEP := Color("#f4e7d1")  # 枠（スロット）の地
 const EDGE := Color("#e2cdac")  # 枠線（やわらかい茶）
 const EDGE_DEEP := Color("#cdb38b")
 const INK := Color("#4d3a2c")  # 文字（こげ茶。真っ黒にしない）
-const INK_SOFT := Color("#8a7462")  # 補助の文字
-const INK_FAINT := Color("#b7a28e")
+const PINE := Color("#195450")
+const PINE_LIGHT := Color("#28716a")
+const INK_SOFT := Color("#715e50")  # 補助の文字
+const INK_FAINT := Color("#988573")
 const SUN := Color("#f09a45")  # 選択・決定（夕日のだいだい）
 const SUN_SOFT := Color("#fde3c6")
 const LEAF := Color("#76a85f")  # 有効・自分に効いている（若葉）
@@ -183,6 +185,38 @@ static func _variation(
 	theme.set_color("font_color", name, color)
 
 
+## メニューの見出し。琥珀色は操作の焦点、深緑は主な操作に使い分ける。
+static func heading(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"Title"
+	label.add_theme_color_override("font_color", PINE)
+	return label
+
+
+static func menu_action(button: Button, primary: bool = false) -> void:
+	var base := panel_box(PINE if primary else Color("#f4ecdf"), 16, 14)
+	base.shadow_size = 0
+	base.border_color = PINE if primary else Color("#ecdfc9")
+	var hover := base.duplicate() as StyleBoxFlat
+	hover.bg_color = PINE_LIGHT if primary else SUN_SOFT
+	var pressed := base.duplicate() as StyleBoxFlat
+	pressed.bg_color = PINE.darkened(0.2) if primary else CREAM_DEEP
+	var ring := base.duplicate() as StyleBoxFlat
+	ring.draw_center = false
+	ring.border_color = SUN
+	ring.set_border_width_all(4)
+	ring.set_expand_margin_all(3)
+	button.add_theme_stylebox_override("normal", base)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", ring)
+	for state: String in [
+		"font_color", "font_hover_color", "font_focus_color", "font_pressed_color"
+	]:
+		button.add_theme_color_override(state, CREAM if primary else INK)
+
+
 ## メニューの項目: 丸い札。選ぶと夕日色の縁と淡い地になる。
 static func _buttons(theme: Theme) -> void:
 	var normal := StyleBoxFlat.new()
@@ -227,7 +261,11 @@ static func _buttons(theme: Theme) -> void:
 	chip_on.border_color = LEAF
 	theme.set_stylebox("normal", "Chip", chip)
 	theme.set_stylebox("hover", "Chip", chip_on)
-	theme.set_stylebox("focus", "Chip", StyleBoxEmpty.new())
+	var chip_focus := chip.duplicate() as StyleBoxFlat
+	chip_focus.draw_center = false
+	chip_focus.border_color = SUN
+	chip_focus.set_expand_margin_all(2)
+	theme.set_stylebox("focus", "Chip", chip_focus)
 	theme.set_stylebox("pressed", "Chip", chip_on)
 	theme.set_stylebox("hover_pressed", "Chip", chip_on)
 	theme.set_font("font", "Chip", bold())
@@ -247,7 +285,7 @@ static func _inputs(theme: Theme) -> void:
 	theme.set_stylebox("normal", "LineEdit", field)
 	theme.set_stylebox("focus", "LineEdit", field_focus)
 	theme.set_color("font_color", "LineEdit", INK)
-	theme.set_color("font_placeholder_color", "LineEdit", INK_FAINT)
+	theme.set_color("font_placeholder_color", "LineEdit", INK_SOFT)
 	theme.set_color("caret_color", "LineEdit", SUN)
 	theme.set_color("selection_color", "LineEdit", Color(SUN, 0.3))
 	theme.set_color("clear_button_color", "LineEdit", INK_SOFT)

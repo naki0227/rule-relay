@@ -140,3 +140,24 @@ func _texts(node: Node) -> PackedStringArray:
 		if not label.is_queued_for_deletion() and (label as Label).is_visible_in_tree():
 			out.append((label as Label).text)
 	return out
+
+
+func test_loan_follows_the_token_back_to_its_slot() -> void:
+	var trail := hud._trail
+	var block := island.row[0]
+	island.player.global_position = block.global_position + Vector3(0, 0.5, 1.4)
+	await wait_physics_frames(3)
+	island.select_slot(4)
+	assert_eq(island.lend_to(block, false), RuleLedger.LendResult.OK)
+	assert_eq(trail._flights.size(), 1)
+	assert_false(trail._flights[0].returning)
+	island.select_slot(0)
+	assert_eq(trail._flights.size(), 1)
+	island.press_action(RuleAction.Kind.JUMP)
+	await wait_physics_frames(2)
+	assert_eq(trail._flights.size(), 1)
+	assert_true(trail._flights[0].returning)
+	assert_eq(trail._flights[0].slot.slot_index, 4)
+	await wait_physics_frames(36)
+	assert_true(trail._flights.is_empty())
+	assert_true(trail._loans.is_empty())

@@ -182,3 +182,12 @@ func _same(a: Variant, b: Variant) -> bool:
 			return float(a) == float(b)
 		return false
 	return a == b
+
+
+## 通常の地面での抜け道を拒否した上で、同じ場所に検証用の台を置く。
+## 台を運び込めたと仮定した物理の上限を測る試験専用。通しプレイでは使わない。
+func place_probe_pad(world: GameWorld, cell: Vector3i) -> RuleBlock:
+	assert_false(world.terrain.is_lendable(cell), "ordinary terrain stays fixed")
+	assert_true(world.terrain.has_cell(cell))
+	world.terrain.remove_cell(cell)
+	return world.add_block(cell)

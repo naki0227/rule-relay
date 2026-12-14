@@ -57,6 +57,12 @@ func _process(delta: float) -> void:
 		)
 	world.player.move_intent = intent
 	_hold_vote(blocked, delta)
+	if blocked:
+		world.update_highlight(null)
+		if hud != null:
+			hud.update_wish_pointer(null)
+			hud.update_context(null, false, false)
+		return
 	_look_with_stick(delta)
 	_note_first_steps(intent, delta)
 	world.player.view_yaw = world.camera_rig.yaw
@@ -155,6 +161,9 @@ func _handle_gameplay(event: InputEvent) -> void:
 		if hud != null:
 			hud.hints.used("throw")
 	elif event.is_action_pressed(&"interact"):
+		if hud != null and hud.next_island.choose():
+			get_viewport().set_input_as_handled()
+			return
 		_note_interact(world.aimed_block())
 		world.interact(world.aimed_block())
 	elif event.is_action_pressed(&"restore_checkpoint"):

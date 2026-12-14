@@ -81,6 +81,32 @@ func test_coop_checkpoint_toast_still_names_the_team() -> void:
 	assert_true(text.contains("チーム共通"), text)
 
 
+func test_a_short_jump_suggests_the_lift_once_without_lending() -> void:
+	var garden := _w().get_node("IntroMeadow") as IntroMeadow
+	var lift := _lift()
+	_w().player.global_position = lift.global_position + Vector3(0.0, 0.6, 0.0)
+	await wait_physics_frames(6)
+	assert_false(garden._clue_shown)
+	assert_eq(garden._bunny.current, RigAnimator.LOOK)
+	assert_true(garden._guest.find_children("*", "CollisionObject3D", true, false).is_empty())
+	_w().press_action(JUMP)
+	await wait_physics_frames(55)
+	assert_true(garden._clue_shown)
+	assert_eq(garden._bunny.current, RigAnimator.HOP)
+	var sign := lift.get_child(-1) as Sprite3D
+	assert_true(is_instance_valid(sign))
+	if is_instance_valid(sign):
+		assert_gt(absf(sign.position.x), 0.5, "the clue clears the rider")
+	assert_false(garden._celebrated)
+	assert_true(_w().ledger.player_can(JUMP))
+	assert_true(_w().ledger.tokens_on(lift.entity_id).is_empty())
+	await wait_physics_frames(60)
+	var count := lift.get_child_count()
+	_w().press_action(JUMP)
+	await wait_physics_frames(55)
+	assert_eq(lift.get_child_count(), count)
+
+
 func test_clear_text_and_first_clear_toast_have_no_internal_ids() -> void:
 	_w().player.global_position = _lift().global_position + Vector3(0.0, 0.6, 1.4)
 	await wait_physics_frames(4)
@@ -99,6 +125,10 @@ func test_clear_text_and_first_clear_toast_have_no_internal_ids() -> void:
 		await tree.physics_frame
 	_w().player.move_intent = Vector2.ZERO
 	assert_ne(director.last_clear_text, "", "cleared")
+	var garden := _w().get_node("IntroMeadow") as IntroMeadow
+	assert_true(garden._celebrated, "rode the lift to the ledge")
+	assert_true(garden._petals.visible)
+	assert_eq(garden._bunny.current, RigAnimator.HAPPY)
 	assert_false(director.last_clear_text.contains("付与"), director.last_clear_text)
 	await wait_physics_frames(5)
 	var joined := " ".join(told)
@@ -220,3 +250,24 @@ func test_no_hint_after_the_clear() -> void:
 	hud.update_context(null, false, false)
 	assert_true(hud.context_actions().is_empty(), str(hud.context_actions()))
 	hud.queue_free()
+
+
+func test_replay_clock_and_record_are_personal() -> void:
+	assert_eq(ReplayTime.clock(59.999), "1:00.00")
+	assert_false(PartyBanner.describe(director).contains("自己ベスト"))
+	director.tracker.seconds = 65.25
+	director._on_clear()
+	assert_eq(director.map_entries("w1")[0].personal_best, "1:05.25（1人）")
+	director.enter_stage(StageCatalog.INTRO_ID)
+	assert_true(PartyBanner.describe(director).contains("自己ベスト 1:05.25"))
+	var records := PackedStringArray()
+	_w().personal_best.connect(func(value: String) -> void: records.append(value))
+	director.tracker.seconds = 58.5
+	director._on_clear()
+	assert_eq(records, PackedStringArray(["0:58.50（1人）"]))
+	assert_false(PartyBanner.describe(director).contains("自己ベスト"))
+	director.enter_stage(StageCatalog.INTRO_ID)
+	_w().personal_best.connect(func(value: String) -> void: records.append(value))
+	director.tracker.seconds = 60.0
+	director._on_clear()
+	assert_eq(records.size(), 1)

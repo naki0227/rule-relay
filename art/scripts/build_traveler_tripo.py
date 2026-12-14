@@ -437,4 +437,5 @@ def main():
     rigmod.save_and_export_rigged(MODEL_NAME, [root, rig, body], image_format="JPEG")
 
 
-main()
+if __name__ == "__main__":
+    main()

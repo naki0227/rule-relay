@@ -1,0 +1,236 @@
+[
+  {
+    "asset": "bunny",
+    "task": {
+      "create_time": "2026-12-12T22:24:38.869Z",
+      "finish_time": "2026-12-12T22:25:51.615Z",
+      "model_family": "hd",
+      "model_ids": [
+        "01a26c5c-cffe-77e0-b5c8-7c079f64ec85"
+      ],
+      "model_version": "v3.5-20261108",
+      "status": "success",
+      "task_id": "01a26c5b-b26d-72a0-9eef-0c2a085aac4b",
+      "task_type": "text_to_model",
+      "update_time": "2026-12-12T22:25:51.615Z"
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "texture": true,
+      "texture_quality": "standard",
+      "pbr": false,
+      "delight": true,
+      "face_limit": 18000,
+      "prompt_text": "One adorable young ivory rabbit mascot, standing upright on two plump feet, front facing neutral symmetrical pose for rigging. Two distinct long upright oval ears with soft apricot-pink interiors, small fluffy tail behind. Large rounded head with tuft of fur, glossy dark brown oval eyes with highlights, tiny rose nose, blush cheeks, sweet curious expression. A single white daisy with golden heart tucked at the base of one ear. Chunky turquoise teal knitted scarf with a small round golden brass brooch on chest. Short little arms hanging free at sides separated from torso. Cream body with clean sculpted fur tufts. Charming handcrafted premium stylized 3D cozy fantasy puzzle adventure game character. Soft hand painted color gradients, refined tactile details, matte, clear chunky silhouette, full body, isolated.",
+      "negative_prompt": "base, platform, text, letters, scenery, floor, extra objects, watermark, photorealism, harsh noise"
+    },
+    "export": {
+      "create_time": "2026-12-12T22:26:03.723Z",
+      "export_id": "01a26c5d-0ec3-707d-ac32-a7dea54c597f",
+      "finish_time": "2026-12-12T22:26:07.683Z",
+      "model_family": "hd",
+      "model_ids": [],
+      "model_version": "default",
+      "status": "success",
+      "task_id": "01a26c5c-ff02-7696-a646-0b3d858b2de1",
+      "task_type": "export_model",
+      "update_time": "2026-12-12T22:26:07.683Z"
+    }
+  },
+  {
+    "asset": "lamb",
+    "task": {
+      "create_time": "2026-12-12T22:24:49.445Z",
+      "finish_time": "2026-12-12T22:26:05.178Z",
+      "model_family": "hd",
+      "model_ids": [
+        "01a26c5d-04f9-7c11-888a-33fe79e92efd"
+      ],
+      "model_version": "v3.5-20261108",
+      "status": "success",
+      "task_id": "01a26c5b-dbda-7b20-96d3-d945eb2933a7",
+      "task_type": "text_to_model",
+      "update_time": "2026-12-12T22:26:05.178Z"
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "texture": true,
+      "texture_quality": "standard",
+      "pbr": false,
+      "delight": true,
+      "face_limit": 16000,
+      "prompt_text": "One lovable little lamb mascot standing on four distinct short legs in neutral standing pose. Warm ivory wool sculpted in soft chunky rolling cloud curls, big round head, light caramel face, tiny blush on cheeks, glistening deep brown eyes with white highlights, gentle smile. Two floppy tan ears out to the sides with peach pink insides. Amber yellow neckerchief with a single small round golden bell, tiny brown hooves, little fluffy tail. No horns. Face straight forward, four feet planted evenly, separated legs. Handcrafted premium stylized 3D cozy fantasy puzzle adventure game character, soft hand painted gradient colors, tactile, matte, clear rounded silhouette. Full body, isolated.",
+      "negative_prompt": "base, platform, text, letters, scenery, floor, extra objects, watermark, photorealism, harsh noise"
+    },
+    "export": {
+      "create_time": "2026-12-12T22:26:17.125Z",
+      "export_id": "01a26c5d-4e70-7a53-90a8-7c9ba393f6a1",
+      "finish_time": "2026-12-12T22:26:23.985Z",
+      "model_family": "hd",
+      "model_ids": [],
+      "model_version": "default",
+      "status": "success",
+      "task_id": "01a26c5d-3356-73a0-ba2b-80d2b6b6fe09",
+      "task_type": "export_model",
+      "update_time": "2026-12-12T22:26:23.985Z"
+    }
+  },
+  {
+    "asset": "block",
+    "task": {
+      "create_time": "2026-12-12T22:24:58.854Z",
+      "finish_time": "2026-12-12T22:26:36.234Z",
+      "model_family": "hd",
+      "model_ids": [
+        "01a26c5d-7e49-79e7-8b77-447f3b089de1"
+      ],
+      "model_version": "v3.5-20261108",
+      "status": "success",
+      "task_id": "01a26c5c-0095-77b4-bc9f-64f559b9141f",
+      "task_type": "text_to_model",
+      "update_time": "2026-12-12T22:26:36.234Z"
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "texture": true,
+      "texture_quality": "standard",
+      "pbr": false,
+      "delight": true,
+      "face_limit": 6000,
+      "prompt_text": "A single perfectly cubic magical puzzle platform block for a premium stylized cozy fantasy 3D adventure game. Exactly equal width height depth. Flat top and bottom. Slightly rounded chunky beveled edges. Broad smooth blank white porcelain square inset panel centered on each face, including the top. Honey golden brass corner protectors, dark teal enamel frame, thin elegant inset gold lines with tiny subtle carved leaf motifs, small round rivets flush with surface. Symmetrical construction on every side, high readability, tactile handcrafted toy, soft painted gradients, refined clean detailing. No protrusions, no writing, no glyphs, no feet, no lid, no handles. Isolated cube only.",
+      "negative_prompt": "base, platform, text, letters, scenery, floor, extra objects, watermark, photorealism, harsh noise"
+    },
+    "export": {
+      "create_time": "2026-12-12T22:26:43.128Z",
+      "export_id": "01a26c5d-ac8d-78e0-8817-7a81cadda75c",
+      "finish_time": "2026-12-12T22:26:48.078Z",
+      "model_family": "hd",
+      "model_ids": [],
+      "model_version": "default",
+      "status": "success",
+      "task_id": "01a26c5d-98e3-76ed-9c7d-7c5ed8855949",
+      "task_type": "export_model",
+      "update_time": "2026-12-12T22:26:48.078Z"
+    }
+  },
+  {
+    "asset": "chick",
+    "task": {
+      "create_time": "2026-12-13T11:56:40.578Z",
+      "finish_time": "2026-12-13T11:57:52.306Z",
+      "model_family": "hd",
+      "model_ids": [
+        "01a26f44-3b31-7c80-8766-a6a323f3ee08"
+      ],
+      "model_version": "v3.5-20261108",
+      "status": "success",
+      "task_id": "01a26f43-21b0-7219-a1f7-f1c732a22f04",
+      "task_type": "text_to_model",
+      "update_time": "2026-12-13T11:57:52.306Z"
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "texture": true,
+      "texture_quality": "standard",
+      "face_limit": 14500,
+      "delight": true,
+      "pbr": false,
+      "prompt_text": "Single original adorable baby meadow songbird companion, stylized premium cozy Japanese 3D puzzle adventure game mascot. Standing upright facing forward in a symmetrical neutral pose on two short orange feet. Round plump pear-shaped fluffy warm butter yellow chick, ivory heart shaped face patch and creamy soft belly, big expressive shiny dark chocolate bead eyes with bright white glints, subtle peach pink cheek spots, small orange triangular beak. Two distinct swept up golden feather tufts on top of its head. Two distinct tiny wings held slightly away from sides, honey yellow fading to rich turquoise tips with three rounded scalloped feathers each. Short fan of teal tail feathers visible from rear. Small turquoise neckerchief with a single golden star clasp on chest. Strong readable silhouette from behind and above. Smooth hand painted matte soft vinyl finish, clean simplified volumes. Full body, isolated, no ground or props.",
+      "negative_prompt": "base, floor, scenery, nest, photorealism, fur strands, text, human arms, extra limbs, multiple characters"
+    },
+    "export": {
+      "create_time": "2026-12-13T11:57:55.02Z",
+      "export_id": "01a26f44-55aa-74c0-b289-0fdefc984134",
+      "finish_time": "2026-12-13T11:57:59.082Z",
+      "model_family": "hd",
+      "model_ids": [],
+      "model_version": "default",
+      "status": "success",
+      "task_id": "01a26f44-4583-70da-8225-6102a36a8b35",
+      "task_type": "export_model",
+      "update_time": "2026-12-13T11:57:59.082Z"
+    }
+  },
+  {
+    "asset": "mole",
+    "task": {
+      "create_time": "2026-12-13T12:08:36.173Z",
+      "finish_time": "2026-12-13T12:09:51.984Z",
+      "model_family": "hd",
+      "model_ids": [
+        "01a26f4f-3670-710d-9e73-2521a07a9580"
+      ],
+      "model_version": "v3.5-20261108",
+      "status": "success",
+      "task_id": "01a26f4e-0ce7-7afc-aa8b-4088a787de6b",
+      "task_type": "text_to_model",
+      "update_time": "2026-12-13T12:09:51.984Z"
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "texture": true,
+      "texture_quality": "standard",
+      "face_limit": 14500,
+      "delight": true,
+      "pbr": false,
+      "prompt_text": "One original baby gardener mole animal mascot for a cozy Japanese 3D adventure puzzle game. Full body symmetrical neutral pose, facing forward standing on two stubby feet. Adorable round pear shaped chocolate brown velvety body with a soft cream belly and muzzle, small bright glossy black eyes and a single round rose pink nose on short pointed snout, pink cheek blush. Big ivory spade-like mitten paws with three short rounded tan digging claws held slightly out at sides. Mint green miniature gardener scarf with a gold sunflower button. Golden brass round goggles with cyan lenses pushed up on forehead, eyes fully visible. Compact readable chibi silhouette. Premium smooth sculpted stylized toy finish, soft painted shading, warm pastels, clean bold volumes. Isolated character only.",
+      "negative_prompt": "ground plane, base, text, scene, realistic fur strands, extra limbs, human figure, multiple characters, tools"
+    },
+    "export": {
+      "create_time": "2026-12-13T12:09:54.423Z",
+      "export_id": "01a26f4f-50a5-7852-8ddf-3e79bfff6a7d",
+      "finish_time": "2026-12-13T12:09:58.694Z",
+      "model_family": "hd",
+      "model_ids": [],
+      "model_version": "default",
+      "status": "success",
+      "task_id": "01a26f4f-3faf-70ca-b604-0ae8696e43c6",
+      "task_type": "export_model",
+      "update_time": "2026-12-13T12:09:58.694Z"
+    }
+  },
+  {
+    "asset": "sprout",
+    "task": {
+      "create_time": "2026-12-13T12:10:07.353Z",
+      "finish_time": "2026-12-13T12:11:20.845Z",
+      "model_family": "hd",
+      "model_ids": [
+        "01a26f50-918c-7ec7-89bc-38b4a9be9bde"
+      ],
+      "model_version": "v3.5-20261108",
+      "status": "success",
+      "task_id": "01a26f4f-7113-785d-a7ab-1f6de0ff24c5",
+      "task_type": "text_to_model",
+      "update_time": "2026-12-13T12:11:20.845Z"
+    },
+    "request": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "texture": true,
+      "texture_quality": "standard",
+      "face_limit": 14500,
+      "delight": true,
+      "pbr": false,
+      "prompt_text": "Single original iconic magical sprout spirit character for a cozy Japanese 3D puzzle adventure. Full body, standing facing forward in a symmetrical relaxed pose. An adorable round creamy ivory seed shaped body, head seamlessly merges into belly. Two small brown feet, two small soft mint leaf-shaped wings held out slightly at the sides. Shiny dark brown oval eyes with bright white glints, tiny smiling mouth, rosy cheeks. One prominent green sprout with two sweeping fresh green leaves on top of its head like rabbit ears. Turquoise neckerchief with a small golden four point wishing star clasp on front. Strong round chibi silhouette readable from far away. Smooth high quality sculpted soft vinyl finish, hand painted pastel gradient textures, simple clean forms, no environment. One character alone.",
+      "negative_prompt": "ground plane, base, text, scene, realistic fur strands, extra limbs, human figure, multiple characters, tools"
+    },
+    "export": {
+      "create_time": "2026-12-13T12:11:27.132Z",
+      "export_id": "01a26f50-bf25-76f9-9c99-a4012646df47",
+      "finish_time": "2026-12-13T12:11:32.517Z",
+      "model_family": "hd",
+      "model_ids": [],
+      "model_version": "default",
+      "status": "success",
+      "task_id": "01a26f50-a9d6-7aa9-8e1a-9271015ac71e",
+      "task_type": "export_model",
+      "update_time": "2026-12-13T12:11:32.517Z"
+    }
+  }
+]

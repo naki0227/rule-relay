@@ -7,7 +7,7 @@ extends RefCounted
 ## - いまの届き方（触る／投げる）で届く（GameWorld.is_within_reach。届く距離の規則は変えない）
 ## - カメラから見えている（地形やほかのブロックに隠れていない。壁越しには渡せない）
 ## 地形のセルは候補にしない（地形に当たっていても、近くに生き物やブロックがあればそちらを優先する）。
-## 地形から動くブロックにしたセルも候補にしない（見た目が地面なので、地面を狙ったつもりで吸い寄せない）。
+## 金縁のブロックは押し出した後も候補にする。
 
 ## 画面の高さに対する、補助が効く半径の割合。
 const RADIUS_RATIO: float = 0.06
@@ -39,7 +39,7 @@ static func candidates(w: GameWorld) -> Array[Node3D]:
 	for cell: Vector3i in w.promoted:
 		from_terrain[w.promoted[cell]] = true
 	for id: int in w.blocks:
-		if not from_terrain.has(id):
+		if not from_terrain.has(id) or not w.terrain.sandbox:
 			result.append(w.blocks[id])
 	for creature: Creature in w.creatures.values():
 		result.append(creature)

@@ -85,6 +85,8 @@ func test_hub_props_are_batched_without_losing_any() -> void:
 ## セルを動くブロックにしても、作り直すのはまわりの区画だけで、全部を作り直したときと同じ形になる。
 func test_promoting_a_cell_rebuilds_only_nearby_terrain_chunks() -> void:
 	var world := _world(Overworld.build(OverworldState.everything(true)))
+	# 本編より厳しい大量着脱時の性能を従来と同じ条件で検証。
+	world.terrain.sandbox = true
 	await tree.process_frame
 	var terrain := world.terrain
 	# 区画の角にあるセル（となりが別の区画）と、区画の真ん中のセル
@@ -106,6 +108,8 @@ func test_promoting_a_cell_rebuilds_only_nearby_terrain_chunks() -> void:
 ## 上面まで空き、となりのマスは地形のまま）。
 func test_promoting_many_cells_at_once_keeps_collision_right() -> void:
 	var world := _world(Overworld.build(OverworldState.everything(true)))
+	# 本編より厳しい大量着脱時の性能を従来と同じ条件で検証。
+	world.terrain.sandbox = true
 	await tree.process_frame
 	var center := Vector3(2.5, -0.5, 15.5)
 	var cells := world.terrain.cells_in_disc(center, BlockRules.DEFAULT_RANGE_RADIUS, -1)
@@ -140,6 +144,8 @@ static func _ground_top(space: PhysicsDirectSpaceState3D, cell: Vector3i, props:
 ## 範囲付与で選ぶセルは、円を囲む四角だけを調べても、全部のセルを調べたときと同じ。
 func test_range_cells_match_a_full_scan() -> void:
 	var world := _world(Overworld.build(OverworldState.everything(true)))
+	# 本編より厳しい大量着脱時の性能を従来と同じ条件で検証。
+	world.terrain.sandbox = true
 	await tree.process_frame
 	var radius := BlockRules.DEFAULT_RANGE_RADIUS
 	for center: Vector3 in [
@@ -163,6 +169,9 @@ func test_world_frames_stay_small_after_a_big_range_lend() -> void:
 	var host := _world(StageCatalog.by_id("w7_summit_6"))
 	var guest := _world(StageCatalog.by_id("w7_summit_6"))
 	guest.replica = true
+	# 本編より厳しい大量着脱時の性能を従来と同じ条件で検証。
+	host.terrain.sandbox = true
+	guest.terrain.sandbox = true
 	await tree.process_frame
 	var center := host.player.global_position + Vector3(0.0, -1.0, -3.0)
 	var cells := host.terrain.cells_in_disc(center, BlockRules.DEFAULT_RANGE_RADIUS, -1)

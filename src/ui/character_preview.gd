@@ -2,6 +2,7 @@ class_name CharacterPreview
 extends SubViewportContainer
 ## 持ち物の画面の左に出す、プレイヤーのモデル（ゆっくり回る）。景色とキャラクターを主役にする。
 
+var player_id := RuleLedger.PLAYER_ID
 var _model: Node3D
 var _time: float = 0.0
 
@@ -17,13 +18,16 @@ func _ready() -> void:
 	var stage := Node3D.new()
 	viewport.add_child(stage)
 	_model = ModelLibrary.instantiate("traveler")
+	ArtPalette.tint_player(_model, player_id)
 	_model.rotation.y = PI - 0.5  # 顔をこちらへ、少し斜めに
 	stage.add_child(_model)
 	RigAnimator.new(_model)  # 骨格の立ち止まりの動き（息をする）を流す
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 0.95, 3.6)
-	camera.rotation.x = deg_to_rad(-4.0)
-	camera.fov = 30.0
+	# 房から足もとの台まで収める。向きが変わっても手前の腕や荷物を拡大しない。
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 2.2
+	camera.position = Vector3(0.0, 1.38, 3.6)
+	camera.rotation.x = deg_to_rad(-8.0)
 	camera.current = true
 	stage.add_child(camera)
 	var sun := DirectionalLight3D.new()

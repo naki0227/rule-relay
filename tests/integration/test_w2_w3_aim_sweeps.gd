@@ -133,7 +133,7 @@ func test_push_path_edge_cells_are_aimable_from_below() -> void:
 	var counts := PackedStringArray()
 	var worst := 999
 	for stand: Vector3 in [
-		Vector3(-2.5, 0.0, 0.6), Vector3(-2.5, 0.0, 2.5), Vector3(2.5, 0.0, 1.5)
+		Vector3(-1.5, 0.0, 0.6), Vector3(-1.5, 0.0, 2.5), Vector3(5.5, 0.0, 1.5)
 	]:
 		await _put(stand)
 		var n := await _sweep_edge(Vector3(stand.x, 1.5, -0.5), 1, -1)

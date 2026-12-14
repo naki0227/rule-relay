@@ -107,7 +107,9 @@ func test_gate_o3_4_heavy_sinks_a_swimmer() -> void:
 func test_gate_o3_4_the_river_is_not_jumped() -> void:
 	await _enter("o3_4")
 	await _walk_to(Vector3(0.5, 1.0, 4.4), 0.2)
-	var landed := await _lift_jump_toward(Vector3i(0, 0, 4), Vector3(0.5, 1.0, -10.0))
+	var landed := await _lift_jump_toward(
+		Vector3i(0, 0, 4), Vector3(0.5, 1.0, -10.0), 900, false, true
+	)
 	assert_lt(landed.y, 0.0, "fell into the river (%s)" % landed)
 	await _wait_respawn()
 

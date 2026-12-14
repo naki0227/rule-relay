@@ -32,7 +32,7 @@ func test_gate_dash_beach_ground_dash_is_too_short() -> void:
 ## 受け入れた技（足もとのセルに単発のジャンプを貸して乗り、上昇中に自分でも跳ぶ）は、ダッシュなしで幅 5 を越える。
 ## 本人の決定（2026-11-20、上手い人の技は残す）どおり残す。ワールド 3 の空の関所は、この技では越えない
 ## 幅（3-5・3-6 の幅 9〜10）か、ジャンプを持ち込まない島で作った。
-func test_accepted_dash_beach_stacked_jump_crosses_without_a_dash() -> void:
+func test_probe_pad_dash_beach_stacked_jump_crosses_without_a_dash() -> void:
 	await _enter(World3Stages.DASH_BEACH_ID)
 	var crossed := await _stacked_leap(Vector3(-3.5, 0.0, -0.5), Vector3i(-4, -1, -1), NORTH, 6.2)
 	assert_true(crossed, "ACCEPTED: riding a promoted cell + own jump crosses the gap of 5")
@@ -44,7 +44,7 @@ func test_gate_dash_beach_throwing_the_jump_away_recovers_by_falling() -> void:
 	await _enter(World3Stages.DASH_BEACH_ID)
 	await _walk_to(Vector3(2.5, 0.0, -0.5), 0.3)
 	await _throw_lend(
-		w.terrain_target(Vector3i(6, -1, -8)), _slot_of(JUMP), TriggerMode.Kind.REPEAT
+		place_probe_pad(w, Vector3i(6, -1, -8)), _slot_of(JUMP), TriggerMode.Kind.REPEAT
 	)
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "the jump is far away")
 	assert_false(await _try_walk_to(Vector3(2.5, 0.0, -3.0), 0.3, 120), "walked off the beach")

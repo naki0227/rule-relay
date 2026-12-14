@@ -53,7 +53,7 @@ static func guest_specs(p_goal: AABB) -> Array[OverworldLayout.ResidentSpec]:
 				continue
 			var i := specs.size()
 			var spec := OverworldLayout.ResidentSpec.new()
-			spec.stage_id = "festival_%s" % s.stage_id
+			spec.stage_id = s.stage_id  # 出身地の毛色を保つ。祭りの客は住人と別の親に並ぶ。
 			spec.species = s.species
 			spec.tint = s.tint
 			var col := float(i % COLUMNS) - float(COLUMNS - 1) * 0.5

@@ -13,6 +13,7 @@ extends RefCounted
 ## どれも、その操作をしたことを状態から数える（_learn_from_state。押したキーでは数えにくいので）。
 ## 返り値は [キーの表記, 動作, 表記をそのまま出すか] か、空の配列（何も出さない）。
 
+const LIFT_THINK_SECONDS := 4.0
 ## 段差の案内を出す、足もとから段差までの水平の距離（m。近い順に調べる）。
 const STEP_AHEAD: Array[float] = [0.7, 1.4]
 
@@ -22,6 +23,8 @@ static func pick(hud: Hud, target: Node3D, in_reach: bool, on_checkpoint: bool) 
 	if w == null or w.player == null or _objectives_big(hud) or _cleared(hud):
 		return []
 	_learn_from_state(hud)
+	if _riding_lift(hud):
+		return [Hud.move_keys(), "岩棚へ進む", true]
 	# 上から順に見て、最初に当てはまった 1 つだけを返す（毎フレーム呼ぶので、残りは調べない）
 	var steps: Array[Callable] = [
 		func() -> Array: return _place(hud),
@@ -144,9 +147,39 @@ static func _fire(hud: Hud) -> Array:
 		return []
 	for action_name: StringName in PlayerInput.ACTION_KEYS:
 		var kind: RuleAction.Kind = PlayerInput.ACTION_KEYS[action_name]
-		if not w.ledger.pending_single_shots(kind, me).is_empty():
+		var pending := w.ledger.pending_single_shots(kind, me)
+		if not pending.is_empty():
+			if kind == RuleAction.Kind.JUMP and _waiting_lift(w, pending):
+				return [Hud.move_keys(), "ジャンプを貸した台に乗る", true]
 			return [InputMode.key(action_name), "貸した%sを使う" % RuleAction.label(kind), true]
 	return []
+
+
+## 台が上がっている間は「見回す」よりも、次に向かう先を示す。
+static func _riding_lift(hud: Hud) -> bool:
+	var w := hud.world as StageWorld
+	if w == null or w.def == null or w.def.stage_id != StageCatalog.INTRO_ID:
+		return false
+	if not hud.hints.should_show("fire") or w.player.global_position.z < -5.0:
+		return false
+	var lift := w.blocks.get(int(w.entity_ids.get("lift", -1))) as RuleBlock
+	if not is_instance_valid(lift) or lift.global_position.y < -0.45:
+		return false
+	return FloorBans.blocks_under(w.player).has(lift)
+
+
+## 最初の島では、乗る前に発動を促すと台だけが跳ねてしまう。
+## 別の物に貸した場合や、仲間を持ち上げたい協力プレイでは通常の案内。
+static func _waiting_lift(world: GameWorld, pending: Array[RuleToken]) -> bool:
+	var w := world as StageWorld
+	if w == null or w.def == null or w.def.stage_id != StageCatalog.INTRO_ID:
+		return false
+	if w.ledger.players().size() != 1 or pending.size() != 1:
+		return false
+	var id := int(w.entity_ids.get("lift", -1))
+	if not w.blocks.has(id) or not pending[0].holder_ids.has(id):
+		return false
+	return not FloorBans.blocks_under(w.player).has(w.blocks[id])
 
 
 static func _jump_then_move(w: GameWorld, me: int) -> Array:
@@ -325,10 +358,27 @@ static func _lend(hud: Hud, target: Node3D, in_reach: bool) -> Array:
 		and target is RuleBlock
 		and _in_pit(w, target as RuleBlock)
 	):
+		if _ask_about_lift(hud, target as RuleBlock):
+			return ["", "この台に、何を貸そう？", true]
 		return [_slot_key(jump_slot), "ジャンプをえらぶ", true]
 	if not token.holder_ids.is_empty():
 		return []
 	return ["左クリック", "%sを渡す" % Hud.token_label(token)]
+
+
+## 初めて島の台を狙った時だけ考える時間を置く。照準が外れても時計は戻さない。
+## 選択と貸し出しはいつでも可能。協力中や、すでに貸したことがある場合は従来の操作案内。
+static func _ask_about_lift(hud: Hud, block: RuleBlock) -> bool:
+	var w := hud.world as StageWorld
+	if w == null or w.def == null or w.def.stage_id != StageCatalog.INTRO_ID:
+		return false
+	if w.entity_ids.get("lift", -1) != block.entity_id or hud.hints.uses("lend") > 0:
+		return false
+	if w.ledger.players().size() != 1 or not w.ledger.tokens_on(block.entity_id).is_empty():
+		return false
+	if hud.lift_question_started < 0.0:
+		hud.lift_question_started = hud.stage_seconds
+	return hud.stage_seconds - hud.lift_question_started < LIFT_THINK_SECONDS
 
 
 ## ホットバーの n 番を選ぶキーの表記（パッドは LB / RB）。

@@ -7,7 +7,7 @@ extends Node3D
 
 const NODE_NAME := "PlayDecor"
 ## 置く割合（縁のセルあたり）・最大の数・人や仕掛けから離す距離（m）
-const CHANCE := 0.14
+const CHANCE := 0.39
 const MAX := 40
 const CLEAR := 1.8
 
@@ -48,6 +48,8 @@ func _build(def: StageDef, rng: RandomNumberGenerator) -> void:
 	cells.sort()
 	var edges: Array = []
 	for cell: Vector3i in cells:
+		if _world.terrain.inlays.has(cell):
+			continue
 		if _world.terrain.has_cell(cell + Vector3i.UP):
 			continue
 		var open := Vector3.ZERO
@@ -62,19 +64,23 @@ func _build(def: StageDef, rng: RandomNumberGenerator) -> void:
 		if open == Vector3.ZERO:
 			continue
 		edges.append([cell, open.normalized()])
-	var limit := mini(MAX, int(edges.size() * 0.2))
+	var meadow := _style.id == Biome.Id.MEADOW
+	var limit := mini(MAX, int(edges.size() * (0.55 if meadow else 0.42)))
 	for entry: Array in edges:
 		var roll := rng.randf()
 		var pick := rng.randi()
 		var spin := rng.randf() * TAU
 		var size := rng.randf_range(0.8, 1.1)
-		if play_count >= limit or roll > CHANCE:
+		if play_count >= limit or roll > (0.58 if meadow else CHANCE):
 			continue
 		var cell := entry[0] as Vector3i
 		var at := Vector3(cell.x + 0.5, cell.y + 1.0, cell.z + 0.5) + (entry[1] as Vector3) * 0.28
 		if _near_busy(at, busy):
 			continue
 		var model := String(models[pick % models.size()])
+		if meadow and pick % 3 == 0:
+			model = "decor_flower_bush"
+			size *= 0.73
 		if not picks.has(model):
 			picks[model] = []
 		(picks[model] as Array).append(
@@ -112,6 +118,8 @@ func _build(def: StageDef, rng: RandomNumberGenerator) -> void:
 ## 小物を置かない場所（人・ブロック・生き物・鐘・仕掛け・チェックポイント・ゴール・巣・拾える物）。
 static func _busy_points(def: StageDef) -> Array:
 	var points: Array = []
+	for cell: Vector3i in StageWorld.INLAYS.get(def.stage_id, []):
+		points.append(Vector3(cell) + Vector3(0.5, 1, 0.5))
 	points.append_array(def.spawn_points)
 	points.append_array(def.checkpoints)
 	points.append_array(def.return_pads)

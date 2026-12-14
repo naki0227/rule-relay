@@ -20,7 +20,7 @@ extends RefCounted
 ## - 色と形の値はセルごとに BiomeStyle から引く（Context.style_at。広場の地方・ステージのワールドで変わる）
 ## - 動かせない縁のセル（fixed）は、はみ出しの無い暗い岩（能力を渡せないと見て分かる）
 
-const RADIUS: float = 0.18
+const RADIUS: float = 0.27
 ## 位置だけで決まる揺らぎの大きさ（m）。横と縦。
 const JITTER_SIDE: float = 0.095
 const JITTER_UP: float = 0.025
@@ -33,8 +33,6 @@ const MEANDER: float = 0.17
 const AO_LEVELS: Array[float] = [0.64, 0.76, 0.88, 1.0]
 ## 丸めた縁の上向きの部分を明るくする量。
 const EDGE_LIGHT: float = 0.1
-## セルごとの明るさの揺らぎ（マスの目がうっすら分かる程度）。
-const CELL_JITTER: float = 0.025
 ## 島の底のすぼまり: 縁からのマスの数 d に対して、深さ TAPER × d^TAPER_POWER（最大 TAPER_MAX）。
 const TAPER: float = 1.25
 const TAPER_POWER: float = 0.85
@@ -177,6 +175,8 @@ static func material() -> StandardMaterial3D:
 		_material.vertex_color_use_as_albedo = true
 		_material.vertex_color_is_srgb = true  # 色は sRGB で書いている（無いと白っぽく飛ぶ）
 		_material.roughness = 0.92
+		# 角の継ぎ目から明るい空が透けないよう、岩肌の内側にも色を付ける。
+		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var noise := FastNoiseLite.new()
 		noise.seed = 20261202
 		noise.frequency = 0.045
@@ -257,10 +257,9 @@ static func _add_face(
 	var concave_high_u := side and ctx.solid(cell + u + n)
 	var concave_low_v := side and ctx.solid(cell - v + n)
 	var concave_high_v := side and ctx.solid(cell + v + n)
-	# セルごとの明るさの揺らぎは上面だけ（側面にかけると、崖にマスの縦じまが出る）
-	var cell_tone := 1.0
-	if n.y > 0:
-		cell_tone += (_hash(cell + Vector3i(17, 5, 3)) - 0.5) * 2.0 * CELL_JITTER
+	# 上から見て L 字になる入り隅。隣の壁と草地が交わる点は、丸める前の位置で共有する。
+	var join_left := concave_low_u and not low_u
+	var join_right := concave_high_u and not high_u
 	var base := sink.verts.size()
 	for b in b_list:
 		for a in a_list:
@@ -276,13 +275,22 @@ static func _add_face(
 				c -= Vector3(v) * (b - (1.0 - RADIUS))
 			var out := (p - c).normalized()
 			var q := c + out * RADIUS
+			var cap_here := cap
+			if side and high_v and b > 1.0 - RADIUS:
+				if (a == 0.0 and join_left) or (a == 1.0 and join_right):
+					q = p
+					cap_here = 0.0
+					out = nf.lerp(Vector3.UP, (b - 1.0 + RADIUS) / RADIUS).normalized()
+			elif n.y > 0 and rounded and out.y < 0.999:
+				if _inner_rim(ctx, cell, u, v, a, b) or _inner_rim(ctx, cell, v, u, b, a):
+					q = p
+					out = Vector3.UP
 			# 揺らぎは丸めた点だけで決める（どの面から作っても同じ点は同じだけ動く）。重いので 1 頂点 3 回だけ
 			var wv := _waves(q)
-			var cap_here := cap
 			if a <= 0.0:
-				cap_here = cap_low_u
+				cap_here = minf(cap_here, cap_low_u)
 			elif a >= 1.0:
-				cap_here = cap_high_u
+				cap_here = minf(cap_here, cap_high_u)
 			if b <= 0.0:
 				cap_here = minf(cap_here, cap_low_v)
 			elif b >= 1.0:
@@ -303,11 +311,24 @@ static func _add_face(
 				# 上を向いた所は横に動かしすぎない（歩ける縁が当たり判定の縁から離れないように）
 				var spread := JITTER_SIDE * (1.0 - 0.6 * out.y)
 				q += Vector3(wv.x * spread, wv.x * wv.y * JITTER_UP * 2.0, wv.y * spread)
+				# 数マスにまたがるうねりを足す。上面・側面で同じ位置は同じ量だけ動かす。
+				q.x += 0.085 * sin(q.z * 0.92 + q.x * 0.28)
+				q.z += 0.085 * sin(q.x * 1.05 - q.z * 0.32)
+			# 入り隅の上下の面で頂点の分割数が違うので、壁の下端を地中へ少し延ばす。
+			if side and b <= 0.0 and concave_low_v and not bottom_row:
+				q.y -= 0.09
 			sink.verts.append(q)
 			sink.normals.append(out)
 			var color := _color(has_below, kind, style, fixed, n, q, wv, p.y, top, out, open_top)
-			sink.colors.append(_shade(color, nf, out, ao, a, b, cell_tone))
+			sink.colors.append(_shade(color, nf, out, ao, a, b))
 	var w := a_list.size()
+	# 側面だけが持つ中央の頂点を、上面と接する辺では両端を結ぶ直線に戻す。
+	# 起伏を掛けた後でそろえることで、異なる分割数の境界から空が見えない。
+	if side and not is_base and high_v:
+		var center := a_list.find(0.5)
+		var mid := base + (b_list.size() - 1) * w + center
+		var fraction := inverse_lerp(a_list[center - 1], a_list[center + 1], 0.5)
+		sink.verts[mid] = sink.verts[mid - 1].lerp(sink.verts[mid + 1], fraction)
 	for j in b_list.size() - 1:
 		for i in w - 1:
 			var i0 := base + j * w + i
@@ -318,6 +339,18 @@ static func _add_face(
 				tri = [i0, i0 + w + 1, i0 + 1, i0, i0 + w, i0 + w + 1]
 			for k: int in tri:
 				sink.indices.append(k)
+
+
+## 丸めた縁の端が、隣の平らな上面に突き当たるか。
+static func _inner_rim(
+	ctx: Context, cell: Vector3i, u: Vector3i, v: Vector3i, a: float, b: float
+) -> bool:
+	if a != 0.0 and a != 1.0:
+		return false
+	var across := cell - u if a == 0.0 else cell + u
+	if not ctx.solid(across):
+		return false
+	return (b < RADIUS and ctx.solid(across - v)) or (b > 1.0 - RADIUS and ctx.solid(across + v))
 
 
 ## 面の上の分割位置（0〜1）。丸める辺の側を細かくする。側面は横に真ん中を 1 本（mid）、縦（tall）は 3 等分
@@ -427,6 +460,13 @@ static func _color(
 					0.5 + broad * style.top_variation * 1.6 + (fine - 0.5) * 0.25
 				)
 				return cap_color if n.y > 0 or out.y > 0.45 else cap_color.darkened(0.08)
+			# 断面をマス単位で繰り返さず、連続した地層の上に表土をかぶせる。
+			if style.id in [Biome.Id.MEADOW, Biome.Id.FOREST, Biome.Id.FLOWER, Biome.Id.GREENHOUSE]:
+				var strata := style.strata_color(q.y + wv.z * 0.48)
+				var band := 0.5 + 0.5 * sin(5.0 * q.y + wv.z * 2.1 + wv.x * 0.3)
+				var rock := style.soil.lerp(strata, 0.25 + 0.33 * band).darkened(0.13)
+				var shade := 0.28 * smoothstep(0.38, 0.82, y - top + 1.0) if open_top else 0.0
+				return rock.darkened(shade)
 			var depth := top - y
 			if depth < lip + 0.14:
 				return style.soil.darkened(0.28)  # かさの下の陰
@@ -471,12 +511,11 @@ static func _face_ao(
 
 ## 頂点の色に、陰・縁の明るさ・セルごとの揺らぎを掛ける。
 static func _shade(
-	color: Color, nf: Vector3, out: Vector3, ao: PackedFloat32Array, a: float, b: float, tone: float
+	color: Color, nf: Vector3, out: Vector3, ao: PackedFloat32Array, a: float, b: float
 ) -> Color:
 	var level := lerpf(lerpf(ao[0], ao[1], a), lerpf(ao[2], ao[3], a), b)
 	var low := floori(level)
 	var shade := lerpf(AO_LEVELS[clampi(low, 0, 3)], AO_LEVELS[clampi(low + 1, 0, 3)], level - low)
-	shade *= tone
 	var result := Color(color.r * shade, color.g * shade, color.b * shade)
 	var bevel := clampf((1.0 - out.dot(nf)) * 2.5, 0.0, 1.0)
 	if out.y > 0.2:
@@ -512,6 +551,8 @@ static func _add_edge_details(ctx: Context, cell: Vector3i, sink: Sink) -> void:
 				at += Vector3(n) * (cap + 0.02)
 				at += _jitter(at)
 				_add_root(sink, at, Vector3(n), along, length, style.root_color)
+				if style.id == Biome.Id.MEADOW and kind == "grass":
+					_add_leaves(sink, at, Vector3(n), along, length, style)
 		if _hash(cell + n * 7 + Vector3i(2, 2, 2)) < 0.55:
 			var s := (_hash(cell + n * 13) - 0.5) * 0.7
 			var h := 0.2 + _hash(cell + n * 17) * 0.45
@@ -532,6 +573,23 @@ static func _add_root(
 	sink.tri2(at - half, at + half, tip, dark, dark, color.lightened(0.15))
 	var side := out * 0.03
 	sink.tri2(at - side, at + side, tip, dark, dark, color.lightened(0.15))
+
+
+## 岩肌のつるに沿って左右交互に葉を開く。地形と同じメッシュにまとめる。
+static func _add_leaves(
+	sink: Sink, at: Vector3, out: Vector3, along: Vector3, length: float, style: BiomeStyle
+) -> void:
+	for i in 4:
+		var t := 0.12 + 0.19 * i
+		var stem := at + t * (Vector3.DOWN * length + out * 0.06 + along * length * 0.15)
+		var side := along if i % 2 == 0 else -along
+		var width := (0.24 - 0.032 * i) * (0.6 + length)
+		var tip := stem + (side * 0.72 + Vector3.DOWN + out * 0.5) * width
+		var mid := stem.lerp(tip, 0.42) + out * 0.05
+		var across := (side + Vector3.UP * 0.6) * width * 0.44
+		var green := style.top_dark.lerp(style.top_light, 0.6 - 0.12 * i)
+		sink.tri2(stem, mid + across, tip, style.root_color, green, green.lightened(0.15))
+		sink.tri2(stem, tip, mid - across, style.root_color, green, green.darkened(0.22))
 
 
 ## 小石（でこぼこの八面体。半分は崖に埋まる）。

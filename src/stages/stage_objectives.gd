@@ -160,14 +160,11 @@ static func _default_text(icon: Icon) -> String:
 
 ## ゴールの行: 生きている人のうち、ゴールの箱にいる人の数 / 生きている人の数。
 static func _count_goal(item: Item, snapshot: Dictionary) -> void:
-	var positions := snapshot.get("positions", {}) as Dictionary
 	var active := snapshot.get("active", PackedInt32Array()) as PackedInt32Array
 	var inside := 0
 	for id in active:
-		if not positions.has(id):
-			continue
 		for c in item.conditions:
-			if c.area.has_point(positions[id] as Vector3):
+			if ClearCondition.at_goal(snapshot, id, c.area):
 				inside += 1
 				break
 	item.done = inside

@@ -155,7 +155,7 @@ func _plate_pressed(key: String) -> bool:
 func _stacked_leap(stand: Vector3, cell: Vector3i, dir: Vector3, far_coord: float) -> bool:
 	await _walk_to(stand, 0.2)
 	var floor_y := _me().global_position.y
-	_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	_lend(place_probe_pad(w, cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	_me().view_yaw = atan2(-dir.x, -dir.z)
 	w.press_action(JUMP)
 	var pressed := false

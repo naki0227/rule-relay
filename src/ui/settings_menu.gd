@@ -307,9 +307,7 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	_card.add_child(column)
-	var title := Label.new()
-	title.text = "せってい"
-	title.theme_type_variation = &"Title"
+	var title := UiTheme.heading("せってい")
 	column.add_child(title)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

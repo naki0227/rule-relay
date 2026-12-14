@@ -145,7 +145,7 @@ static func _apply_promoted(w: GameWorld, flat: PackedInt32Array) -> void:
 		wanted[Vector3i(flat[i], flat[i + 1], flat[i + 2])] = true
 	w.terrain.begin_batch()  # 当たり判定の作り直しを 1 回にまとめる
 	for cell: Vector3i in wanted:
-		if not w.promoted.has(cell) and w.terrain.has_cell(cell):
+		if not w.promoted.has(cell) and w.terrain.is_lendable(cell):
 			TerrainPromotion.promote(w, cell).remote = true
 	for cell: Vector3i in w.promoted.keys():
 		if not wanted.has(cell):

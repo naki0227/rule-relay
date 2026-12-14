@@ -51,12 +51,18 @@ func _ready() -> void:
 	add_child(_title)
 	_title.settings_menu.play_sound = func(event: StringName) -> void: sounds.play_ui(event)
 	_title.solo_chosen.connect(start_solo)
+	_title.intro_chosen.connect(start_intro)
 	_title.host_chosen.connect(start_host)
 	_title.prohibition_option_toggled.connect(func(on: bool) -> void: room_allow_prohibition = on)
 	_title.join_chosen.connect(start_join)
 	music.play_scene(MusicPlayer.TITLE)
 	if steam != null:
 		steam.call(&"add_title_entries", _title)
+
+
+func start_intro(profile: String) -> void:
+	_make_director(profile)
+	director.enter_stage(StageCatalog.INTRO_ID)
 
 
 func start_solo(profile: String) -> void:
@@ -160,17 +166,14 @@ func _make_director(profile: String) -> void:
 	_banner.director = director
 
 
-## 広場の開き方のオプション（docs/how-to-test.md）。既定は試遊の版（ステージと地方は全部開く）。
+## 広場の開き方のオプション（docs/how-to-test.md）。通常はクリアして次の島と地方を開く。
 ##   --campaign: 製品版と同じ開き方（クリアで次のステージ・地方が開く）
 ##   --open-all: 全部開ける（ステージ・地方に加えて、広場で使える能力も全部）
 func _apply_overworld_options(args: Dictionary) -> void:
-	if args.has("campaign"):
-		director.all_stages_open = false
-		director.all_regions_open = false
-	if args.has("open-all"):
-		director.all_stages_open = true
-		director.all_regions_open = true
-		director.all_abilities_unlocked = true
+	var debug_open := args.has("open-all")
+	director.all_stages_open = debug_open
+	director.all_regions_open = debug_open
+	director.all_abilities_unlocked = debug_open
 
 
 ## ホスト移譲の係（ホストは状態を配り、参加者はホストが落ちたら引き継ぐ）。
@@ -209,6 +212,7 @@ func _on_world_changed(world: StageWorld) -> void:
 	_hud.sounds = sounds
 	_hud.hints = _hints
 	add_child(_hud)
+	_hud.next_island.director = director
 	_hud.pause_menu.quit_request = quit_game
 	if _banner.get_parent() != null:
 		_banner.get_parent().remove_child(_banner)

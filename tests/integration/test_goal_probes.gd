@@ -205,8 +205,8 @@ func _trap_in_floating_goal() -> void:
 	await _enter(StageCatalog.FLOATING_ID)
 	await _lift_up("tower_lift", Vector3(1.5, 0.0, -1.5), Vector3(0.5, 2.0, -5.5))
 	await _jump_across(Vector3(0.5, 2.0, -5.7), Vector3(0.5, 2.0, -11.0))
-	# 「投げる」で、ジャンプを真ん中の島の遠くの地面へ繰り返しで貸す（F で回収できない距離）
-	var far := w.terrain_target(Vector3i(0, -1, 3))
+	# 「投げる」で、ジャンプを真ん中の島の発射台へ繰り返しで貸す（F で回収できない距離）
+	var far := _block("launcher")
 	w.toggle_reach()
 	await _lend(far, _slot_of(JUMP), TriggerMode.Kind.REPEAT)
 	w.toggle_reach()

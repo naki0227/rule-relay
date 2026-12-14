@@ -231,7 +231,10 @@ func choose_stage(chosen: String) -> void:
 
 ## 洞くつの地図のステージの一覧（参加者はホストから届いた広場の様子で決める。WorldMap.entries_for）。
 func map_entries(world_id: String) -> Array[WorldMap.Entry]:
-	return WorldMap.entries_for(overworld_state(), world_id)
+	var entries := WorldMap.entries_for(overworld_state(), world_id)
+	for entry in entries:
+		entry.personal_best = ReplayTime.best(progress, entry.stage_id)
+	return entries
 
 
 ## 広場の様子を決める入力。権威（1人用・ホスト）は自分の進行と試遊の設定から作り、参加者はホストから
@@ -492,10 +495,7 @@ func _on_clear() -> void:
 	rewards.settle(statuses, tracker.metrics(), int(Time.get_unix_time_from_system()))
 	_runs.append(rewards)
 	_clear_timer = RETURN_DELAY
-	var seconds := int(tracker.seconds)
-	var text := "クリア！ %d 分 %02d 秒（目安 %d 分）" % [seconds / 60, seconds % 60, world.def.target_minutes]
-	# 渡した回数などは記録（RunMetrics）に残し、画面には時間だけ出す（「付与」「受け渡し」は
-	# 案内の「渡す」と言い方がずれていて、初めての人には意味が無かった。2026-11-22 の通し）
+	var text := "クリア！ %s（目安 %d 分）" % [ReplayTime.clock(tracker.seconds), world.def.target_minutes]
 	_show_clear(text)
 	if _online():
 		_cleared.rpc(text)
@@ -535,11 +535,15 @@ func _apply_reward(event: Dictionary) -> bool:
 	var result := progress.apply_reward_event(event, table)
 	if result.outcome == PlayerProgress.Outcome.APPLIED:
 		store.save(profile, progress)
-		# 報酬の中身はまだ仮の ID（tmp_…。docs/adr/0008）なので、名前は出さない。初めてのクリアで広場に
-		# 起きること（金色の花・住む生き物・建物）だけを短く言う。前は「初回クリア の報酬: tmp_hub_…」と
-		# 内部の ID が並び、クリアのカードの下まで伸びていた（2026-11-22 の通し）
+		# 仮の報酬 ID は出さず、広場の変化だけを伝える。
 		if result.first_clear:
 			world.message_posted.emit(FIRST_CLEAR_TEXT)
+		elif (
+			event.get("stage_run_id") == stage_run_id
+			and event.get("stage_id") == stage_id
+			and result.improved_axes.has(PlayerProgress.AXIS_FASTEST)
+		):
+			world.personal_best.emit(ReplayTime.best(progress, stage_id))
 	return result.should_acknowledge()
 
 

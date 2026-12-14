@@ -8,6 +8,7 @@ extends Control
 ## 部屋の項目（作る・IP アドレス・ポート・入る・部屋のオプション）は「友だちと遊ぶ」を選んだときだけ出す。
 ## 初めての人の最初の画面に、IP アドレスやポートや「いたずら向け」の選択が並んでいた（2026-11-22 の通し）。
 
+signal intro_chosen(profile: String)
 signal solo_chosen(profile: String)
 signal host_chosen(profile: String, port: int)
 signal join_chosen(profile: String, address: String, port: int)
@@ -25,6 +26,8 @@ var _address: LineEdit
 var _port: LineEdit
 var _status: Label
 var _box: VBoxContainer
+var _scroll: ScrollContainer
+var _home: Array[Control] = []
 var _center: CenterContainer
 var _settings_button: Button
 var _friends_button: Button
@@ -35,26 +38,56 @@ var _room: VBoxContainer
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.get_theme()
-	var backdrop := ColorRect.new()
-	backdrop.color = UiTheme.CREAM_DEEP
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
+	if DisplayServer.get_name() != "headless":
+		add_child(TitleIsland.new())
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.anchor_right = 0.50
 	add_child(center)
 	_center = center
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiTheme.panel_box())
+	var style := UiTheme.panel_box(UiTheme.CREAM, 36, 34)
+	style.shadow_color = Color(0.09, 0.20, 0.21, 0.23)
+	style.shadow_offset = Vector2(0, 14)
+	style.shadow_size = 28
+	style.border_color = Color.WHITE
+	card.add_theme_stylebox_override("panel", style)
 	center.add_child(card)
+	_scroll = ScrollContainer.new()
+	_scroll.follow_focus = true
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(_scroll)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	box.custom_minimum_size = Vector2(460, 0)
-	card.add_child(box)
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size = Vector2(510, 0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(box)
 	_box = box
-	_add_label(box, "Rule Relay", UiTheme.SIZE_TITLE, UiTheme.INK)
-	_add_label(box, "ルールは厳格に。解法は自由に。", UiTheme.SIZE_SMALL, UiTheme.INK_SOFT)
+	var brand := HBoxContainer.new()
+	brand.alignment = BoxContainer.ALIGNMENT_CENTER
+	brand.add_theme_constant_override("separation", 15)
+	box.add_child(brand)
+	var emblem := TextureRect.new()
+	var jump := RuleToken.new()
+	jump.action = RuleAction.Kind.JUMP
+	emblem.texture = ItemIcons.for_token(jump)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.custom_minimum_size = Vector2(80, 80)
+	brand.add_child(emblem)
+	_add_label(brand, "Rule Relay", 72, UiTheme.PINE)
+	var tagline := _add_label(box, "ジャンプを貸したら、足もとが跳ねた。", UiTheme.SIZE_BODY, UiTheme.INK)
+	box.add_child(SettingsRows.rule())
 	_profile = _add_field(box, "記録の名前", "player")
+	_profile.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_profile.text_changed.connect(_validate)
 	var first := _add_button(box, "ひとりで遊ぶ", func() -> void: solo_chosen.emit(profile_name()))
+	UiTheme.menu_action(first, true)
+	var quick := _add_button(
+		box, "最初の島へ直行　｜　跳ぶ力を貸す", func() -> void: intro_chosen.emit(profile_name())
+	)
+	quick.add_theme_font_size_override("font_size", UiTheme.SIZE_BODY)
+	_home.assign([brand, tagline, first, quick])
 	# ゲームパッドでも選べるよう、最初のボタンに焦点を置く（十字キーで移動、A で決定）
 	first.call_deferred(&"grab_focus")
 	_friends_button = _add_button(box, FRIENDS_CLOSED, toggle_room)
@@ -64,21 +97,47 @@ func _ready() -> void:
 	box.add_child(_room)
 	_add_button(_room, "部屋を作る（友だちを待つ）", _host)
 	var option := CheckBox.new()
-	option.text = "部屋のオプション: 禁止を仲間へ直接渡せる（いたずら向け）"
+	option.text = "禁止を仲間へ直接渡せるようにする"
 	option.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
 	option.toggled.connect(func(on: bool) -> void: prohibition_option_toggled.emit(on))
 	_room.add_child(option)
 	_address = _add_field(_room, "部屋に入る: ホストの IP アドレス", "127.0.0.1")
 	_port = _add_field(_room, "ポート", str(DEFAULT_PORT))
 	_add_button(_room, "部屋に入る", _join)
-	_add_label(_room, "同じ PC で 2 つ起動するときは、記録の名前を別にする", UiTheme.SIZE_SMALL, UiTheme.INK_SOFT)
+	_add_label(_room, "同じ PC で遊ぶときは、別の記録名を使います", UiTheme.SIZE_SMALL, UiTheme.INK_SOFT)
 	_settings_button = _add_button(box, "せってい", open_settings)
 	_status = _add_label(box, "", UiTheme.SIZE_SMALL, UiTheme.BAN)
+	_status.hide()
+	_box.minimum_size_changed.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	# 設定の画面は最後の子にして、札より手前に出す
 	settings_menu = SettingsMenu.new()
 	settings_menu.closed.connect(_on_settings_closed)
 	add_child(settings_menu)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _fit() -> void:
+	var need := _box.get_combined_minimum_size()
+	_scroll.custom_minimum_size = Vector2(
+		maxf(544, need.x + 24), minf(need.y, get_viewport_rect().size.y - 120)
+	)
+
+
+func _validate(value: String) -> void:
+	var valid := ProgressStore.is_valid_profile(value.strip_edges().to_lower())
+	show_error("" if valid else "記録名は半角英数字・_・- で 1～64 文字")
+	for child in _box.find_children("*", "Button", true, false):
+		var button := child as Button
+		if button != _settings_button and button != _friends_button and not button is CheckBox:
+			button.disabled = not valid
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _room.visible and not is_settings_open() and event.is_action_pressed(&"ui_cancel"):
+		toggle_room()
+		get_viewport().set_input_as_handled()
 
 
 ## 設定の画面を開く。札は隠す（パッドの十字キーで後ろのボタンへ焦点が抜けないように）。
@@ -91,6 +150,10 @@ func open_settings() -> void:
 func toggle_room() -> void:
 	_room.visible = not _room.visible
 	_friends_button.text = FRIENDS_OPEN if _room.visible else FRIENDS_CLOSED
+	for node in _home:
+		node.visible = not _room.visible
+	_friends_button.grab_focus()
+	_scroll.scroll_vertical = 0
 
 
 func is_room_open() -> bool:
@@ -108,6 +171,7 @@ func profile_name() -> String:
 
 func show_error(text: String) -> void:
 	_status.text = text
+	_status.visible = not text.is_empty()
 
 
 ## 項目を足す（「部屋に入る」の下、「せってい」の上）。_ready の後に呼ぶ。
@@ -173,6 +237,7 @@ func _add_field(parent: Control, caption: String, value: String) -> LineEdit:
 func _add_button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
+	UiTheme.menu_action(button)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button

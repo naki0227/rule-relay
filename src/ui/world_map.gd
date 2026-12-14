@@ -26,6 +26,7 @@ class Entry:
 	var open: bool
 	var cleared: bool
 	var next: bool
+	var personal_best: String = ""
 	var lock_reason: String = ""
 
 
@@ -37,7 +38,7 @@ const SPECIES: Dictionary[String, Array] = {
 	"wish": ["ねがいの子", Color("#ffe0ec")],
 }
 const NODE_RADIUS := 34.0
-const CARD_SIZE := Vector2(1180.0, 600.0)
+const CARD_SIZE := Vector2(1250.0, 680.0)
 
 var world_id: String = ""
 var title: String = ""
@@ -52,6 +53,7 @@ var _style: BiomeStyle
 var _card: Control
 var _title_label: Label
 var _detail: Label
+var _progress: Label
 var _keys: Label
 var _banner: Label
 var _node_labels: Array[Label] = []
@@ -64,6 +66,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
+	add_child(ScreenBlur.new())
+	resized.connect(_layout)
+	InputMode.notifier.changed.connect(_layout)
 	_card = Control.new()
 	_card.name = "Card"
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,10 +76,14 @@ func _ready() -> void:
 	add_child(_card)
 	_card.draw.connect(_draw_card)
 	_title_label = _make_label(UiTheme.SIZE_TITLE, UiTheme.bold())
-	_detail = _make_label(UiTheme.SIZE_BODY, UiTheme.medium())
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_title_label.add_theme_color_override("font_color", UiTheme.PINE)
+	_progress = _make_label(UiTheme.SIZE_BODY, UiTheme.bold())
+	_progress.add_theme_color_override("font_color", UiTheme.CREAM)
+	_detail = _make_label(UiTheme.SIZE_LARGE, UiTheme.bold())
 	_keys = _make_label(UiTheme.SIZE_SMALL, UiTheme.medium())
 	_banner = _make_label(UiTheme.SIZE_BODY, UiTheme.bold())
-	_banner.add_theme_color_override("font_color", UiTheme.SUN)
+	_banner.add_theme_color_override("font_color", UiTheme.PINE)
 
 
 func _make_label(size: int, font: Font) -> Label:
@@ -195,6 +204,7 @@ func _sound(event: StringName) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	InputMode.observe(event)
 	if event.is_action_pressed(&"ui_cancel"):
 		cancel()
 	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"interact"):
@@ -227,7 +237,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta)
-	_layout()
+	_card.queue_redraw()
 
 
 ## 画面の点にある丸の番号（無ければ -1）。
@@ -245,7 +255,7 @@ func node_center(i: int) -> Vector2:
 	var left := 120.0
 	var right := CARD_SIZE.x - 120.0
 	var x := left if count == 1 else lerpf(left, right, float(i) / float(count - 1))
-	var y := 300.0 + sin(float(i) * 1.35 + 0.4) * 62.0
+	var y := 284.0 + sin(float(i) * 1.35 + 0.4) * 55.0
 	return Vector2(x, y)
 
 
@@ -259,24 +269,31 @@ func _layout() -> void:
 	var done := 0
 	for e in entries:
 		done += 1 if e.cleared else 0
-	_title_label.text = "%s %d/%d" % [title, done, entries.size()]
-	_title_label.position = Vector2(0.0, 26.0)
-	_title_label.size = Vector2(CARD_SIZE.x, 48.0)
+	_title_label.text = title
+	_progress.text = "クリア　%d / %d" % [done, entries.size()]
+	_progress.position = Vector2(CARD_SIZE.x - 255, 36)
+	_progress.size = Vector2(210, 36)
+	_title_label.position = Vector2(50, 30)
+	_title_label.size = Vector2(CARD_SIZE.x - 330, 48.0)
 	for i in _node_labels.size():
 		var label := _node_labels[i]
-		label.position = node_center(i) + Vector2(-90.0, NODE_RADIUS + 34.0)
+		label.add_theme_color_override("font_color", UiTheme.PINE if i == selected else UiTheme.INK)
+		label.position = node_center(i) + Vector2(-90.0, NODE_RADIUS + 19.0)
 		label.size = Vector2(180.0, 60.0)
 	_detail.text = _detail_text()
-	_detail.position = Vector2(40.0, CARD_SIZE.y - 150.0)
-	_detail.size = Vector2(CARD_SIZE.x - 80.0, 70.0)
-	_keys.text = InputMode.resolve(
-		"%s・Enter・クリック で はいる　　Esc・右クリック で もどる" % InputMode.token(&"interact")
-	)
-	_keys.position = Vector2(0.0, CARD_SIZE.y - 56.0)
+	_detail.position = Vector2(40.0, CARD_SIZE.y - 190.0)
+	_detail.size = Vector2(CARD_SIZE.x - 80.0, 95.0)
+	var locked := not entries.is_empty() and not entries[selected].open
+	if InputMode.using_pad:
+		_keys.text = "左右で選ぶ　　%sB  もどる" % ("" if locked else "A  はいる　　")
+	else:
+		var enter := "" if locked else "%s / Enter / クリック  はいる　　" % InputMode.key(&"interact")
+		_keys.text = "← →  選ぶ　　%sEsc / 右クリック  もどる" % enter
+	_keys.position = Vector2(0.0, CARD_SIZE.y - 65.0)
 	_keys.size = Vector2(CARD_SIZE.x, 30.0)
-	_keys.add_theme_color_override("font_color", UiTheme.INK_SOFT)
+	_keys.add_theme_color_override("font_color", UiTheme.CREAM)
 	_banner.text = _banner_text()
-	_banner.position = Vector2(0.0, 84.0)
+	_banner.position = Vector2(0.0, 102.0)
 	_banner.size = Vector2(CARD_SIZE.x, 30.0)
 	_card.queue_redraw()
 
@@ -286,7 +303,7 @@ func _rebuild_node_labels() -> void:
 		label.queue_free()
 	_node_labels.clear()
 	for e in entries:
-		var label := _make_label(UiTheme.SIZE_SMALL, UiTheme.medium())
+		var label := _make_label(UiTheme.SIZE_BODY, UiTheme.bold())
 		var animal := SPECIES.get(e.species, ["", Color.WHITE]) as Array
 		label.text = "%s\n%s" % [e.label, String(animal[0])]
 		_node_labels.append(label)
@@ -300,7 +317,10 @@ func _detail_text() -> String:
 	if not e.open:
 		return "%s\nとじている: %s" % [head, e.lock_reason]
 	var state := "クリア済み" if e.cleared else ("つぎはここ" if e.next else "まだクリアしていない")
-	return "%s\n目安 %d 分・%s" % [head, e.minutes, state]
+	var detail := "%s\n目安 %d 分・%s" % [head, e.minutes, state]
+	if e.personal_best != "":
+		detail += "　自己ベスト " + e.personal_best
+	return detail
 
 
 func _banner_text() -> String:
@@ -322,12 +342,12 @@ func _draw_card() -> void:
 		return
 	var rect := Rect2(Vector2.ZERO, CARD_SIZE)
 	# 地: 上は空の色、下はそのワールドの地面の色（やわらかく混ぜる）
-	var box := UiTheme.panel_box(UiTheme.CREAM)
+	var box := UiTheme.panel_box(UiTheme.CREAM, 34)
 	_card.draw_style_box(box, rect)
 	var sky := _style.sky_horizon.lerp(UiTheme.CREAM, 0.35)
 	var ground := _style.top_light.lerp(UiTheme.CREAM, 0.25)
-	var inner := rect.grow(-14.0)
-	var bands := 24
+	var inner := Rect2(14, 94, CARD_SIZE.x - 28, 372)
+	var bands := 72
 	for k in bands:
 		var f := float(k) / float(bands)
 		var band := Rect2(
@@ -335,6 +355,12 @@ func _draw_card() -> void:
 			Vector2(inner.size.x, inner.size.y / bands + 1.0)
 		)
 		_card.draw_rect(band, sky.lerp(ground, smoothstep(0.25, 0.75, f)))
+	_landscape(inner, ground)
+	var pill := UiTheme.pill_box(UiTheme.PINE, UiTheme.PINE)
+	pill.shadow_size = 0
+	_card.draw_style_box(pill, Rect2(CARD_SIZE.x - 255, 32, 210, 44))
+	pill.set_corner_radius_all(14)
+	_card.draw_style_box(pill, Rect2(24, CARD_SIZE.y - 80, CARD_SIZE.x - 48, 60))
 	# 道（丸と丸をつなぐ点線）
 	for i in range(1, entries.size()):
 		var a := node_center(i - 1)
@@ -344,10 +370,28 @@ func _draw_card() -> void:
 			if k % 2 == 0:
 				var p0 := a.lerp(b, float(k) / steps)
 				var p1 := a.lerp(b, float(k + 1) / steps)
-				var tint := UiTheme.EDGE_DEEP if entries[i].open else UiTheme.INK_FAINT
+				var tint := UiTheme.PINE if entries[i].open else Color("#867863")
 				_card.draw_line(p0, p1, tint, 6.0, true)
 	for i in entries.size():
 		_draw_node(i)
+
+
+## ワールドごとの空と地面の色で奥と手前の丘を描く。
+func _landscape(rect: Rect2, ground: Color) -> void:
+	for i in 6:
+		var c := Vector2(rect.position.x + 100 + i * 195, 160 + sin(i * 2.2) * 24)
+		for k in 3:
+			_card.draw_circle(
+				c + Vector2((k - 1) * 20, 0), 24 if k == 1 else 15, Color(1, 1, 1, 0.36)
+			)
+	for layer in 2:
+		var points := PackedVector2Array([Vector2(rect.position.x, rect.end.y)])
+		for i in 81:
+			var t := i / 80.0
+			var y := 345 + layer * 66 + 27 * sin(13 * t + layer * 3.0) + 8 * sin(21 * t)
+			points.append(Vector2(rect.position.x + rect.size.x * t, y))
+		points.append(rect.end)
+		_card.draw_colored_polygon(points, ground.lerp(UiTheme.CREAM, 0.28 + 0.19 * layer))
 
 
 func _draw_node(i: int) -> void:
@@ -359,7 +403,7 @@ func _draw_node(i: int) -> void:
 	if e.next:
 		var pulse := 0.5 + 0.5 * sin(_time * 3.0)
 		_card.draw_circle(c, r + 14.0 + pulse * 4.0, Color(UiTheme.SUN, 0.28))
-		_text(c + Vector2(0.0, -r - 52.0), "つぎはここ", UiTheme.SUN, UiTheme.SIZE_SMALL)
+		_text(c + Vector2(0.0, -r - 52.0), "つぎはここ", UiTheme.PINE, UiTheme.SIZE_SMALL)
 	var fill := UiTheme.CREAM
 	var edge := UiTheme.EDGE_DEEP
 	if e.cleared:
@@ -412,9 +456,13 @@ func _animal(c: Vector2, species: String) -> void:
 	match species:
 		"bunny":
 			for side: float in [-1.0, 1.0]:
-				_card.draw_rect(
-					Rect2(c + Vector2(side * 9.0 - 4.0, -30.0), Vector2(8.0, 18.0)), face
-				)
+				var base := c + Vector2(side * 7, -10)
+				var tip := c + Vector2(side * 10, -24)
+				_card.draw_line(base, tip, UiTheme.EDGE_DEEP, 11.2, true)
+				_card.draw_circle(tip, 5.6, UiTheme.EDGE_DEEP)
+				_card.draw_line(base, tip, face, 8.4, true)
+				_card.draw_circle(tip, 4.2, face)
+				_card.draw_line(base, tip, Color("#f1a7a4"), 3.5, true)
 		"kit", "wish":
 			for side: float in [-1.0, 1.0]:
 				_card.draw_colored_polygon(
@@ -436,6 +484,13 @@ func _animal(c: Vector2, species: String) -> void:
 	_card.draw_circle(c + Vector2(6, -2), 2.4, ink)
 	_card.draw_circle(c + Vector2(-10, 5), 3.0, Color(UiTheme.BAN_SOFT, 0.9))
 	_card.draw_circle(c + Vector2(10, 5), 3.0, Color(UiTheme.BAN_SOFT, 0.9))
+	if species == "bunny":
+		var flower := c + Vector2(-11, -12)
+		_card.draw_circle(flower, 6.8, UiTheme.EDGE_DEEP)
+		for i in 5:
+			_card.draw_circle(flower + Vector2.UP.rotated(i * TAU / 5) * 3.2, 2.9, Color.WHITE)
+		_card.draw_circle(flower, 2.9, UiTheme.SUN)
+		_card.draw_circle(c + Vector2(0, 3), 1.9, Color("#945147"))
 
 
 func _text(at: Vector2, text: String, color: Color, size: int) -> void:
