@@ -105,6 +105,7 @@ class CreatureSpec:
 	var nest_throw_direction: Vector2i = Vector2i.ZERO
 	## 同じ巣を使う仲間の定位置。巣の左上からのマス数。
 	var nest_offset := Vector2i(-1, -1)
+	var single_jump_only := false
 	## 見た目のモデル（Creature.MODEL_WISH / MODEL_KIT）。
 	var look: String = Creature.MODEL_WISH
 	var tokens: Array[TokenSpec] = []

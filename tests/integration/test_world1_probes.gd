@@ -139,9 +139,8 @@ func test_finding_steps_repeat_push_slides_the_stone_off_the_island() -> void:
 	assert_eq(stone.cell(), Vector3i(-4, 4, -10), "FINDING: it was put back where it started")
 
 
-## ジャンプを 2 つとも動物に渡すと、動物は巣まで上がり、自分は浜から上がれなくなる（取り戻しにも行けない）。
-## 自分で選んだ詰みで、メニューの「このステージを最初から」でやり直せる（ルールでは止めない）。
-func test_finding_steps_giving_both_jumps_away_needs_a_restart() -> void:
+## 動物のジャンプは１つで十分。重複して貸そうとしても手元に残り、そのまま登れる。
+func test_steps_duplicate_jump_stays_with_player() -> void:
 	await _enter(STEPS_ID)
 	await _walk_to(Vector3(-2.5, 0.0, 0.4), 0.25)
 	await _push_stone("stone_low", BACK, 3)
@@ -165,18 +164,22 @@ func test_finding_steps_giving_both_jumps_away_needs_a_restart() -> void:
 	await _walk_route([Vector3(-1.5, 2.0, -2.5), Vector3(-1.5, 0.0, 2.5)])
 	var critter := _creature("critter")
 	await _walk_to(critter.global_position + Vector3(1.4, 0.0, 0.0), 0.4)
-	while _slot_of(JUMP) != -1 and w.ledger.player_can(JUMP, _me().player_id):
-		_lend(critter, _slot_of_unlent(JUMP), TriggerMode.Kind.NONE)
+	_lend(critter, _slot_of_unlent(JUMP), TriggerMode.Kind.NONE)
+	w.select_slot(_slot_of_unlent(JUMP))
+	assert_eq(w.lend_to(critter, false), RuleLedger.LendResult.UNKNOWN_TARGET)
 	_lend(critter, _slot_of(RIGHT), TriggerMode.Kind.NONE)
 	assert_true(await _wait_creature_in("critter", OpenIslandsW1.STEPS_NEST, 2400), "it went home")
-	assert_false(w.ledger.player_can(JUMP, _me().player_id), "FINDING: no jump left for me")
-	assert_false(await _try_walk_to(Vector3(-3.5, 2.0, -1.5), 0.35, 240), "stuck on the shore")
-	w.restart_island()
-	w = director.world
-	await wait_physics_frames(10)
-	assert_true(
-		w.ledger.entity_has_ability(_creature("critter").entity_id, JUMP), "restart resets it"
+	assert_true(w.ledger.player_can(JUMP, _me().player_id))
+	await _walk_route(
+		[
+			Vector3(-3.5, 1, 0.5),
+			Vector3(-3.5, 2, -5.5),
+			Vector3(-3.5, 3, -6.5),
+			Vector3(-3.5, 4, -8.5)
+		]
 	)
+	await _walk_into_goal([Vector3(0.5, 4, -11.5)])
+	assert_true(await _cleared())
 
 
 func _slot_of_unlent(action: RuleAction.Kind) -> int:

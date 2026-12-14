@@ -437,9 +437,22 @@ func _notice_refused_moves() -> void:
 
 
 func _try_step_up(horizontal: Vector3) -> void:
-	var up := Vector3.UP * Tuning.STEP_ASSIST_HEIGHT
+	var height := Tuning.STEP_ASSIST_HEIGHT
 	# カプセルの丸い底が段の角に引っかからないよう、中心が段の上に乗るまで前へ確かめる
 	var probe := horizontal.normalized() * maxf(horizontal.length(), RADIUS + 0.05)
+	if nature != null and nature.layout.pond.has_area():
+		var here := Vector2i(floori(global_position.x), floori(global_position.z))
+		var target := global_position + probe
+		var next := Vector2i(floori(target.x), floori(target.z))
+		if (
+			nature.layout.pond.has_point(here)
+			and not nature.layout.pond.has_point(next)
+			and nature.is_ice_under(global_position)
+			and nature.terrain != null
+			and nature.terrain.has_cell(Vector3i(next.x, 0, next.y))
+		):
+			height = 1.05
+	var up := Vector3.UP * height
 	if test_move(global_transform, up):
 		return
 	var raised := global_transform.translated(up)

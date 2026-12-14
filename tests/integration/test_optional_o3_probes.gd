@@ -27,16 +27,30 @@ func test_gate_o3_1_the_obvious_push_slides_past_the_plate() -> void:
 	assert_false(_door("garden_gate").is_open(), "the gate stays shut")
 
 
-## ジャンプを手放した（生き物に渡した）まま氷の池に落ちると、1 段上の縁へ上がれない。やり直しが要る。
-func test_finding_o3_1_the_pond_holds_you_without_a_jump() -> void:
+## ジャンプを貸した後でも、池の外周へ歩いて脱出できる。
+func test_o3_1_pond_exit_after_lending_jump() -> void:
 	await _enter("o3_1")
 	await _walk_route([Vector3(9.5, 1.0, -1.5), Vector3(7.5, 1.0, -10.6)])
 	_give_creature("bunny", [JUMP])
 	await _walk_to(Vector3(5.5, 0.0, -6.5), 0.4, 240)
-	assert_false(
-		await _try_walk_to(Vector3(7.8, 1.0, -6.5), 0.4, 300),
-		"FINDING: cannot climb out of the pond"
-	)
+	assert_false(w.ledger.player_can(JUMP, _me().player_id))
+	await _walk_to(Vector3(7.8, 1.0, -6.5), 0.4, 300)
+	assert_false(_door("garden_gate").is_open())
+
+
+func test_o3_frozen_pond_and_lantern_pond_have_walkable_rims() -> void:
+	for id: String in ["o3_4", "o3_5"]:
+		await _enter(id)
+		var pond := w.def.nature.pond
+		var z := float(pond.position.y) + 1.5
+		_me().global_position = Vector3(pond.position.x + 0.5, 0.0, z)
+		await wait_physics_frames(6)
+		_me().view_yaw = PI / 2.0
+		_me().move_intent = Vector2.DOWN
+		await wait_physics_frames(45)
+		_me().move_intent = Vector2.ZERO
+		assert_gt(_me().global_position.y, 0.9, "walked up the outer rim without jumping")
+		assert_lt(_me().global_position.x, float(pond.position.x))
 
 
 ## 筏に W を繰り返しで渡すと、流れで運ばれている途中の周期も予約されるので、北へ漕ぎ進める

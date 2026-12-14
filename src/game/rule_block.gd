@@ -27,6 +27,7 @@ var afloat: bool = false
 var _step_from: Vector3 = Vector3.ZERO
 var _step_to: Vector3 = Vector3.ZERO
 var _step_time: float = -1.0
+var _warp_frame: int = -1
 var _step_duration: float = Tuning.BLOCK_STEP_DURATION
 ## ダッシュ中（重力を受けずに北へまっすぐ進む）。
 var _dashing: bool = false
@@ -78,7 +79,13 @@ func cell() -> Vector3i:
 
 
 func is_moving_horizontally() -> bool:
-	return _step_time >= 0.0
+	return _step_time >= 0.0 or _warp_frame == Engine.get_physics_frames()
+
+
+## 転送フレームには物理サーバーに転送前の接触が残る。次のフレームから入力予約を解決する。
+func warp_to(cell_position: Vector3) -> void:
+	teleport(cell_position, 0.0)
+	_warp_frame = Engine.get_physics_frames()
 
 
 func is_grounded() -> bool:

@@ -284,6 +284,11 @@ func _may_warp(b: Dictionary, stone: WarpStone) -> bool:
 	if b["kind"] == "block":
 		# ブロックは止まってマスに収まってから移る（動いている途中では移らない）
 		var block := b["node"] as RuleBlock
+		if (
+			stone.spec.needs_forward
+			and not world.ledger.can_initiate(block.entity_id, RuleAction.Kind.FORWARD)
+		):
+			return false
 		return block.is_grounded() and not block.is_moving_horizontally()
 	return true
 
@@ -314,7 +319,7 @@ func _warp(b: Dictionary, from: WarpStone, dest: WarpStone) -> void:
 		"player":
 			_move_player(b["node"] as PlayerAvatar, at + LIFT)
 		"block":
-			(b["node"] as RuleBlock).teleport(RuleBlock.cell_center(dest.spec.cell), 0.0)
+			(b["node"] as RuleBlock).warp_to(RuleBlock.cell_center(dest.spec.cell))
 		"creature":
 			(b["node"] as Creature).restore_state({"position": at + LIFT, "velocity": Vector3.ZERO})
 	var key := String(b["key"])
