@@ -47,6 +47,9 @@ static func valley(stage: StageDef) -> void:
 
 ## 2-2: 西の二つ目の信号石は範囲の外から右へ押して鐘に合わせる。
 static func echo(stage: StageDef) -> void:
+	stage.inlays = [Vector3i(-1, 1, -7)]
+	if not VariantKit.coop(stage):
+		stage.inlays.append(Vector3i(-1, -1, 0))
 	stage.block("echo_stone_2").cell = Vector3i(-5, 4, -11)
 	VariantKit.hint(stage, Vector3(-3.5, 4, -9.5), "signal", "D", "石を一つ右へ。鐘の輪に戻そう")
 	if VariantKit.coop(stage):
@@ -116,6 +119,7 @@ static func three(stage: StageDef) -> void:
 
 ## 2-4: 直線で撃てる位置からは始めない。東向きのまま北へ、それから東へ押す。
 static func rolling(stage: StageDef) -> void:
+	stage.inlays = [Vector3i(-4, 1, -5)]
 	stage.block("launcher").cell = Vector3i(1, 0, 4)
 	stage.checkpoints[1] = Vector3(-6.5, 2, -6.5)
 	stage.terrain_boxes.append([Vector3i(3, 0, 0), Vector3i(6, 0, 4), "rock"])
@@ -138,6 +142,7 @@ static func rolling(stage: StageDef) -> void:
 
 ## 2-5: 固定島に待てば時間切れで全員落ちることはない。2個目の発射台も反復可能。
 static func timed(stage: StageDef) -> void:
+	stage.inlays = [Vector3i(8, -1, 1), Vector3i(10, -1, 1)]
 	stage.mechanisms.doors[1].cell.z = -7
 	stage.mechanisms.doors[1].size.z = 2
 	stage.terrain_boxes.append([Vector3i(-3, -1, -10), Vector3i(4, 2, -8), "rock"])
@@ -164,6 +169,9 @@ static func timed(stage: StageDef) -> void:
 
 ## 2-6: 前半は普通の鐘と禁止。後半は装備を集めても、石で最後の鞍部を開ける。
 static func ridge(stage: StageDef) -> void:
+	stage.inlays = [Vector3i(-5, 3, -15)]
+	if not VariantKit.coop(stage):
+		stage.inlays.append(Vector3i(0, -1, -6))
 	var m := IslandMap.blank(Vector2i(-14, -34), 29, 44)
 	m.fill(-12, -6, 12, 8, 0)
 	m.fill(-12, -13, 12, -7, 2)

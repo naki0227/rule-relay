@@ -9,6 +9,11 @@ const SINGLE := TriggerMode.Kind.SINGLE_SHOT
 # --- O3-1 氷の温室 ------------------------------------------------------------
 
 
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 ## 箱の A 禁止を生き物に預け、「投げる」で池の縁から 7 回押して、箱を板の上に止める。
 func test_o3_1_ice_greenhouse_by_reading_the_slides() -> void:
 	await _enter("o3_1")

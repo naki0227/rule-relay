@@ -178,7 +178,7 @@ func test_range_signs_coop_double_jump_still_needs_the_lamb() -> void:
 
 
 ## 池の石の札を回収して手放し、D と W を単発で渡して、杭 → 桟橋 → 台地の壁まですべらせる。
-func _slide_the_ice_stone() -> void:
+func _slide_the_ice_stone(two_stones := false) -> void:
 	var stone := _block("ice_stone")
 	await _walk_to(Vector3(-5.5, 0.0, 5.4), 0.3)
 	w.interact(stone)
@@ -191,7 +191,19 @@ func _slide_the_ice_stone() -> void:
 	await _walk_to(Vector3(4.5, 0.0, 5.4), 0.3)
 	_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(FORWARD)
-	await _wait_block_at("ice_stone", Vector3i(World5Stages.ICE_PIER_X, 0, -7))
+	if not two_stones:
+		await _wait_block_at("ice_stone", Vector3i(World5Stages.ICE_PIER_X, 0, -7))
+		return
+	# 新配置の乾いた1マスで止めて、左へ滑らせる二つ目の石の停止壁にする。
+	await _wait_block_at("ice_stone", Vector3i(4, 0, 0))
+	assert_true(await _ice_settle(Vector3(7.5, 0, 1.5)), "stand by second slider")
+	var second := _block("second_slider")
+	_lend(second, _slot_of(LEFT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(LEFT)
+	await _wait_block_at("second_slider", Vector3i(5, 0, 0))
+	_lend(second, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(FORWARD)
+	await _wait_block_at("second_slider", Vector3i(5, 0, -7))
 
 
 ## 氷の上で target に止まる（人が W を弱めたり離したりして寄せるのと同じ。入力の強さだけを変える）。
@@ -213,10 +225,10 @@ func _ice_settle(target: Vector3, tolerance: float = 0.2) -> bool:
 
 ## 氷の上では壁に押しつけたまま跳ぶと勢いが無いので、下がって止まり、助走してから跳ぶ（人も同じ）。
 func _ice_leap(jump_z: float, land: Vector3) -> void:
-	assert_true(await _ice_settle(Vector3(4.5, 0.0, 0.5)), "stopped on the ice for a run-up")
+	assert_true(await _ice_settle(Vector3(land.x, 0.0, 0.5)), "stopped on the ice for a run-up")
 	var jumped := false
 	for i in 300:
-		_face(Vector3(4.5, 0.0, land.z))
+		_face(Vector3(land.x, 0.0, land.z))
 		_me().move_intent = Vector2(0.0, 1.0)
 		if not jumped and _me().global_position.z <= jump_z and _me().is_on_floor():
 			w.press_action(JUMP)
@@ -233,6 +245,43 @@ func _ice_leap(jump_z: float, land: Vector3) -> void:
 func _up_the_shelf() -> void:
 	await _walk_to(Vector3(4.5, 2.0, -7.5))
 	await _walk_to(Vector3(4.5, 3.0, -9.5))
+
+
+## 新配置: 巣へ登る前の「投げる」は手元に残る。うさぎを上げ、木の実を投げさせてから窪みへ集まる。
+func test_ice_garden_new_shelf_requires_the_climb_before_the_nut() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.ICE_ID)
+	await _pick_and_wear(Vector3(9.5, 0.0, 9.5), RuleVessel.Part.FEET)
+	await _ice_leap(-5.1, Vector3(4.5, 2.0, -7.5))
+	await _finish_new_ice_garden()
+
+
+func test_ice_garden_two_sliders_reach_the_new_perch_without_boots() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.ICE_ID)
+	await _slide_the_ice_stone(true)
+	await _ice_leap(-4.9, Vector3(5.5, 1, -6.5))
+	await _finish_new_ice_garden()
+
+
+func _finish_new_ice_garden() -> void:
+	await _up_the_shelf()
+	var bunny := _creature("ice_bunny")
+	await _walk_to(Vector3(-3.5, 3.0, -10.5), 0.3)
+	w.select_slot(_slot_of(THROW))
+	assert_eq(w.lend_to(bunny, false), RuleLedger.LendResult.UNKNOWN_TARGET)
+	assert_true(w.ledger.player_can(THROW, _me().player_id), "a premature throw stays available")
+	assert_false(w.activated.has("ice_bell"), "no shot from under the shelf")
+	_lend(bunny, _slot_of(JUMP), TriggerMode.Kind.NONE)
+	_lend(bunny, _slot_of(RIGHT), TriggerMode.Kind.NONE)
+	assert_true(await _wait_creature_in("ice_bunny", bunny.wish_box), "bunny reached its perch")
+	_lend(bunny, _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("ice_bell"), "a nut from the upper shelf rings the bell")
+	assert_true(bunny.is_wish_met(), "on the requested perch")
+	w.interact(bunny)
+	await wait_physics_frames(3)
+	await _walk_into_goal()
+	assert_true(await _cleared(), "the perch and bell, then the goal")
 
 
 ## ひとりの道 1: 石を氷ですべらせて棚の下の足場にし、うさぎに「投げる」を触って渡す。
@@ -416,3 +465,61 @@ func _dash_jump_across(edge: Vector3, land: Vector3, dash_slot: int) -> void:
 			break
 	w.press_action(RuleAction.Kind.DASH)
 	await _walk_to(land, 0.6, 240)
+
+
+func test_garden_route_crosses_the_two_stone_bridge_and_brings_the_jump_back() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.RANGE_ID)
+	assert_false(not _door("animal_path").is_open())
+	await _walk_to(Vector3(1.5, 0, 1.1), 0.25)
+	_lend_range(_block("stone_east"), _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(FORWARD)
+	await wait_physics_frames(60)
+	assert_true(not _door("animal_path").is_open())
+	assert_false(_door("stair_gate").is_open())
+	await _walk_to(Vector3(-3.5, 0, 0.5))
+	await _walk_to(Vector3(-3.5, 0, -2.5))
+	await _walk_to(Vector3(-8.5, 0, -2.5))
+	await _lamb_onto_the_mound()
+	await _walk_to(Vector3(-8.5, 0, -2.5))
+	await _walk_to(Vector3(-3.5, 0, -2.5))
+	await _through_the_gate()
+	assert_true(await _cleared())
+
+
+## 札を移した石を1マスだけ動かす。板を足で踏むだけ、鐘だけ、全員集合だけでは終わらない。
+func test_first_garden_route_parks_the_signs_and_leaves_the_stone_on_the_plate() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.FIRST_ID)
+	var stone := _block("sign_stone")
+	var early := w.clear_snapshot(PackedInt32Array([1]), PackedInt32Array([1]))
+	early["positions"] = {1: _goal().get_center()}
+	early["grounded"] = PackedInt32Array([1])
+	early["activated"] = PackedStringArray(["terrace_bell"])
+	assert_false(w.def.clear_condition.is_met(early), "a bare foot on the plate is not enough")
+	await _walk_to(Vector3(6.5, 0, 4.2), 0.25)
+	w.interact(stone)
+	await wait_physics_frames(2)
+	_hand_off_ban(FORWARD, _block("sign_post"))
+	_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(FORWARD)
+	await _wait_block_at("sign_stone", Vector3i(6, 0, 1))
+	await wait_physics_frames(35)
+	await _walk_to(Vector3(4.5, 0, 1.5))
+	await _walk_to(Vector3(4.5, 0, -3.5))
+	await _walk_to(Vector3(-4.5, 0, -3.5))
+	w.interact(_block("sign_lift"))
+	await wait_physics_frames(2)
+	_hand_off_ban(JUMP, w.terrain_target(Vector3i(-5, -1, -4)))
+	await _lift_up("sign_lift", Vector3(-4.5, 0, -3.5), Vector3(-5.5, 2, -7.5))
+	await _walk_to(Vector3(-1.5, 2, -7.5))
+	var bunny := _creature("sign_bunny")
+	w.interact(bunny)
+	await wait_physics_frames(2)
+	_hand_off_ban(THROW, _block("high_post"))
+	_lend(bunny, _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("terrace_bell"), "the nut rings the terrace bell")
+	await _walk_to(Vector3(1.5, 2, -8.5))
+	await _walk_to(Vector3(1.5, 2, -15.5))
+	await _walk_into_goal()
+	assert_true(await _cleared(), "stone, bunny, lift and goal")

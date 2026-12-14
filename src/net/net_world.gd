@@ -17,6 +17,8 @@ const SPAWN_SPACING: float = 1.2
 
 var world: GameWorld
 var session: NetSession
+## 古い島と新しい島で同じ entity ID を使う。信頼性なしの位置同期は入場通知と前後しうる。
+var stage_run_id: String = ""
 ## ホスト: 新しい参加者に配るはじめの持ち物 func(player_id)。空なら配らない。
 var give_starting_items: Callable = Callable()
 ## 落ちた自分のアバターを出現地点へ戻すか（PartyDirector がいるときは死亡として扱うので false）。
@@ -91,10 +93,13 @@ func bind(new_world: GameWorld) -> void:
 		_ledger_dirty = true
 	else:
 		world.replica = true
+		# 初回同期を待つ間、原点へ補間すると離れた石が出現した人を押し出してしまう。
 		for block: RuleBlock in world.blocks.values():
 			block.remote = true
+			block.set_remote_target(block.global_position)
 		for creature: Creature in world.creatures.values():
 			creature.remote = true
+			creature.set_remote_state(creature.global_position, creature.facing, creature.held_item)
 		world.action_requested.connect(_send_action)
 		if session.player_id != -1:
 			_adopt_local_id(session.player_id)
@@ -129,9 +134,13 @@ func _physics_process(delta: float) -> void:
 		return
 	_send_timer = 0.0
 	if is_host():
-		_frame.rpc(WorldFrame.capture(world, _frame_sender))
+		var frame := WorldFrame.capture(world, _frame_sender)
+		frame["run_id"] = stage_run_id
+		_frame.rpc(frame)
 	elif session.player_id != -1 and world.player != null and multiplayer.get_unique_id() != 1:
-		_avatar_state.rpc_id(1, world.player.remote_state())
+		var state := world.player.remote_state()
+		state.append(stage_run_id)
+		_avatar_state.rpc_id(1, state)
 
 
 ## 落ちたら出現地点へ戻す（仮。死亡観戦・共通チェックポイントは次の段で入れる）。
@@ -168,7 +177,7 @@ func _on_player_joined(player_id: int) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _avatar_state(state: Array) -> void:
-	if not is_host() or state.size() < 4:
+	if not is_host() or state.size() < 6 or state[5] != stage_run_id:
 		return
 	var player_id := session.player_of_peer(multiplayer.get_remote_sender_id())
 	var avatar := world.avatars.get(player_id) as PlayerAvatar
@@ -180,7 +189,7 @@ func _avatar_state(state: Array) -> void:
 ## 参加者の操作。誰の操作かは通信の送り主から決める（依頼の中身は信用しない）。
 @rpc("any_peer", "call_remote", "reliable")
 func _action(op: Dictionary, choice: Dictionary) -> void:
-	if not is_host():
+	if not is_host() or choice.get("run_id") != stage_run_id:
 		return
 	var peer := multiplayer.get_remote_sender_id()
 	var player_id := session.player_of_peer(peer)
@@ -233,11 +242,15 @@ func _adopt_local_id(player_id: int) -> void:
 
 
 func _send_action(op: Dictionary) -> void:
-	_action.rpc_id(1, op, WorldParty.current_choice(world))
+	var choice := WorldParty.current_choice(world)
+	choice["run_id"] = stage_run_id
+	_action.rpc_id(1, op, choice)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _frame(data: Dictionary) -> void:
+	if data.get("run_id") != stage_run_id:
+		return
 	WorldFrame.apply(world, data, _ball_ghosts, _medal_ghosts)
 
 

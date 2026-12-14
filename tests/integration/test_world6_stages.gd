@@ -10,6 +10,7 @@ extends "res://tests/integration/world56_play.gd"
 
 ## ひとりの道 1: 石に D を繰り返しで渡してワープで北の島へ送り、岩の脇の足場にする。
 func test_warp_stones_send_the_crate_through_the_warp() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
 	await _walk_to(Vector3(-7.5, 0.0, 5.6), 0.3)
 	_lend(_block("warp_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
@@ -26,6 +27,7 @@ func test_warp_stones_send_the_crate_through_the_warp() -> void:
 
 ## ひとりの道 2: 塔の上の風船（浮く）で、東の高台へゆっくり落ちながら渡る。鐘は触って鳴らす。
 func test_warp_stones_float_from_the_tower() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
 	for i in 4:
 		await _walk_to(Vector3(1.5 + i, 1.0 + i, -0.5))
@@ -81,6 +83,7 @@ func test_misty_terraces_ring_and_warp() -> void:
 
 ## ひとりの道 2: 門の前から、岩棚のうさぎに「投げる」を投げて渡す。木の実で岩棚の鐘が鳴る間に抜ける。
 func test_misty_terraces_bunny_rings_the_shelf_bell() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.MIST_ID)
 	await _walk_to(Vector3(3.5, 0.0, 0.5), 0.3)
 	await _lend_by_throwing(_creature("mist_bunny"), _slot_of(THROW))
@@ -125,6 +128,7 @@ func _spire_and_home() -> void:
 ## ひとりの道 1: こだま石をワープで東の島へ送り、うさぎの木の実でこだまの鐘を鳴らして跳ねる石で高台へ。
 ## 風船で尖塔へ。
 func test_peak_bells_echo_stone_and_the_balloon() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.PEAK_ID)
 	await _walk_to(Vector3(3.4, 0.0, 8.5), 0.3)
 	_lend(_block("echo_stone"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
@@ -150,6 +154,7 @@ func test_peak_bells_echo_stone_and_the_balloon() -> void:
 
 ## ひとりの道 2: ワープで東の島へ渡り、島のブーツで高台へ。こだまの鐘は触って鳴らす。
 func test_peak_bells_boots_on_the_isle() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.PEAK_ID)
 	assert_true(await _step_on_warp(Vector3(9.5, 0.0, 8.5)), "warped to the east isle")
 	await _pick_and_wear(Vector3(21.5, 0.0, -3.5), RuleVessel.Part.FEET)
@@ -192,7 +197,7 @@ func _bunny_rings_across_the_river() -> void:
 
 ## 船着き場から階段で台地へ上がり、ゴールへ。
 func _landing_to_the_goal() -> void:
-	await _walk_to(Vector3(9.5, 0.0, -5.5))
+	await _walk_to(Vector3(9.5, 0.0 if director.classic_stages else 1.0, -5.5))
 	await _walk_to(Vector3(9.5, 1.0, -6.5))
 	await _walk_to(Vector3(9.5, 2.0, -8.5))
 	await _walk_into_goal()
@@ -200,6 +205,7 @@ func _landing_to_the_goal() -> void:
 
 ## ひとりの道 1: 足ひれ（泳ぐ）で川に入り、流されながら北へ泳いで船着き場へ。
 func test_river_run_swim_with_the_current() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.RIVER_ID)
 	await _bunny_rings_across_the_river()
 	await _pick_to_hotbar(Vector3(-8.5, 0.0, 6.5), SWIM)
@@ -212,6 +218,7 @@ func test_river_run_swim_with_the_current() -> void:
 ## ひとりの道 2: 筏を川へ押し出して乗り、W を単発で渡して押すたびに 1 マス北へ。流されながら
 ## 船着き場の脇（堰の手前）まで行き、降りる。
 func test_river_run_steer_the_raft() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.RIVER_ID)
 	await _bunny_rings_across_the_river()
 	var raft := _block("raft")
@@ -301,6 +308,7 @@ func _ridge_finish(with_lift: bool) -> void:
 
 ## ひとりの道 1（持ち回り）: 重いで風の尾根を歩き、重いを外して泳いで池を渡り、風船で谷を越える。
 func test_long_ridge_carry_the_gear() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.RIDGE_ID)
 	await _pick_to_hotbar(Vector3(-3.5, 0.0, 32.5), HEAVY)
 	await _pick_up_here(Vector3(3.5, 0.0, 32.5))
@@ -324,6 +332,7 @@ func test_long_ridge_carry_the_gear() -> void:
 
 ## ひとりの道 2（何も持たない）: 風の止む間に尾根を渡り、筏を跳び移り、追い風で谷を越える。
 func test_long_ridge_lulls_raft_and_tailwind() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.RIDGE_ID)
 	await _walk_to(Vector3(0.5, 0.0, 29.6))
 	await _cross_in_the_lull(Vector3(0.5, 0.0, 21.5))
@@ -352,3 +361,18 @@ func test_long_ridge_coop_double_jump_at_the_end() -> void:
 	_gift_from_teammate(JUMP)
 	await _ridge_finish(false)
 	assert_true(await _cleared(), "a teammate's jump skipped the lift")
+
+
+func test_ridge_route_needs_an_empty_warp_exit_and_the_four_second_bell() -> void:
+	director.classic_stages = false
+	await _enter(World6Stages.MIST_ID)
+	await _walk_to(Vector3(3.5, 0, 1.5))
+	_lend(_block("mist_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	await _wait_block_at("mist_box", Vector3i(4, 0, -1))
+	assert_false(_door_is_open("mist_gate"))
+	await _ring("mist_bell")
+	assert_true(await _step_on_warp(Vector3(-21.5, 0, 6.5)))
+	assert_true(_door_is_open("mist_gate"))
+	await _through_the_mist_gate()
+	assert_true(await _cleared())

@@ -25,6 +25,12 @@ const SUMMIT_3_GATE: Array[Vector3] = [
 	Vector3(-0.5, 4.0, -22.5), Vector3(-0.5, 5.0, -23.5), Vector3(-0.5, 6.0, -25.5)
 ]
 
+
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 # --- 7-1 頂のふもと ------------------------------------------------------------
 
 

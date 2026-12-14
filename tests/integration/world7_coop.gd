@@ -22,8 +22,9 @@ func after_each() -> void:
 
 
 ## 2 人の部屋を作り、ホストが stage_id に入って全員がそろうまで待つ。
-func _start_pair(stage_id: String, base_port: int) -> void:
+func _start_pair(stage_id: String, base_port: int, classic := true) -> void:
 	party = NetParty.new(self, 2, "zz_test_world7_coop")
+	party.host().classic_stages = classic  # 従来の解法と新しい役割分担を同じENet経路で比較する。
 	await party.open(StageCatalog.HUB_ID, base_port)
 	await party.join_all()
 	await party.enter(stage_id)

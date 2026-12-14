@@ -109,3 +109,48 @@ func test_cross_layout_snapshot_and_handover_are_rejected_before_mutation() -> v
 	layout["revision"] = -1
 	assert_eq(StageCatalog.decode_layout(ID, layout), null)
 	assert_eq(StageCatalog.decode_layout(ID, StageVariant.new().identity(ID)), null)
+
+
+## 同じ島に再入場するとIDや座標が同じ。前のrunから遅れて届いたフレームだけを無視する。
+func test_late_world_frame_does_not_move_the_new_run() -> void:
+	await party.join_all()
+	await party.enter(ID)
+	var previous := party.host().stage_run_id
+	var old_world := party.host().world
+	party.host().enter_stage(ID)
+	assert_false(old_world.is_inside_tree(), "old colliders already left the physics space")
+	var current := party.host().stage_run_id
+	assert_ne(current, previous)
+	await party.until(
+		func() -> bool: return party.directors[1].stage_run_id == current, "entered again"
+	)
+	var receiver := party.nets[1]
+	var world := party.world(1)
+	var initial := world.nature.clock
+	var sample := {"run_id": previous, "nature": initial + 9.0}
+	receiver._frame(sample)
+	assert_eq(world.nature.clock, initial, "ignore frames from the previous run")
+	sample["run_id"] = current
+	receiver._frame(sample)
+	assert_eq(world.nature.clock, initial + 9.0, "apply the current run")
+
+
+## 通知は届いたが位置フレームはまだ来ない間、石や動物が原点へ吸われない。
+func test_client_keeps_authored_positions_while_waiting_for_the_first_frame() -> void:
+	await party.join_all()
+	party.nets[0].set_physics_process(false)
+	party.host().enter_stage(StageCatalog.HILL_ID)
+	await party.until(
+		func() -> bool: return party.directors[1].stage_id == StageCatalog.HILL_ID, "replica ready"
+	)
+	await wait_physics_frames(12)
+	var replica := party.world(1)
+	for spec in replica.def.blocks:
+		var block := replica.blocks[int(replica.entity_ids[spec.key])]
+		assert_lt(
+			block.global_position.distance_to(RuleBlock.cell_center(spec.cell)), 0.03, spec.key
+		)
+	for spec in replica.def.creatures:
+		var animal := replica.creatures[int(replica.entity_ids[spec.key])]
+		assert_lt(animal.global_position.distance_to(spec.position), 0.03, spec.key)
+	party.nets[0].set_physics_process(true)

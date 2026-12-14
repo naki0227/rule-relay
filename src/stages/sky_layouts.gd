@@ -40,7 +40,7 @@ static func cove(stage: StageDef) -> void:
 	if not VariantKit.coop(stage):
 		VariantKit.hint(stage, Vector3(-3.5, 1, 2.5), "push", "A", "乗り場の石を横へ押そう")
 		return
-	VariantKit.banks(stage, Vector3(-4.5, 1, 4.5), Vector3(1.5, 1, -10.5), Vector3.LEFT)
+	VariantKit.banks(stage, Vector3(-4.5, 1, 4.5), Vector3(3.5, 1, -10.5), Vector3.LEFT)
 	stage.terrain_boxes.append([Vector3i(-3, -1, -7), Vector3i(-2, 0, -6), "rock"])
 	for key: String in ["north_shuttle", "twin_south", "twin_north"]:
 		var pad := stage.block(key)
@@ -130,7 +130,7 @@ static func corridor(stage: StageDef) -> void:
 	LayoutTerrain.shelf(stage, 3, -21, 4, -19, 1)
 	stage.checkpoints.append(Vector3(3.5, 1, -19.5))
 	if VariantKit.coop(stage):
-		VariantKit.banks(stage, Vector3(-3.5, 1, 6.5), Vector3(3.5, 1, 5.5))
+		VariantKit.banks(stage, Vector3(-3.5, 1, 6.5), Vector3(2.5, 1, 5.5))
 		stage.loadouts = [VariantKit.moves([T]), VariantKit.moves([T]), VariantKit.moves()]
 		stage.world_items[1].position = Vector3(0.5, 1, -4.5)
 		stage.block("launcher").cell = Vector3i(5, 1, -14)

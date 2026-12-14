@@ -20,6 +20,16 @@ const GATE: Array[Vector3] = [
 ## ひとりの道 1: 風船で追い風の通り道 → 川の生き物に「投げる」を投げ渡して鐘 → 浮いて氷の船着き場へ流される →
 ## 風船をかばんへ戻し、木箱を風に運ばせて重いで扉を開け、重いを持って突風の棚 → 時の鐘を自分で鳴らして走る。
 func test_summit_6_float_creature_crate_heavy_and_a_run() -> void:
+	await _summit_route()
+
+
+func test_new_festival_route_flight_river_tower_gust_gate_and_celebration() -> void:
+	director.classic_stages = false
+	await _summit_route()
+	assert_eq(w.def.variant.mode(), StageVariant.Mode.SOLO)
+
+
+func _summit_route() -> void:
 	await _enter(World7Finale.SUMMIT_6)
 	await _pick_to_hotbar(Vector3(4.5, 1.0, 4.5), FLOAT)
 	assert_true(
