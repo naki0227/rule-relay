@@ -5,8 +5,8 @@
 ## 初回だけの設定
 
 1. 配布先 `naki0227/rule-relay-builds` の可視性は **Private** のままにし、アクセスはチームと個別に選んだテスターに限定します。
-2. GitHub Appを作成し、Repository permissionsの **Contents: Read and write** のみを許可します。Webhookは不要です。インストール対象は **Only select repositories** で `rule-relay-builds` だけに絞り、配布先以外を選びません。
-3. ソース側の `Settings → Environments → private-playtest` で実行可能なブランチを `main` のみに制限します。この環境に Variable `RULE_RELAY_RELEASE_APP_ID` と Secret `RULE_RELAY_RELEASE_APP_KEY`（Appの秘密鍵PEM）を登録します。秘密鍵をチャットやGitに貼らないでください。macOSの署名・公証は既存のSecretsを継続して使います。
+2. [Fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) を作成します。Resource owner は `naki0227`、Repository access は **Only select repositories → rule-relay-builds**、Repository permissions は **Contents: Read and write** にします。期限は運用に合わせて設定し、切れたら差し替えてください。
+3. ソース側の `Settings → Environments → private-playtest` で実行可能なブランチを `main` のみに制限します。その環境の **Secret** に `RULE_RELAY_RELEASE_TOKEN` を登録します。トークンをチャットやGitに貼らないでください。macOSの署名・公証は既存のSecretsを継続して使います。
 
 同じバージョンの配布済みReleaseは上書きしません。Windows・macOSの起動、macOSの署名・公証、3 OSのZIP検証が成功したときだけ配布用Releaseを作ります。途中のファイルは配布先のprivate下書きに置き、成功時に削除します。失敗した場合は確認後に `rr-stage-…` 下書きを配布先から削除できます。
 
