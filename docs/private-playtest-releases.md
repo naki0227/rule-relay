@@ -1,6 +1,6 @@
 # 試遊版の非公開配布
 
-通常のCIはLinuxで品質チェックを行い、実行用ZIPを公開リポジトリのActionsやReleasesへ置きません。試遊版はソース側の `Actions → CI → Run workflow` から、`main` を選んでバージョン（例 `v0.5.3`）を入力して作成します。ソース側でタグを作る必要はありません。
+通常のCIはLinuxで品質チェックを行い、実行用ZIPを公開リポジトリのActionsやReleasesへ置きません。試遊版はソース側の `Actions → Private Playtest Release → Run workflow` から、`main` を選んでバージョン（例 `v0.5.3`）を入力して作成します。ソース側でタグを作る必要はありません。同じ `main` のコミットで通常のCI（push）が成功してから実行してください。配布では同じテスト一式を再実行しません。
 
 ## 初回だけの設定
 
