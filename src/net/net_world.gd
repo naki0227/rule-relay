@@ -19,11 +19,14 @@ var world: GameWorld
 var session: NetSession
 ## 古い島と新しい島で同じ entity ID を使う。信頼性なしの位置同期は入場通知と前後しうる。
 var stage_run_id: String = ""
+## 同じ入場中の復活・リセットでは、移動前に送った落下位置を捨てる。番号はプレイヤーごと。
+var local_arrival: int = 0
 ## ホスト: 新しい参加者に配るはじめの持ち物 func(player_id)。空なら配らない。
 var give_starting_items: Callable = Callable()
 ## 落ちた自分のアバターを出現地点へ戻すか（PartyDirector がいるときは死亡として扱うので false）。
 var manage_falls: bool = true
 
+var _arrivals: Dictionary[int, int] = {}
 var _send_timer: float = 0.0
 ## 前に送った世界の様子（動いたブロックだけを送るため。WorldFrame.Sender）。
 var _frame_sender: WorldFrame.Sender = WorldFrame.Sender.new()
@@ -84,6 +87,8 @@ func start_client(peer: MultiplayerPeer, session_key: String) -> void:
 
 ## 世界（島・ステージ）を差し替えたときに、通信をその世界へつなぎ直す。
 func bind(new_world: GameWorld) -> void:
+	_arrivals.clear()
+	local_arrival = 0
 	world = new_world
 	world.networked = true
 	session.ledger = world.ledger
@@ -140,6 +145,7 @@ func _physics_process(delta: float) -> void:
 	elif session.player_id != -1 and world.player != null and multiplayer.get_unique_id() != 1:
 		var state := world.player.remote_state()
 		state.append(stage_run_id)
+		state.append(local_arrival)
 		_avatar_state.rpc_id(1, state)
 
 
@@ -161,6 +167,7 @@ func spawn_point(player_id: int) -> Vector3:
 
 
 func _on_player_joined(player_id: int) -> void:
+	_arrivals.erase(player_id)
 	_frame_sender.force_full()  # 入った人へ、動いていないブロックとセルも次の回で送る
 	if (
 		give_starting_items.is_valid()
@@ -175,11 +182,19 @@ func _on_player_joined(player_id: int) -> void:
 	player_joined.emit(player_id)
 
 
+## 権威の _moved で本人へ知らせるまで、以前の位置を受け付けない。
+func next_arrival(player_id: int) -> int:
+	_arrivals[player_id] = int(_arrivals.get(player_id, 0)) + 1
+	return _arrivals[player_id]
+
+
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _avatar_state(state: Array) -> void:
-	if not is_host() or state.size() < 6 or state[5] != stage_run_id:
+	if not is_host() or state.size() < 7 or state[5] != stage_run_id:
 		return
 	var player_id := session.player_of_peer(multiplayer.get_remote_sender_id())
+	if state[6] != _arrivals.get(player_id, 0):
+		return
 	var avatar := world.avatars.get(player_id) as PlayerAvatar
 	if avatar == null or typeof(state[0]) != TYPE_VECTOR3:
 		return

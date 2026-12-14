@@ -92,6 +92,16 @@ func test_client_joins_as_player_two_and_gets_the_state() -> void:
 	await _in_sync()
 
 
+func test_previous_protocol_is_refused_before_a_new_seat_is_registered() -> void:
+	var rejected: Array[bool] = []
+	client.join_refused.connect(func() -> void: rejected.append(true))
+	var before := host.generation
+	client._request_join.rpc_id(1, "old-build", NetSession.PROTOCOL - 1)
+	await _until(func() -> bool: return not rejected.is_empty())
+	assert_eq(host.generation, before)
+	assert_eq(host_ledger.players(), PackedInt32Array([A, B]))
+
+
 func test_client_gives_its_jump_to_the_host() -> void:
 	client.send(PartyCommand.give(_b_jump_token(), A))
 	await _until(func() -> bool: return host_ledger.ability_count(JUMP, A) == 2)
