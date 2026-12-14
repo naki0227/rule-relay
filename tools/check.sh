@@ -6,6 +6,8 @@
 #                             （提出用の ZIP を build/submission/ に作り、tools/check_submission.py で確かめる）
 #                             （書き出した exe と Mac の .app の版が export_presets.cfg と同じかも確かめる）
 #   tools/check.sh --export-only  同じコミットのCIが成功した配布用。テストを繰り返さずエクスポート。
+#   tools/check.sh --quality-only    通常の静的検査と起動確認のみ（CIでテストを別ジョブに分ける用）
+#   tools/check.sh --ci-shard=I/N     CIランナー1台で1組だけテストする（組1は隔離テストも実行）
 #   tools/check.sh --fix      gdformat で整形してから検査
 #   tools/check.sh --serial   テストを 1 つの Godot で順に流す（並列にする前と同じ流し方）
 #   tools/check.sh --jobs=N   テストを N 個の Godot で並列に流す（既定: CPU の数。上限 6）
@@ -20,12 +22,16 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 BUILD=0
 EXPORT_ONLY=0
+QUALITY_ONLY=0
+CI_SHARD=""
 FIX=0
 JOBS=""
 for arg in "$@"; do
   case "$arg" in
     --build) BUILD=1 ;;
     --export-only) EXPORT_ONLY=1; BUILD=1 ;;
+    --quality-only) QUALITY_ONLY=1 ;;
+    --ci-shard=*) CI_SHARD="${arg#--ci-shard=}" ;;
     --fix) FIX=1 ;;
     --serial) JOBS=1 ;;
     --jobs=*) JOBS="${arg#--jobs=}" ;;
@@ -35,6 +41,15 @@ done
 
 if [ "$EXPORT_ONLY" -eq 1 ] && [ "$FIX" -eq 1 ]; then
   echo "--export-only cannot be combined with --fix" >&2
+  exit 2
+fi
+
+if [ "$QUALITY_ONLY" -eq 1 ] && [ "$BUILD" -eq 1 ]; then
+  echo "--quality-only cannot be combined with an export" >&2
+  exit 2
+fi
+if [ -n "$CI_SHARD" ] && { [ "$BUILD" -eq 1 ] || [ "$QUALITY_ONLY" -eq 1 ] || [ "$FIX" -eq 1 ]; }; then
+  echo "--ci-shard runs tests only" >&2
   exit 2
 fi
 
@@ -141,6 +156,30 @@ run_tests_parallel() {
   fi
 }
 
+if [ -n "$CI_SHARD" ]; then
+  if ! [[ "$CI_SHARD" =~ ^([1-8])/([1-8])$ ]] || (( ${BASH_REMATCH[1]} > ${BASH_REMATCH[2]} )); then
+    echo "Invalid --ci-shard: $CI_SHARD" >&2
+    exit 2
+  fi
+  idx="${CI_SHARD%%/*}"
+  run_godot import --headless --import
+  dir="$PWD/build/test-shards/$idx"
+  mkdir -p "$dir/data"
+  XDG_DATA_HOME="$dir/data" RULE_RELAY_TEST_DATA_HOME="$dir/data" RUN_TIMEOUT="${TEST_SHARD_TIMEOUT:-600}" \
+    run_godot "test_shard_$idx" --headless --fixed-fps 60 --script res://tests/run_tests.gd -- \
+      --shard="$CI_SHARD" --timing-out="$dir/result.json"
+  test -s "$dir/result.json"
+  if [ "$idx" -eq 1 ]; then
+    alone="$PWD/build/test-shards/alone"
+    mkdir -p "$alone/data"
+    XDG_DATA_HOME="$alone/data" RULE_RELAY_TEST_DATA_HOME="$alone/data" RUN_TIMEOUT="${TEST_SHARD_TIMEOUT:-600}" \
+      run_godot test_shard_alone --headless --fixed-fps 60 --script res://tests/run_tests.gd -- \
+        --alone --timing-out="$alone/result.json"
+    test -s "$alone/result.json"
+  fi
+  exit 0
+fi
+
 if [ "$EXPORT_ONLY" -eq 1 ]; then
   step "import (required for exports)"
   run_godot import --headless --import
@@ -171,12 +210,14 @@ else
   step "static"
   run_godot static --headless --script res://tools/check_scripts.gd
 
-  if [ "$JOBS" -eq 1 ]; then
-    step "test (serial)"
-    RUN_TIMEOUT="${GODOT_TIMEOUT:-1500}" run_godot test --headless --fixed-fps 60 --script res://tests/run_tests.gd
-  else
-    step "test ($JOBS parallel shards)"
-    run_tests_parallel "$JOBS"
+  if [ "$QUALITY_ONLY" -eq 0 ]; then
+    if [ "$JOBS" -eq 1 ]; then
+      step "test (serial)"
+      RUN_TIMEOUT="${GODOT_TIMEOUT:-1500}" run_godot test --headless --fixed-fps 60 --script res://tests/run_tests.gd
+    else
+      step "test ($JOBS parallel shards)"
+      run_tests_parallel "$JOBS"
+    fi
   fi
 
   step "smoke (main scene, 180 frames)"
