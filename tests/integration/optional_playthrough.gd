@@ -77,8 +77,12 @@ func _steer(target: Vector3) -> Vector2:
 
 ## island_playthrough の歩き方を、W が無くても歩けるように広げたもの（段差で止まったら跳ぶ）。
 func _try_walk_to(target: Vector3, tolerance: float = 0.35, frames: int = 1200) -> bool:
+	var coarse := coarse_input()
 	var stuck := 0
 	for i in frames:
+		if coarse and i % 6 != 0:
+			await tree.physics_frame
+			continue
 		var flat := Vector3(
 			target.x - _me().global_position.x, 0.0, target.z - _me().global_position.z
 		)
@@ -86,8 +90,10 @@ func _try_walk_to(target: Vector3, tolerance: float = 0.35, frames: int = 1200) 
 			_me().move_intent = Vector2.ZERO
 			return true
 		_me().move_intent = _steer(target)
+		if coarse:
+			_me().view_yaw += deg_to_rad(2.0)
 		var moving := Vector2(_me().velocity.x, _me().velocity.z).length() > 0.5
-		stuck = 0 if moving else stuck + 1
+		stuck = 0 if moving else stuck + (6 if coarse else 1)
 		if stuck > 8 and _me().is_on_floor():
 			w.press_action(JUMP)
 			stuck = 0

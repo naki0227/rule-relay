@@ -86,3 +86,20 @@ func test_checks_fill_live_on_screen() -> void:
 	game.director.world.bells_by_key["isle_bell"].ring()
 	await wait_physics_frames(3)
 	assert_true(_panel().lines().has("[x] 鐘を鳴らす"), str(_panel().lines()))
+
+
+func test_grand_gate_reports_missing_inputs_live_without_changing_clear_rules() -> void:
+	game.director.enter_stage("o1_5")
+	await wait_physics_frames(3)
+	var panel := _panel()
+	var m := MechanismSet.of(game.director.world)
+	assert_eq(panel.lines().size(), 2)
+	assert_true(panel.mechanism_status().contains("西のレバー"))
+	assert_true(panel.mechanism_status().contains("東の板"))
+	assert_true(panel.mechanism_status().contains("北東の時の鐘"))
+	m.levers[0].toggle()
+	await wait_physics_frames(2)
+	assert_false(panel.mechanism_status().contains("西のレバー"))
+	assert_true(panel.mechanism_status().contains("東の板"))
+	m.levers[0].toggle()
+	assert_true(panel.mechanism_status().contains("西のレバー"))

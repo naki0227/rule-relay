@@ -140,7 +140,8 @@ func _refresh(force: bool) -> void:
 	if director == null:
 		return
 	var items := director.objectives
-	var signature := ""
+	var status := mechanism_status()
+	var signature := director.stage_id + "|" + status
 	for item in items:
 		signature += "%s|%s;" % [item.label(), item.is_met()]
 	signature += str(KeyBindings.revision) + str(InputMode.using_pad)
@@ -155,25 +156,63 @@ func _refresh(force: bool) -> void:
 	_met.clear()
 	for item in items:
 		_met.append(item.is_met())
-	_fill(_big_rows, items, true)
-	_fill(_corner_rows, items, false)
+	_fill(_big_rows, items, true, status)
+	_fill(_corner_rows, items, false, status)
 	for i in newly_met:
 		_pop(_corner_rows.get_child(i) as Control)
 		_pop(_big_rows.get_child(i) as Control)
 
 
-func _fill(rows: VBoxContainer, items: Array[StageObjectives.Item], big: bool) -> void:
+## 扉の入力は瞬間ごとに変わる。クリア条件に加えず、現在の状態だけを添える。
+func mechanism_status() -> String:
+	if director.stage_id != "o1_5" and director.stage_id != World4Stages.HERD_ID:
+		return ""
+	var m := MechanismSet.of(director.world)
+	if m == null:
+		return ""
+	if director.stage_id == World4Stages.HERD_ID:
+		if m.is_source_active("scale_plate"):
+			return "牧場の板が作動・東の橋へ"
+		if m.is_source_active("gate_plate"):
+			return "門が開いています・３匹を板へ"
+		return "東の板を押すと牧場の門が開きます"
+	return _grand_gate_status(m)
+
+
+func _grand_gate_status(m: MechanismSet) -> String:
+	var missing := PackedStringArray()
+	if not m.is_source_active("west_lever"):
+		missing.append("西のレバー")
+	if not m.is_source_active("east_plate"):
+		missing.append("東の板（４人分）")
+	if not m.is_source_active("far_chime"):
+		missing.append("北東の時の鐘")
+	if missing.is_empty():
+		return "北の扉の条件がそろいました"
+	return "北の扉に必要なもの\n" + "\n".join(missing)
+
+
+func _fill(
+	rows: VBoxContainer, items: Array[StageObjectives.Item], big: bool, status: String
+) -> void:
 	for child in rows.get_children():
 		rows.remove_child(child)
 		child.queue_free()
 	for item in items:
 		rows.add_child(_row(item, big))
+	if not status.is_empty():
+		var mechanism := Label.new()
+		mechanism.text = status
+		mechanism.theme_type_variation = &"Note"
+		mechanism.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
+		rows.add_child(mechanism)
 	if big:
 		var note := Label.new()
 		note.theme_type_variation = &"Note"
 		note.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		note.text = "順番は自由・%s でもう一度" % InputMode.key(&"show_objectives")
+		var guide := str(StageObjectives.GUIDE.get(director.stage_id, ""))
+		note.text = guide + "\n%s で目的を確認" % InputMode.key(&"show_objectives")
 		rows.add_child(note)
 
 

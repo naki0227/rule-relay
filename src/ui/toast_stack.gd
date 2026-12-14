@@ -25,11 +25,18 @@ func _exit_tree() -> void:
 
 
 func push(text: String) -> void:
+	# 同じ操作を繰り返したら表示時間だけ更新し、別の知らせを押し出さない。
+	for child in get_children():
+		if child.get_meta(&"message", "") == text:
+			remove_child(child)
+			child.queue_free()
+			break
 	while get_child_count() >= MAX_TOASTS:
 		var oldest := get_child(0)
 		remove_child(oldest)
 		oldest.queue_free()
 	var bubble := PanelContainer.new()
+	bubble.set_meta(&"message", text)
 	bubble.theme_type_variation = &"Bubble"
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bubble.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

@@ -55,15 +55,21 @@ func _face(target: Vector3) -> Vector3:
 
 ## target へ歩く（水平の距離が tolerance 以内で、高さも近ければ着いた）。段差で止まったら跳ぶ。
 func _walk_to(target: Vector3, tolerance: float = 0.35, frames: int = 1200) -> bool:
+	var coarse := coarse_input()
 	var stuck := 0
 	for i in frames:
+		if coarse and i % 6 != 0:
+			await tree.physics_frame
+			continue
 		var flat := _face(target)
 		if flat.length() <= tolerance and absf(_me().global_position.y - target.y) < 0.7:
 			_me().move_intent = Vector2.ZERO
 			return true
 		_me().move_intent = Vector2(0.0, 1.0)
+		if coarse:
+			_me().view_yaw += deg_to_rad(2.0)
 		var moving := Vector2(_me().velocity.x, _me().velocity.z).length() > 0.5
-		stuck = 0 if moving else stuck + 1
+		stuck = 0 if moving else stuck + (6 if coarse else 1)
 		if stuck > 8 and _me().is_on_floor():
 			w.press_action(JUMP)
 			stuck = 0

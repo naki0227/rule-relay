@@ -118,3 +118,32 @@ func test_blocks_use_model_with_tinted_panel() -> void:
 		if m != null and m.resource_name == "Panel":
 			tinted = m.albedo_color.is_equal_approx(Color(0.2, 0.4, 0.9))
 	assert_true(tinted, "panel material carries the block colour")
+
+
+func _walk_off_edge() -> void:
+	world.player.move_intent = Vector2.DOWN
+	for i in 130:
+		await tree.physics_frame
+		if not world.player.is_on_floor():
+			return
+	fail("did not reach the edge")
+
+
+func test_late_press_after_walking_off_the_edge_only_jumps_once() -> void:
+	await _walk_off_edge()
+	await wait_physics_frames(3)
+	world.press_action(RuleAction.Kind.JUMP)
+	await wait_physics_frames(2)
+	var speed := world.player.velocity.y
+	assert_gt(speed, 0.0, "late input still jumps")
+	world.press_action(RuleAction.Kind.JUMP)
+	await wait_physics_frames(2)
+	assert_lt(world.player.velocity.y, speed, "no second jump")
+
+
+func test_a_fall_is_not_a_new_jump() -> void:
+	await _walk_off_edge()
+	await wait_physics_frames(6)
+	world.press_action(RuleAction.Kind.JUMP)
+	await wait_physics_frames(2)
+	assert_lt(world.player.velocity.y, 0.0, "too late for an edge jump")

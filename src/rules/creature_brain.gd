@@ -43,6 +43,7 @@ class Situation:
 	## 巣（クリア条件「巣へ運ぶ」の箱を真上から見た四角。マスの x・z）。無ければ大きさ 0。
 	var nest: Rect2 = Rect2()
 	var wish_met: bool = false
+	var seat: Vector2i = Vector2i.MAX  # 共用の巣での定位置。指定がなければ自由に散歩
 	var celebrated: bool = false
 	## 散歩の中心（最後に止まった所）。
 	var anchor: Vector2i = Vector2i.ZERO
@@ -158,6 +159,25 @@ func _celebrate(s: Situation) -> bool:
 func _nest_idle(s: Situation) -> bool:
 	var d := s.decision
 	d.choice = Choice.NEST_IDLE
+	if s.seat != Vector2i.MAX:
+		# 同じ板の上でだけ、仲間に重ならない位置へ一歩ずつ移る。
+		for dir: Vector2i in CreatureMind.DIRECTIONS:
+			var next := s.start + dir
+			if next.distance_squared_to(s.seat) >= s.start.distance_squared_to(s.seat):
+				continue
+			if (
+				not s.nest.has_point(Vector2(next))
+				or not s.heights.has(next)
+				or not s.heights.has(s.start)
+			):
+				continue
+			if absf(float(s.heights[next]) - float(s.heights[s.start])) > CreatureMind.STEP_HEIGHT:
+				continue
+			if not s.blocked.has(CreatureMind.step_key(s.start, next)):
+				d.path.append(next)
+				return true
+		_look_at_player(s)
+		return true
 	var roll := rng.randf()
 	var pick := rng.randf()
 	if roll < 0.3 and CreatureMind.can_walk(s.abilities):

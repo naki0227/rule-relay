@@ -172,8 +172,8 @@ static func wind_path() -> StageDef:
 ## 2. 北の島のひつじ（ジャンプと木の実を持っている）に D を投げ渡す → 北を向いたまま横歩きで東へ進み、
 ##    願いで見張り岩（高さ 3）へ上がる。岩の北の柱の上に鐘があるので、そこへ「投げる」を投げ渡すと、
 ##    向いている北へ木の実を投げて鐘を鳴らす（6 秒）→ 橋が架かっている間に走って渡る
-##    （生き物の W/A/S/D は向いている向きが基準。W を渡すと進む向きを向くので、岩の上で東を向いてしまう。
-##    「投げる」を先に渡すと、ひつじはその場で北へ木の実を投げてしまう）
+##    （岩に着いたら鐘の方を向いて投げる。
+##    「投げる」を先に渡すと、登るまではメダルを返す）
 ## 渡ったら、北の島のレバーで橋を架けたままにできる（協力で後から来る人・戻る人のため）。
 ## 願い: ひつじが見張り岩に上がること（道 1 でも、渡ってから触って動く能力を渡す）。
 ## ゴール: 北の島の西の丘（高さ 2）の窪み（高さ 1、3×2）。
@@ -209,9 +209,11 @@ static func gap_relay() -> StageDef:
 		0,
 		PackedStringArray(["bridge_bell", "bridge_lever"])
 	)
-	CampaignKit.wish_creature(
+	var thrower := CampaignKit.wish_creature(
 		def, "lamb", Vector3(0.5, 0.0, -11.5), Creature.MODEL_WISH, [RuleAction.Kind.JUMP], "木の実"
 	)
+	thrower.nest_throw_direction = Vector2i.UP
+	thrower.wish_text = "岩に登ってから木の実で鐘を鳴らしたい"
 	def.spawn_points = CampaignKit.spawns(Vector3(0.0, 0.0, 6.5))
 	def.checkpoints = [Vector3(-4.5, 0.0, 3.5), Vector3(-0.5, 0.0, -14.5)]
 	def.clear_condition = CampaignKit.clear_with(

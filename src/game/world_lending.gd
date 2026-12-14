@@ -96,6 +96,16 @@ static func lend_token(
 	var result := refuse_target(w, target, use_range)
 	if result != RuleLedger.LendResult.OK:
 		return result
+	# 着弾時にも実際に当たった相手で判定。受け取れなければ MedalThrow が手元へ返す。
+	if target is Creature and t.action == RuleAction.Kind.THROW and not t.is_prohibition:
+		var creature := target as Creature
+		if (
+			creature.nest_throw_direction != Vector2i.ZERO
+			and creature.held_item != ""
+			and not creature.is_wish_met()
+		):
+			w._post("先に移動を貸して、高い所に着いたら「投げる」を渡そう")
+			return RuleLedger.LendResult.UNKNOWN_TARGET
 	if target is TerrainCell:
 		target = TerrainPromotion.promote(w, (target as TerrainCell).cell)
 	if use_range:

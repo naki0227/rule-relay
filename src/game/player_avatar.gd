@@ -54,6 +54,9 @@ var throw_serial: int = 0
 var floor_bans: Dictionary = {}
 
 var _jump_buffer: float = 0.0
+## 歩いて縁から離れた直後の押し遅れだけを救う。60 Hz で4フレーム。
+var _edge_time: float = 0.0
+var _edge_position: Vector3
 ## ダッシュの残りの距離（m）と向き。ダッシュ中は重力を受けない（穴の上も抜けられる）。
 var _dash_left: float = 0.0
 var _dash_dir: Vector3 = Vector3.ZERO
@@ -90,7 +93,7 @@ func _ready() -> void:
 
 
 ## 自分のジャンプを要求する。能力・禁止の確認は呼び出し側（InputRouter）で済ませている前提だが、
-## 念のためここでも ledger を確認し、床にいるときだけ跳ぶ。
+## 念のためここでも ledger を確認し、足場を歩いて離れた直後まで跳べる。
 func request_jump() -> void:
 	if not puppet:
 		_jump_buffer = 0.11
@@ -257,6 +260,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _dash_left > 0.0:
 		_jump_buffer = 0.0
+		_edge_time = 0.0
 		_dash_step(delta)
 		return
 	if is_on_floor():
@@ -274,12 +278,22 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= Tuning.GRAVITY * delta
 	if nature != null:
 		NatureMotion.apply(self, delta)
+	if (
+		_edge_time > 0.0
+		and (
+			is_on_floor()
+			or not can(RuleAction.Kind.JUMP)
+			or global_position.distance_to(_edge_position) > 0.6
+		)
+	):
+		_edge_time = 0.0
 	# 着地直前のひと押しを短く覚える。貸し出し・禁止・ダッシュをまたいで持ち越さない。
 	if _jump_buffer > 0.0:
 		_jump_buffer -= delta
 		if not can(RuleAction.Kind.JUMP):
 			_jump_buffer = 0.0
-		elif is_on_floor() or afloat:
+		elif is_on_floor() or afloat or _edge_time > 0.0:
+			_edge_time = 0.0
 			_jump_buffer = 0.0
 			velocity.y = Tuning.jump_velocity(jump_height())
 			_off_ground = Tuning.PLAYER_AIR_GRACE  # 自分で跳んだら、空中の扱いはすぐ始まる
@@ -300,6 +314,17 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := -velocity.y
 	var airborne := not is_on_floor()
 	move_and_slide()
+	_edge_time = maxf(0.0, _edge_time - delta)
+	if (
+		was_on_floor
+		and not is_on_floor()
+		and velocity.y <= 0.0
+		and horizontal.length_squared() > 0.0
+		and floor_bans.is_empty()
+		and can(RuleAction.Kind.JUMP)
+	):
+		_edge_time = 0.065
+		_edge_position = global_position
 	if airborne and is_on_floor() and fall_speed > 4.0:
 		landed.emit(fall_speed)
 	if is_on_floor() and horizontal.length() > 0.0:

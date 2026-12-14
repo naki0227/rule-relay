@@ -152,6 +152,10 @@ func test_herd_path_hold_the_gate_yourself() -> void:
 	await _walk_to(Vector3(7.5, 1.0, 4.5), 0.2)
 	assert_true(_plate_pressed("gate_plate"), "standing on the gate plate")
 	await _herd_in_the_pasture()
+	await wait_physics_frames(900)
+	assert_true(_plate_pressed("scale_plate"), "the flock stays on the scale while we look around")
+	for key in World4Stages.HERD:
+		assert_true(_creature(key).is_wish_met(), "every sheep remains on the plate")
 	await _herd_cross_and_goal()
 
 

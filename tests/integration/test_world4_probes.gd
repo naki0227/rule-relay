@@ -16,17 +16,18 @@ func test_gate_nut_toss_the_islet_is_out_of_reach() -> void:
 	assert_false(crossed, "the stacked jump falls short of the islet")
 
 
-## 先に「投げる」を投げ渡すと、子どもはふもとから北へ投げて外す。「投げる」も無くなる（発射台にも
-## 投げ渡せない）が、空へ落ちれば保存の時点へ戻る。
-func test_finding_nut_toss_throw_first_misses_until_a_fall() -> void:
+## 投げる力を先に渡しても、落下やリセットなしでやり直せる。
+func test_nut_toss_early_throw_returns_and_can_be_retried() -> void:
 	await _enter(World4Stages.NUT_TOSS_ID)
 	await _walk_to(Vector3(-1.5, 0.0, -1.6), 0.3)
 	await _give_creature("kit", [_slot_of(THROW)], true)
-	await wait_physics_frames(90)
-	assert_eq(_creature("kit").held_item, "", "the nut is gone")
-	assert_false(w.activated.has("nut_bell"), "it missed the bell")
-	assert_true(await _walk_off(Vector3(-1.5, 0.0, -5.0)), "walked off the meadow")
-	assert_ne(_creature("kit").held_item, "", "the nut is back")
+	assert_ne(_creature("kit").held_item, "", "kept the nut")
+	assert_false(w.activated.has("nut_bell"), "no early ring")
+	assert_true(w.ledger.player_can(THROW, _me().player_id), "throw returned")
+	await _give_creature("kit", [_slot_of(LEFT)], true)
+	assert_true(await _wait_wish("kit"))
+	await _give_creature("kit", [_slot_of(THROW)], true)
+	assert_true(await _wait_until_rung("nut_bell"), "the retry rings the bell")
 
 
 # --- 4-2 生き物のはしご -----------------------------------------------------------

@@ -101,6 +101,8 @@ func _ready() -> void:
 		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
 		creature.dress_for_world(Biome.for_stage(def.stage_id))
 		creature.held_item = c.held_item
+		creature.nest_throw_direction = c.nest_throw_direction
+		creature.nest_offset = c.nest_offset
 		entity_ids[c.key] = creature.entity_id
 		# 願いの行き先（巣）と一文。行き先には薄い光の柱を立てる（WishMarker）
 		creature.wish_box = def.clear_condition.carry_area(c.key)
