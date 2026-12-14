@@ -43,7 +43,16 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Use vMAJOR.MINOR.PATCH"; exit 1; }
           python3 tools/release_version.py verify-tag "$TAG" --github
 
-      - name: Check macOS signing secrets (tag only)
+      - name: Check authorization for the private build repository
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "$GH_TOKEN" ]] || { echo "::error::Set RULE_RELAY_RELEASE_TOKEN in the private-playtest environment"; exit 1; }
+          [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private and accessible"; exit 1; }
+
+      - name: Check macOS signing secrets (playtest only)
         if: github.event_name == 'workflow_dispatch'
         env:
           MACOS_DEVELOPER_ID_P12_BASE64: ${{ secrets.MACOS_DEVELOPER_ID_P12_BASE64 }}
@@ -105,21 +114,11 @@ jobs:
           path: build/logs
           if-no-files-found: ignore
 
-      - name: Get a short-lived token for the build repository
-        if: github.event_name == 'workflow_dispatch'
-        id: builds-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RULE_RELAY_RELEASE_APP_ID }}
-          private-key: ${{ secrets.RULE_RELAY_RELEASE_APP_KEY }}
-          owner: naki0227
-          repositories: rule-relay-builds
-          permission-contents: write
 
       - name: Store intermediate builds in a private draft
         if: github.event_name == 'workflow_dispatch'
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           [[ "$(gh api "repos/$BUILDS_REPO" --jq .visibility)" == private ]] || { echo "::error::Distribution repository must be private"; exit 1; }
@@ -138,19 +137,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment: private-playtest
     steps:
-      - name: Get a short-lived token for the build repository
-        id: builds-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RULE_RELAY_RELEASE_APP_ID }}
-          private-key: ${{ secrets.RULE_RELAY_RELEASE_APP_KEY }}
-          owner: naki0227
-          repositories: rule-relay-builds
-          permission-contents: write
 
       - name: Fetch Windows build from the private draft
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -179,19 +169,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment: private-playtest
     steps:
-      - name: Get a short-lived token for the build repository
-        id: builds-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RULE_RELAY_RELEASE_APP_ID }}
-          private-key: ${{ secrets.RULE_RELAY_RELEASE_APP_KEY }}
-          owner: naki0227
-          repositories: rule-relay-builds
-          permission-contents: write
 
       - name: Fetch macOS build from the private draft
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p build
@@ -221,19 +202,10 @@ jobs:
     timeout-minutes: 40
     environment: private-playtest
     steps:
-      - name: Get a short-lived token for the build repository
-        id: builds-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RULE_RELAY_RELEASE_APP_ID }}
-          private-key: ${{ secrets.RULE_RELAY_RELEASE_APP_KEY }}
-          owner: naki0227
-          repositories: rule-relay-builds
-          permission-contents: write
 
       - name: Fetch unsigned macOS build from the private draft
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p build
@@ -291,7 +263,7 @@ jobs:
 
       - name: Attach the signed Mac build to the private draft
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
         run: gh release upload "$STAGING_TAG" -R "$BUILDS_REPO" signed/rule-relay-macos.zip
 
       - name: Remove the signing keychain
@@ -310,19 +282,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Get a short-lived token for the build repository
-        id: builds-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RULE_RELAY_RELEASE_APP_ID }}
-          private-key: ${{ secrets.RULE_RELAY_RELEASE_APP_KEY }}
-          owner: naki0227
-          repositories: rule-relay-builds
-          permission-contents: write
 
       - name: Fetch staged builds from the private draft
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p dist/windows dist/linux dist/macos
@@ -345,7 +308,7 @@ jobs:
 
       - name: Publish checked files to the private repository only
         env:
-          GH_TOKEN: ${{ steps.builds-token.outputs.token }}
+          GH_TOKEN: ${{ secrets.RULE_RELAY_RELEASE_TOKEN }}
           TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
