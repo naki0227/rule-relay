@@ -1,6 +1,6 @@
 class_name ReplayTime
 extends RefCounted
-## 記録はソロ・協力共通。地図には記録を出したときの人数も添える。
+## 旧配置とソロ・協力の記録を混ぜない。地図には記録を出したときの人数も添える。
 
 
 static func clock(seconds: float) -> String:
@@ -8,8 +8,8 @@ static func clock(seconds: float) -> String:
 	return "%d:%02d.%02d" % [ticks / 6000, ticks / 100 % 60, ticks % 100]
 
 
-static func best(progress: PlayerProgress, stage: String) -> String:
-	var record := progress.record(stage, PlayerProgress.AXIS_FASTEST)
+static func best(progress: PlayerProgress, stage: String, layout: String = "") -> String:
+	var record := progress.record(stage, PlayerProgress.AXIS_FASTEST, layout)
 	var seconds := float(record.get("value", INF))
 	if not is_finite(seconds) or seconds < 0:
 		return ""

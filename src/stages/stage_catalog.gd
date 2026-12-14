@@ -48,6 +48,10 @@ const _MOVES: Array[RuleAction.Kind] = [
 ## by_id だけが見つける。結合テストが仕掛けの見本を PartyDirector で遊ぶために使う（docs/adr/0014）。
 static var test_stages: Dictionary[String, Callable] = {}
 
+## 旧配置に依存する1引数の参照と、広場・報酬の57枠は変えない。
+## ここへ移行した面だけ、入場時に新しい定義を専用配置へ組み替える。
+static var layouts: Dictionary[String, Callable] = {}
+
 ## stage_id → そのステージを作る関数（_index が初めて呼ばれたときに 1 回だけ作る）。
 ## 定義（StageDef）そのものは覚えない。呼んだ側が受け取った定義を書き換えても（テストがする）、
 ## 次に渡す定義に混ざらないよう、毎回作り直して新しい物を渡す。
@@ -154,7 +158,41 @@ static func _index() -> Array[StageDef]:
 
 
 ## stage_id から定義を作る（ハブも含む）。無ければ null。呼ぶたびに新しく作る。
-static func by_id(stage_id: String) -> StageDef:
+static func by_id(stage_id: String, variant: StageVariant = null) -> StageDef:
+	var stage := _base(stage_id)
+	if stage == null or variant == null:
+		return stage
+	stage.variant = StageVariant.new(variant.seats, variant.classic)
+	if variant.mode() == StageVariant.Mode.CLASSIC:
+		return stage
+	if not layouts.has(stage_id) or not StageVariant.valid_seats(variant.seats):
+		return null
+	layouts[stage_id].call(stage)
+	return stage
+
+
+static func layout_for(
+	stage_id: String, players: PackedInt32Array, classic: bool = false
+) -> StageVariant:
+	if classic:
+		return StageVariant.new([], true)
+	return StageVariant.new(players) if layouts.has(stage_id) else StageVariant.new()
+
+
+## 参加者はローカルの人数から推測せず、ホストが指定した版・名簿を検査する。
+static func decode_layout(stage_id: String, data: Dictionary) -> StageVariant:
+	if not data.get("seats") is PackedInt32Array:
+		return null
+	var seats := data["seats"] as PackedInt32Array
+	var classic := bool(data.get("classic", false))
+	var needs_seats := layouts.has(stage_id) and not classic
+	if not StageVariant.valid_seats(seats) or needs_seats == seats.is_empty():
+		return null
+	var variant := StageVariant.new(seats, classic)
+	return variant if variant.matches(stage_id, data) and _base(stage_id) != null else null
+
+
+static func _base(stage_id: String) -> StageDef:
 	if stage_id == HUB_ID:
 		return hub()
 	if test_stages.has(stage_id):

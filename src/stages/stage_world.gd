@@ -84,7 +84,14 @@ func _ready() -> void:
 	if def.overworld == null and WorldLook.of(self) != null:
 		WorldLook.of(self).apply_style(Biome.style_for_stage(def.stage_id))  # ワールドごとの空と光
 	build_terrain(
-		def.terrain_boxes, def.fixed_cells, terrain_style_lookup(def), INLAYS.get(def.stage_id, [])
+		def.terrain_boxes,
+		def.fixed_cells,
+		terrain_style_lookup(def),
+		(
+			INLAYS.get(def.stage_id, [])
+			if def.variant.mode() == StageVariant.Mode.CLASSIC
+			else def.inlays
+		)
 	)
 	if def.overworld == null:
 		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
@@ -199,7 +206,8 @@ func _check_secrets() -> void:
 
 ## プレイヤーの出現位置（プレイヤー ID の順に 4 か所）。
 func spawn_for(player_id: int) -> Vector3:
-	return def.spawn_point(clampi(player_id - RuleLedger.PLAYER_ID, 0, StageDef.MAX_PLAYERS - 1))
+	var seat := def.variant.seats.find(player_id)
+	return def.spawn_point(seat if seat >= 0 else player_id - RuleLedger.PLAYER_ID)
 
 
 ## プレイヤーが立っているチェックポイント（無ければ ""）。

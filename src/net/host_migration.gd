@@ -165,6 +165,10 @@ func _wait_for_owner(delta: float) -> void:
 
 
 func _open_as_host(server: MultiplayerPeer) -> void:
+	if DirectorHandover.layout_of(package["director"] as Dictionary) == null:
+		server.close()
+		_fail("ステージの配置が一致しないため、引き継げませんでした")
+		return
 	net.become_host(
 		server,
 		session_key,

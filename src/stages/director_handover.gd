@@ -11,6 +11,7 @@ static func export(d: PartyDirector) -> Dictionary:
 		runs.append(rewards.to_dict())
 	return {
 		"stage_id": d.stage_id,
+		"layout": d.world.def.variant.identity(d.stage_id),
 		"run_id": d.stage_run_id,
 		"world": WorldSnapshot.capture(d.world),
 		"loadout": d.loadout.capture_state() if d.loadout != null else {},
@@ -25,10 +26,31 @@ static func export(d: PartyDirector) -> Dictionary:
 	}
 
 
+## 台帳・CPの一部だけが別の配置なら、現在の世界を壊す前に止める。
+static func layout_of(state: Dictionary) -> StageVariant:
+	var id := String(state.get("stage_id", ""))
+	var variant := StageCatalog.decode_layout(id, state.get("layout", {}) as Dictionary)
+	if variant == null:
+		return null
+	var checkpoints := state.get("snapshots", {}) as Dictionary
+	var frames := checkpoints.values()
+	frames.append(state)
+	for frame: Dictionary in frames:
+		for field: String in ["world", "loadout"]:
+			var payload := frame.get(field, {}) as Dictionary
+			if not variant.matches(id, payload.get("layout", {}) as Dictionary):
+				return null
+	return variant
+
+
 ## 新しいホストになった自分が、前のホストの最後の状態から続ける。
 ## 世界を権威として作り直し、台帳・ブロック・進行を戻す（自分のアバターの位置はいまの位置のまま）。
 ## 前のホストは「通信が切れた人」になる（戻ってくれば同じプレイヤーに戻る）。
 static func adopt(d: PartyDirector, state: Dictionary) -> void:
+	var variant := layout_of(state)
+	if variant == null:
+		return
+	d.classic_stages = variant.classic
 	var here := d.world.player.global_position if d.world != null else Vector3.ZERO
 	d.allow_prohibition_to_player = bool(state.get("allow_prohibition_to_player", false))
 	# 広場の試遊の設定は前のホストのものを引き継ぐ（クリアの記録は、新しいホストの進行を使う）
@@ -36,7 +58,7 @@ static func adopt(d: PartyDirector, state: Dictionary) -> void:
 	d.all_stages_open = overworld.all_stages_open
 	d.all_regions_open = overworld.all_regions_open
 	d.all_abilities_unlocked = overworld.all_abilities
-	d._build(String(state["stage_id"]), String(state["run_id"]))
+	d._build(String(state["stage_id"]), String(state["run_id"]), variant)
 	var world := d.world
 	WorldSnapshot.apply(world, state["world"] as Dictionary)
 	world.player.global_position = here

@@ -70,6 +70,10 @@ func _ready() -> void:
 
 ## 入力（つながった源が作動しているか）から、開けたいかを決める。切り替えの扉は作動し始めで向きを変える。
 func wants_open(active: bool) -> bool:
+	if spec.mode == MechanismSpecs.DoorMode.LATCH:
+		toggled = toggled or active
+		was_active = active
+		return toggled != spec.inverted
 	if spec.mode == MechanismSpecs.DoorMode.TOGGLE:
 		if active and not was_active:
 			toggled = not toggled

@@ -16,6 +16,8 @@ enum DoorMode {
 	HELD,
 	## 源が作動し始めるたびに、開く ↔ 閉じるが切り替わる（持続）
 	TOGGLE,
+	## 最初の入力を記憶する。繰り返し鳴る鐘でも閉じ直さない。CP/リセットでその時点へ戻る。
+	LATCH,
 }
 
 var plates: Array[PlateSpec] = []

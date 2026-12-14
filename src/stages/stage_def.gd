@@ -18,6 +18,9 @@ const MAX_PLAYERS: int = 4
 
 var stage_id: String = ""
 var display_name: String = ""
+## 同じstage_idで入場時だけ選ぶ配置。専用面の埋め込みセルは旧配置の座標を引かない。
+var variant := StageVariant.new()
+var inlays: Array[Vector3i] = []
 ## 地形の箱: [Vector3i 最小, Vector3i 最大, String 種類]（PrototypeIsland.terrain_boxes() と同じ）。
 var terrain_boxes: Array = []
 ## 能力を渡せない（動かせない）地形のセル。岩の見た目になる（TerrainGrid.fixed。2-6 の段の縁）。

@@ -19,6 +19,8 @@ var entity_ids: Dictionary = {}
 ## 補助を置いたときの人数。
 var headcount: int = 0
 var _helper_token_ids: PackedInt32Array = PackedInt32Array()
+## CP撮影時に開始分を渡した人。途中参加の後で同じCPに二度戻っても増減させない。
+var _issued := PackedInt32Array()
 
 
 func _init(p_stage: StageDef, p_entity_ids: Dictionary) -> void:
@@ -64,6 +66,8 @@ func apply(ledger: RuleLedger, player_ids: PackedInt32Array) -> void:
 ## 参加順 index のプレイヤーに、開始ホットバー・通常インベントリの能力・ステージの禁止・装備を渡す。
 ## 全員リセットで正式に合流した人にも使う（呼ぶのは実行時の層）。
 func give_start(ledger: RuleLedger, player_id: int, index: int) -> void:
+	if not _issued.has(player_id):
+		_issued.append(player_id)
 	var actions := stage.loadout_for(index)
 	for slot in actions.size():
 		ledger.give_player_item(actions[slot], false, slot, player_id)
@@ -111,11 +115,32 @@ func helper_token_ids() -> PackedInt32Array:
 
 ## チェックポイント用。
 func capture_state() -> Dictionary:
-	return {"headcount": headcount, "helpers": _helper_token_ids.duplicate()}
+	return {
+		"headcount": headcount,
+		"helpers": _helper_token_ids.duplicate(),
+		"issued": _issued.duplicate(),
+		"layout": stage.variant.identity(stage.stage_id)
+	}
+
+
+func restore_joiner(ledger: RuleLedger, player_id: int, index: int) -> void:
+	if _issued.has(player_id):
+		return
+	# 入場時のA/Bの固有分は退出しても島に残る。途中参加者は補助席の持ち物から始める。
+	if stage.variant.mode() == StageVariant.Mode.MULTI:
+		index = maxi(2, index)
+	give_start(ledger, player_id, index)
+
+
+func matches(state: Dictionary) -> bool:
+	return stage.variant.matches(stage.stage_id, state.get("layout", {}) as Dictionary)
 
 
 func restore_state(state: Dictionary) -> void:
+	if not matches(state):
+		return
 	headcount = int(state["headcount"])
+	_issued = (state.get("issued", PackedInt32Array()) as PackedInt32Array).duplicate()
 	_helper_token_ids = (state["helpers"] as PackedInt32Array).duplicate()
 
 
