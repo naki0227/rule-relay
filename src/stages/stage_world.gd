@@ -115,6 +115,7 @@ func _ready() -> void:
 		entity_ids[c.key] = creature.entity_id
 		# 願いの行き先（巣）と一文。行き先には薄い光の柱を立てる（WishMarker）
 		creature.wish_box = def.clear_condition.carry_area(c.key)
+		creature.seek_own_nest = def.variant.mode() != StageVariant.Mode.CLASSIC
 		var nest := creature.wish_box.has_volume()
 		var default_wish := Creature.default_wish(nest, c.held_item)
 		creature.set_wish_text(c.wish_text if c.wish_text != "" else default_wish)

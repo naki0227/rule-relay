@@ -75,6 +75,8 @@ var max_fall_speed: float = INF
 var surface_hold: float = NAN
 ## 願いの行き先（クリア条件「巣へ運ぶ」の箱。無ければ大きさ 0）。中に入ったら願いがかなった印を出す。
 var wish_box: AABB = AABB()
+## 専用配置では、視界内で巣まで道が通るなら、別の高所よりも巣を優先する。
+var seek_own_nest := true
 ## 巣の色（WishMarker が決める。光の柱・吹き出しの巣の絵・画面の縁の案内を同じ色にする）。巣が無ければ透明。
 var nest_tint: Color = Color(0, 0, 0, 0)
 ## 次にすることを決めるビヘイビアツリー（CreatureBrain。乱数の種は entity_id）。
@@ -90,6 +92,7 @@ var _blocked: Dictionary = {}
 ## いま足もとのブロックに付いた禁止のうち、自分に効くもの（FloorBans）。
 var _floor_bans: Dictionary = {}
 var _stuck: float = 0.0
+var _climb_high: float = -INF
 var _since_plan: float = 0.0
 var _needs_plan: bool = true
 var _searching: bool = false
@@ -279,6 +282,8 @@ func situation() -> CreatureBrain.Situation:
 	s.blocked = _banned_steps(s.heights)
 	s.searching = _searching
 	if wish_box.has_volume():
+		if seek_own_nest:
+			s.goal_box = wish_box
 		s.nest = Rect2(wish_box.position.x, wish_box.position.z, wish_box.size.x, wish_box.size.z)
 	s.wish_met = is_wish_met()
 	if s.wish_met and nest_offset.x >= 0 and CreatureMind.can_walk(s.abilities):
@@ -418,6 +423,13 @@ func _follow(delta: float) -> Vector3:
 			jumped.emit()
 	elif can(RuleAction.Kind.CLIMB) and is_on_wall() and rise > 0.0:
 		velocity.y = Tuning.CLIMB_SPEED
+	# グローブで高い壁を登る間は水平位置が変わらない。到達した最高点だけを
+	# 進捗とする。同じ高さの往復・天井につかえた場合は従来どおり迂回する。
+	if _stuck == 0.0:
+		_climb_high = global_position.y
+	if can(RuleAction.Kind.CLIMB) and is_on_wall() and global_position.y > _climb_high + 0.1:
+		_climb_high = global_position.y
+		_stuck = 0.0
 	_stuck += delta
 	if _stuck > STUCK_TIME:
 		# 進めなかった一歩を除いて、別の道を探す（企画書 6 の2段階目）

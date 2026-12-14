@@ -23,8 +23,9 @@ func after_each() -> void:
 		await party.close()
 
 
-func _start(stage_id: String, port: int) -> void:
+func _start(stage_id: String, port: int, classic := true) -> void:
 	party = NetParty.new(self, 2, "zz_test_world34_coop")
+	party.host().classic_stages = classic  # 旧座標の回帰と専用配置の両方を同じENet経路で検証する。
 	await party.open(StageCatalog.HUB_ID, port)
 	await party.join_all()
 	await party.enter(stage_id)

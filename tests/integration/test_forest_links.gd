@@ -1,0 +1,43 @@
+extends "res://tests/integration/world_coop.gd"
+## 重いを二つ置いてしまったり、先に第一橋が消える詰みを、初期配置からの受け渡しで検出する。
+
+
+func test_keep_the_first_bridge_up_while_one_heavy_passes_from_lamb_to_stone() -> void:
+	await _start(World4Stages.PLATES_ID, 48200, false)
+	assert_eq(_host().def.variant.mode(), StageVariant.Mode.MULTI)
+	assert_true(await _wait_door("plate_bridge", false))
+	assert_true(await _wait_door("long_bridge", false))
+	await _pick(0, Vector3(4.5, 1, 3.5), HEAVY)
+	assert_true(await _walk(0, Vector3(7.5, 1, 3.5)))
+	await _give(0, "lamb", HEAVY)
+	await _give(0, "lamb", LEFT)
+	assert_true(await _wait_wish("lamb"))
+	assert_true(await _wait_door("plate_bridge", true), "lamb holds the first bridge")
+	await _give(1, "weight_stone", RIGHT, false, TriggerMode.Kind.SINGLE_SHOT)
+	await _fire(1, RIGHT)
+	assert_false(_door_closed("long_bridge"), "the bare stone is not four weights")
+	assert_true(await _walk(1, Vector3(7.5, 1, -1.5), 0.22))
+	assert_true(await _walk(0, Vector3(7.5, 1, 0.5)))
+	assert_true(await _walk(0, Vector3(6.5, 1, 0.5)))
+	await _interact(0, "lamb")
+	await wait_physics_frames(65)
+	assert_true(_door_closed("plate_bridge"), "the temporary plate keeps the crossing")
+	assert_true(await _walk(0, Vector3(6.5, 1, -1.5)))
+	await _give(0, 1, HEAVY)
+	# 器はAに残る。Bの空き枠から、実際の操作で同じ1個を石へ中継する。
+	var w := _w(1)
+	w.select_slot(_free_slot(1))
+	assert_eq(WorldQueries.selected_token(w).action, HEAVY)
+	assert_eq(WorldQueries.selected_token(w).carrier_id, party.pid(1))
+	assert_eq(w.preview_range(_node(1, "weight_stone")).get("reason", ""), "")
+	w.set_lend_mode(TriggerMode.Kind.NONE)
+	w.lend_to(_node(1, "weight_stone"), false)
+	await party.until(func() -> bool: return WorldQueries.selected_token(w) == null, "B relays")
+	await party.until(party.converged, "after relaying")
+	assert_true(await _wait_door("long_bridge", true))
+	for i in 2:
+		assert_true(await _walk(i, Vector3(4.5, 1, -1.5)))
+		assert_true(await _walk(i, Vector3(4.5, 1, -11.5)))
+		assert_true(await _walk(i, Vector3(4.5, 1, -15.5)))
+	assert_true(_door_closed("plate_bridge"), "releasing the one-person plate is safe")
+	await _both_in_goal([Vector3(0.5, 0, -15.5), Vector3(1.5, 0, -15.5)])

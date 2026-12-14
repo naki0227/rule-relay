@@ -405,11 +405,10 @@ func preview_range(target: Node3D) -> Dictionary:
 
 ## 範囲に渡せない理由（渡せるなら空）。
 func _range_refusal(target: Node3D) -> String:
-	var v := selected_vessel()
-	if v == null:
+	var t := WorldQueries.selected_token(self)
+	if t == null:
 		return "ホットバー %d は空です" % (selected_slot + 1)
-	var t := ledger.token(v.token_id)
-	if not t.is_in_vessel():
+	if not t.is_in_vessel() and t.carrier_id != acting_id():
 		return "%sは貸出中です" % t.describe()
 	return _range_target_refusal(target)
 

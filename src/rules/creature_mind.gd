@@ -64,7 +64,8 @@ static func plan(
 	can_climb: bool,
 	blocked_steps: Dictionary = {},
 	searching: bool = false,
-	waypoint: Vector2i = Vector2i.MAX
+	waypoint: Vector2i = Vector2i.MAX,
+	goal_box := AABB()
 ) -> Plan:
 	var result := Plan.new()
 	if not heights.has(start):
@@ -96,6 +97,15 @@ static func plan(
 			if h > best_height + 0.1:
 				best = next
 				best_height = h
+	# 幅優先で入れた順に、足元まで巣に入る最短の到達点を選ぶ。
+	# 途中の高台や足元の同じ高さで探索を打ち切らない。届かない場合の待機と橋の再探索は従来どおり。
+	if goal_box.has_volume():
+		for at: Vector2i in came_from:
+			var floor_y := float(heights[at])
+			if goal_box.has_point(Vector3(at.x + 0.5, floor_y, at.y + 0.5)):
+				best = at
+				best_height = floor_y
+				break
 	# 同じ島から歩いて行ける経由地を高所より優先する。転送後は元の石へ戻らない。
 	if waypoint != Vector2i.MAX and came_from.has(waypoint):
 		best = waypoint
