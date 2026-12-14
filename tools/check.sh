@@ -5,6 +5,7 @@
 #                             （提出版の書き出しに Steam が入っていないことも確かめる。docs/adr/0012）
 #                             （提出用の ZIP を build/submission/ に作り、tools/check_submission.py で確かめる）
 #                             （書き出した exe と Mac の .app の版が export_presets.cfg と同じかも確かめる）
+#   tools/check.sh --export-only  同じコミットのCIが成功した配布用。テストを繰り返さずエクスポート。
 #   tools/check.sh --fix      gdformat で整形してから検査
 #   tools/check.sh --serial   テストを 1 つの Godot で順に流す（並列にする前と同じ流し方）
 #   tools/check.sh --jobs=N   テストを N 個の Godot で並列に流す（既定: CPU の数。上限 6）
@@ -18,17 +19,24 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 BUILD=0
+EXPORT_ONLY=0
 FIX=0
 JOBS=""
 for arg in "$@"; do
   case "$arg" in
     --build) BUILD=1 ;;
+    --export-only) EXPORT_ONLY=1; BUILD=1 ;;
     --fix) FIX=1 ;;
     --serial) JOBS=1 ;;
     --jobs=*) JOBS="${arg#--jobs=}" ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
+
+if [ "$EXPORT_ONLY" -eq 1 ] && [ "$FIX" -eq 1 ]; then
+  echo "--export-only cannot be combined with --fix" >&2
+  exit 2
+fi
 
 if [ -z "$JOBS" ]; then
   JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)"
@@ -133,46 +141,51 @@ run_tests_parallel() {
   fi
 }
 
-step "format"
-if [ "$FIX" -eq 1 ]; then
-  gdformat "${GD_FILES[@]}"
-fi
-gdformat --check "${GD_FILES[@]}"
-
-step "lint"
-gdlint "${GD_FILES[@]}"
-
-step "no steam in the contest build (source)"
-python3 tools/check_no_steam.py --source
-
-step "sound budget (tools/sfx)"
-python3 -m unittest discover -s tools/sfx -p 'test_*.py'
-
-step "app version (export_presets.cfg)"
-# Mac と Windows の版がそろっているか（タグの書き出しでは CI がタグと同じかも確かめる。tools/release_version.py）
-python3 -m unittest discover -s tools -p 'test_release_*.py'
-python3 tools/release_version.py check ${RELEASE_TAG:+--tag "$RELEASE_TAG"}
-
-step "import"
-run_godot import --headless --import
-
-step "static"
-run_godot static --headless --script res://tools/check_scripts.gd
-
-if [ "$JOBS" -eq 1 ]; then
-  step "test (serial)"
-  RUN_TIMEOUT="${GODOT_TIMEOUT:-1500}" run_godot test --headless --fixed-fps 60 --script res://tests/run_tests.gd
+if [ "$EXPORT_ONLY" -eq 1 ]; then
+  step "import (required for exports)"
+  run_godot import --headless --import
 else
-  step "test ($JOBS parallel shards)"
-  run_tests_parallel "$JOBS"
+  step "format"
+  if [ "$FIX" -eq 1 ]; then
+    gdformat "${GD_FILES[@]}"
+  fi
+  gdformat --check "${GD_FILES[@]}"
+
+  step "lint"
+  gdlint "${GD_FILES[@]}"
+
+  step "no steam in the contest build (source)"
+  python3 tools/check_no_steam.py --source
+
+  step "sound budget (tools/sfx)"
+  python3 -m unittest discover -s tools/sfx -p 'test_*.py'
+
+  step "app version (export_presets.cfg)"
+  # Mac と Windows の版がそろっているか（タグの書き出しでは CI がタグと同じかも確かめる。tools/release_version.py）
+  python3 -m unittest discover -s tools -p 'test_release_*.py'
+  python3 tools/release_version.py check ${RELEASE_TAG:+--tag "$RELEASE_TAG"}
+
+  step "import"
+  run_godot import --headless --import
+
+  step "static"
+  run_godot static --headless --script res://tools/check_scripts.gd
+
+  if [ "$JOBS" -eq 1 ]; then
+    step "test (serial)"
+    RUN_TIMEOUT="${GODOT_TIMEOUT:-1500}" run_godot test --headless --fixed-fps 60 --script res://tests/run_tests.gd
+  else
+    step "test ($JOBS parallel shards)"
+    run_tests_parallel "$JOBS"
+  fi
+
+  step "smoke (main scene, 180 frames)"
+  run_godot smoke --headless --fixed-fps 60 --quit-after 180
+
+  step "smoke (solo / host, 300 frames)"
+  run_godot smoke_solo --headless --fixed-fps 60 --quit-after 300 -- --solo --profile=zz_smoke
+  run_godot smoke_host --headless --fixed-fps 60 --quit-after 300 -- --host=24991 --profile=zz_smoke
 fi
-
-step "smoke (main scene, 180 frames)"
-run_godot smoke --headless --fixed-fps 60 --quit-after 180
-
-step "smoke (solo / host, 300 frames)"
-run_godot smoke_solo --headless --fixed-fps 60 --quit-after 300 -- --solo --profile=zz_smoke
-run_godot smoke_host --headless --fixed-fps 60 --quit-after 300 -- --host=24991 --profile=zz_smoke
 
 if [ "$BUILD" -eq 1 ]; then
   step "build (Windows Desktop)"
@@ -197,8 +210,10 @@ if [ "$BUILD" -eq 1 ]; then
   python3 tools/release_version.py check --exported ${RELEASE_TAG:+--tag "$RELEASE_TAG"}
   step "submission ZIP (LICENSES / secrets / sources / no steam)"
   # 提出用の ZIP（Windows・Mac・Linux）を build/submission/ に作って中身を確かめる（docs/submission/checklist.md）。
-  # GitHub Release の ZIP も同じ作り方と検査で作る（.github/workflows/ci.yml の release ジョブ）
-  python3 tools/check_submission.py --godot "$GODOT"
+  # 配布フローは署名・公証の後に同じチェックでZIPを一度だけ作る。
+  if [ "$EXPORT_ONLY" -eq 0 ]; then
+    python3 tools/check_submission.py --godot "$GODOT"
+  fi
   step "smoke (exported Linux build, solo, 300 frames)"
   GODOT="build/linux/rule-relay.x86_64" run_godot smoke_linux_build --headless --quit-after 300 \
     -- --solo --profile=zz_smoke
