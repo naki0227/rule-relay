@@ -476,6 +476,8 @@ func test_ridge_route_needs_an_empty_warp_exit_and_the_four_second_bell() -> voi
 	assert_false(_door_is_open("mist_gate"))
 	await _ring("mist_bell")
 	assert_true(await _step_on_warp(Vector3(-21.5, 0, 6.5)))
-	assert_true(_door_is_open("mist_gate"))
+	# 早く転送されると門はまだ沈んでいる。通る直前の手前で全開を確かめる。
+	await _walk_to(Vector3(3.5, 0, -1.5), 0.3, 30)
+	assert_true(_door_is_open("mist_gate"), "the gate finished opening before entry")
 	await _through_the_mist_gate()
 	assert_true(await _cleared())

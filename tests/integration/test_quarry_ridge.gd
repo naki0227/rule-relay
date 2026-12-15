@@ -38,7 +38,7 @@ func test_quarry_the_ban_tames_the_spring_and_the_sign_stays_on_the_scale() -> v
 	w.interact(_block("stone_b"))
 	await wait_physics_frames(2)
 	assert_false(_me().can(JUMP))
-	await _walk_to(Vector3(1.5, 0, -3.2), 0.2)
+	await _walk_to(Vector3(1.6, 0, -3.1), 0.2)
 	_hand_off_ban(JUMP, _block("spring"))
 	await wait_physics_frames(60)
 	await _nudge("stone_b", LEFT)
