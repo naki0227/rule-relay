@@ -60,6 +60,31 @@ func test_quarry_the_ban_tames_the_spring_and_the_sign_stays_on_the_scale() -> v
 	assert_true(await _cleared())
 
 
+func test_quarry_mine_the_step_and_weigh_the_plate_with_it_instead_of_the_named_stones() -> void:
+	await _enter(StageCatalog.QUARRY_ID)
+	await _walk_to(Vector3(-0.5, 0, -4.5), 0.2)
+	var seam := Vector3i(0, 1, -6)
+	_lend(w.terrain_target(seam), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
+	await _fire(BACK)
+	var cut := w.blocks[w.promoted[seam]]
+	assert_eq(cut.cell(), Vector3i(0, 0, -5))
+	assert_false(_support().has(SOCKET))
+	_lend(cut, _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
+	await _fire(BACK)
+	assert_true(await _wait_door("quarry_rim", true))
+	assert_true(_support().has(SOCKET))
+	assert_eq(_block("stone_b").cell(), Vector3i(2, 0, -4))
+	await _walk_to(Vector3(0.5, 1, -5.5))
+	await _walk_to(Vector3(-1.5, 2, -5.5))
+	await _walk_to(Vector3(-5.5, 2, -5.5))
+	await _pick_and_wear(Vector3(-6.5, 2, -3.5), RuleVessel.Part.FEET)
+	await _walk_to(Vector3(0.5, 2, -5.5))
+	await _walk_to(Vector3(-0.5, 3, -7.5))
+	await _walk_to(Vector3(-0.5, 5, -9.5))
+	await _walk_into_goal()
+	assert_true(await _cleared())
+
+
 func _north_pass() -> void:
 	await _enter(StageCatalog.WINDY_ID)
 	await _walk_to(Vector3(1.5, 0, -4.5))

@@ -287,14 +287,12 @@ func clear_snapshot(players: PackedInt32Array, active: PackedInt32Array) -> Dict
 				grounded.append(player_id)
 	var entities := {}
 	var resting := PackedStringArray()
-	var seated := {}
 	var current := def.variant.mode() != StageVariant.Mode.CLASSIC
 	for key: String in entity_ids:
 		var id := int(entity_ids[key])
 		if blocks.has(id):
 			entities[key] = blocks[id].global_position
 			if current and _seated(blocks[id]):
-				seated[id] = true
 				resting.append(key)
 		elif creatures.has(id):
 			entities[key] = creatures[id].global_position
@@ -306,7 +304,7 @@ func clear_snapshot(players: PackedInt32Array, active: PackedInt32Array) -> Dict
 		"active": active,
 		"entities": entities,
 		"activated": _completed_mechanisms(),
-		"supported": _supported_plates(seated) if current else PackedStringArray(),
+		"supported": _supported_plates() if current else PackedStringArray(),
 	}
 	# 比較用の旧配置は従来のまま。新配置では、巣を通過した一瞬ではなく着地を待つ。
 	if current:
@@ -332,7 +330,7 @@ func _seated(block: RuleBlock) -> bool:
 
 ## 一時的に人が踏んで道を出す遊びを残しつつ、荷を置く課題は荷重そのもので判定する。
 ## 一度踏んだ履歴・開いた扉・特定の箱の名前ではない。金縁から出した石や動物も同じ重さ。
-func _supported_plates(seated: Dictionary) -> PackedStringArray:
+func _supported_plates() -> PackedStringArray:
 	var found := PackedStringArray()
 	var mechanisms := MechanismSet.of(self)
 	if mechanisms == null:
@@ -341,10 +339,11 @@ func _supported_plates(seated: Dictionary) -> PackedStringArray:
 		if not plate.pressed:
 			continue
 		var weight := 0.0
-		for id: int in seated:
+		# 金縁から切り出した石は entity_ids に無い。初期配置に限らず板上の実体を見る。
+		for id in blocks:
 			var block := blocks[id]
 			var feet := block.global_position - Vector3.UP * RuleBlock.SIZE * 0.5
-			if plate.covers(feet):
+			if plate.covers(feet) and _seated(block):
 				weight += BodyTraits.weight_units(ledger, id)
 		for id in creatures:
 			var creature := creatures[id]

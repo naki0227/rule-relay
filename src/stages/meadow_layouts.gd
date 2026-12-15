@@ -227,6 +227,8 @@ static func quarry(stage: StageDef) -> void:
 		stage.checkpoints = [Vector3(-3.5, 0, -2.5), Vector3(4.5, 2, -6.5)]
 		VariantKit.hint(stage, Vector3(-1.5, 0, -3.5), "recall", "F", "禁止をはねる石に預けよう")
 	else:
+		# 北の金縁を削ると足場が一段低くなる。切り出した石を秤に載せてもいい。
+		stage.inlays.append(Vector3i(0, 1, -6))
 		stage.block("stone_b").cell = Vector3i(2, 0, -4)
 		VariantKit.hint(stage, Vector3(2.5, 0, -3.5), "recall", "F", "禁止を外して台を止めよう")
 	# 掘った石を残して採石場の北端をつなぐ。上段の装備を取った人も下の人の足場を作れる。
