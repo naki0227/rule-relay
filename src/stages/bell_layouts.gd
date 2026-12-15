@@ -63,13 +63,8 @@ static func echo(stage: StageDef) -> void:
 	else:
 		stage.terrain_boxes.append([Vector3i(7, 0, 5), Vector3i(7, 0, 7), "rock"])
 	# 既存の巣・集合範囲は再度縮めず、そのまま鐘2個と組み合わせる。
-	stage.clear_condition = ClearCondition.all_of(
-		[
-			stage.clear_condition,
-			ClearCondition.activate("echo_bell_1"),
-			ClearCondition.activate("echo_bell_2")
-		]
-	)
+	VariantKit.require_result(stage, ClearCondition.activate("echo_bell_1"))
+	VariantKit.require_result(stage, ClearCondition.activate("echo_bell_2"))
 
 
 ## 2-3: 互いの進路を開く。南の二つの鐘はいずれも、まだ橋のない時点で操作できる。

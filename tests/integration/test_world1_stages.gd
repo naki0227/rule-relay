@@ -136,9 +136,10 @@ func test_lift_steps_pit_lifts_and_stones_from_above() -> void:
 ## ひとりの道 2: 浜から段の上の石 1 を押し落とし（ジャンプが無くても届く）、石の段を跳んで上がる。
 ## 頂へは足もとの地面のセルを持ち上げ台にする。最後も動物と同じ石の段で上がる（窪みのブロックを使わない）。
 func test_lift_steps_low_stone_from_the_shore_and_the_critters_stairs() -> void:
+	director.classic_stages = false
 	await _enter(STEPS_ID)
 	await _walk_to(Vector3(-2.5, 0.0, 0.4))
-	await _push_stone("stone_low", BACK, 3)
+	await _push_stone("stone_low", BACK, 2)
 	assert_eq(_block("stone_low").cell(), Vector3i(-4, 0, 0), "pushed down from the shore")
 	await _borrow_the_critters_jump()
 	await _walk_to(Vector3(-3.5, 1.0, 0.5))
@@ -214,6 +215,7 @@ func test_push_path_carve_stairs_and_fill_the_ditch_from_the_ledge() -> void:
 ## ひとりの道 2: 窪みのブロックで段へ上がり、溝を跳び越えて、花畑の南の縁のセルを溝へ押し落とす。
 ## 階段は段の上から縁のセルを押して作る（生き物は最後に送る）。
 func test_push_path_fill_from_the_flowers_and_carve_from_above() -> void:
+	director.classic_stages = false
 	await _enter(PATH_ID)
 	await _lift_up("meadow_lift", Vector3(-3.5, 0.0, 1.5), Vector3(-4.5, 2.0, -1.5))
 	assert_true(

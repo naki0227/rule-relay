@@ -200,9 +200,17 @@ func test_summit_3_signed_lift_gust_timing_and_a_run_to_the_gate() -> void:
 
 
 ## 北の岸から窪みのブロックで高台へ上がり、ゴールへ。
-func _summit_4_north_bank_to_goal(from: Vector3) -> void:
+func _summit_4_north_bank_to_goal(from: Vector3, wall := false) -> void:
 	await _walk_route([from, Vector3(1.5, 1.0, -18.5)])
 	await _lift_up("terrace_lift", Vector3(1.5, 1.0, -18.5), Vector3(0.5, 3.0, -21.5))
+	if wall:
+		await _pick_and_wear(Vector3(5.5, 3, -22.5), RuleVessel.Part.HANDS)
+		await _river_overhang()
+	else:
+		await _walk_to(Vector3(-3.0, 3, -22.5))
+		await _recall_all_from("throat_spring")
+		assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 2)
+		await _river_switchback()
 	await _walk_into_goal()
 	assert_true(await _cleared(), "the river bell and everyone at the goal")
 
@@ -219,7 +227,7 @@ func test_summit_4_creature_rings_and_the_float_drifts_to_the_landing() -> void:
 		await _drift_until(14.4, Vector3(17.2, 1.0, -0.6)),
 		"floated down to the landing and hopped out"
 	)
-	await _summit_4_north_bank_to_goal(Vector3(17.5, 1.0, -12.5))
+	await _summit_4_north_bank_to_goal(Vector3(17.5, 1.0, -12.5), true)
 
 
 ## ひとりの道 2: 足ひれで小島へ泳いで上がって鐘に触り、北の岸へ泳ぐ。
