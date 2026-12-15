@@ -39,6 +39,7 @@ func test_solo_ring_by_hand_then_race_the_bridge() -> void:
 ## ひとりの道 2（F を使わない）: 石は手で押し、発射台を鐘の列へ寄せて「投げる」を渡す。
 ## 玉が 1.4 秒ごとに当たって鐘が鳴りつづけ、橋は架かったまま。生き物のあとから歩いて渡る。
 func test_solo_launcher_keeps_the_bridge_up() -> void:
+	director.classic_stages = false
 	await _enter(STAGE_ID)
 	await _give_kit_a_move()
 	await _push_the_stone_by_hand()

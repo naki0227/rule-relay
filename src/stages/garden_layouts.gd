@@ -95,11 +95,8 @@ static func ice(stage: StageDef) -> void:
 	stage.creatures[0].position = Vector3(-5.5, 2, -9.5)
 	stage.creatures[0].nest_throw_direction = Vector2i.UP
 	stage.creatures[0].wish_text = "氷を渡って、上の棚から鐘を鳴らしたい"
-	stage.clear_condition = ClearCondition.all_of(
-		[
-			stage.clear_condition,
-			ClearCondition.carry_object("ice_bunny", CampaignKit.perch_box(Vector2i(-6, -11), 3))
-		]
+	VariantKit.require_result(
+		stage, ClearCondition.carry_object("ice_bunny", CampaignKit.perch_box(Vector2i(-6, -11), 3))
 	)
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 9, -2, 10, 1, 0, "grass")

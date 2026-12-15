@@ -215,6 +215,17 @@ func activate_keys() -> PackedStringArray:
 	return keys
 
 
+## どれか一つで足りる目的の柱は一緒に消す。個別の鐘の鳴動・記録は混ぜない。
+func shared_bells(key: String) -> PackedStringArray:
+	if kind == Kind.ONE_BELL and alternatives.has(key):
+		return alternatives.duplicate()
+	for c in parts:
+		var choices := c.shared_bells(key)
+		if not choices.is_empty():
+			return choices
+	return PackedStringArray()
+
+
 ## ゴールにまだ来ていない人（試遊 G5、2026-11-20 本人の判断）。HUD に出す情報だけで、誰も止めない・外さない。
 ## 生きている人（active）のうち、ゴールの箱に入っていない人を ID 昇順で返す。
 ## 出すのは「島の条件（ゴール以外の部分）がそろった」か「生きている誰かがゴールにいる」ときだけ。
