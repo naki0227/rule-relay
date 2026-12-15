@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Mode { CLASSIC, SOLO, MULTI }
 
-const REVISION := 1
+const REVISION := 2
 
 var seats: PackedInt32Array
 ## 旧配置を明示的に指定した比較プレイ。未移行面への自動フォールバックとは区別。

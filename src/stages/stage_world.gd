@@ -286,19 +286,58 @@ func clear_snapshot(players: PackedInt32Array, active: PackedInt32Array) -> Dict
 			if standing:
 				grounded.append(player_id)
 	var entities := {}
+	var resting := PackedStringArray()
 	for key: String in entity_ids:
 		var id := int(entity_ids[key])
 		if blocks.has(id):
 			entities[key] = blocks[id].global_position
+			if _seated(blocks[id]):
+				resting.append(key)
 		elif creatures.has(id):
 			entities[key] = creatures[id].global_position
-	return {
+			if creatures[id].is_on_floor():
+				resting.append(key)
+	var result := {
 		"positions": positions,
 		"grounded": grounded,
 		"active": active,
 		"entities": entities,
 		"activated": activated,
+		"supported": _supported_plates(),
 	}
+	# 比較用の旧配置は従来のまま。新配置では、巣を通過した一瞬ではなく着地を待つ。
+	if def.variant.mode() != StageVariant.Mode.CLASSIC:
+		result["resting"] = resting
+	return result
+
+
+func _seated(block: RuleBlock) -> bool:
+	return not block.is_moving_horizontally() and (block.is_grounded() or block.afloat)
+
+
+## 一時的に人が踏んで道を出す遊びを残しつつ、荷を置く課題は荷重そのもので判定する。
+## 一度踏んだ履歴・開いた扉・特定の箱の名前ではない。金縁から出した石や動物も同じ重さ。
+func _supported_plates() -> PackedStringArray:
+	var found := PackedStringArray()
+	var mechanisms := MechanismSet.of(self)
+	if mechanisms == null:
+		return found
+	for plate in mechanisms.plates:
+		if not plate.pressed:
+			continue
+		var weight := 0.0
+		for id in blocks:
+			var block := blocks[id]
+			var feet := block.global_position - Vector3.UP * RuleBlock.SIZE * 0.5
+			if plate.covers(feet) and _seated(block):
+				weight += BodyTraits.weight_units(ledger, id)
+		for id in creatures:
+			var creature := creatures[id]
+			if plate.covers(creature.global_position) and creature.is_on_floor():
+				weight += BodyTraits.weight_units(ledger, id)
+		if weight >= plate.spec.required_weight:
+			found.append(plate.spec.key)
+	return found
 
 
 func _has_something_to_handle(target: Node3D) -> bool:

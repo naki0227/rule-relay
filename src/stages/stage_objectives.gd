@@ -28,8 +28,8 @@ const GUIDE := {
 	"relay_carry": "台から力を取り、はねる台で岩棚へ",
 	"w1_lift_steps": "石を一歩ずつ押して、動物の階段を作ろう",
 	"w1_push_path": "金縁の石を動かし、ひなの道をつなごう",
-	"hill_top": "小島の動物まで移動の力を投げよう",
-	"quarry": "台の禁止札を取り、別の石に移そう",
+	"hill_top": "西の壁を横に伝うか、東の岩を跳んで対岸を見よう",
+	"quarry": "底の板に重さを残し、札のない石から上へ",
 	"bell_valley": "発射台に「投げる」を貸して対岸の鐘へ",
 	"w2_echo_bells": "鐘の合図で動く石に乗ろう",
 	"three_bells": "届かない鐘には木の実を使おう",
@@ -43,7 +43,7 @@ const GUIDE := {
 	"w3_gap_relay": "ひつじを岩に導き、木の実で鐘を鳴らそう",
 	"w3_cloud_corridor": "動く足場に乗り、次の島へダッシュ",
 	"w4_nut_toss": "切り株に登った子に「投げる」を貸そう",
-	"w4_creature_ladder": "動物の足もとに登れる段を作ろう",
+	"w4_creature_ladder": "手袋を動物に貸すか、東の壁を自分で登るか",
 	"creature_nest": "子どもが崖を登るための力を探そう",
 	"w4_weight_plates": "板を押し続ける相手に「重い」を貸そう",
 	"w4_herd_path": "前進を残し、３匹に移動を貸そう",
@@ -57,7 +57,7 @@ const GUIDE := {
 	"w6_warp_stones": "箱をワープの石へ押してみよう",
 	"w6_misty_terraces": "時の鐘を鳴らす前に転送先を確かめよう",
 	"w6_peak_bells": "鐘の合図とワープをつなぎ、空を浮こう",
-	"w6_river_run": "流れに乗って、泳ぐか筏で対岸へ",
+	"w6_river_run": "泳ぐか筏で東岸へ。岸の石で桟橋を支えよう",
 	"w6_long_ridge": "風の尾根と川で装備を入れ替えよう",
 	"long_expedition": "各地の台座に立ち寄り、４つの鐘を巡ろう",
 	"w7_summit_1": "追い風に乗って浮き、突風には重さを",
@@ -192,6 +192,10 @@ static func _icon_of(def: StageDef, c: ClearCondition) -> Icon:
 				if creature.key == c.target_key:
 					return Icon.ANIMAL
 			return Icon.CARRY
+		ClearCondition.Kind.SUPPORTED:
+			return Icon.CARRY
+		ClearCondition.Kind.ONE_BELL:
+			return Icon.BELL
 		ClearCondition.Kind.ACTIVATE:
 			for timed in def.mechanisms.timed_bells:
 				if timed.key == c.target_key:

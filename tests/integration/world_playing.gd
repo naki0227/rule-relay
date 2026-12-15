@@ -84,11 +84,10 @@ func _recall_creature(key: String) -> void:
 
 ## 願いの場所（clear_condition の carry_object の箱）。
 func _wish_box(key: String) -> AABB:
-	for part in w.def.clear_condition.parts:
-		if part.kind == ClearCondition.Kind.CARRY_OBJECT and part.target_key == key:
-			return part.area
-	fail("no wish for %s" % key)
-	return AABB()
+	var box := w.def.clear_condition.carry_area(key)
+	if not box.has_volume():
+		fail("no wish for %s" % key)
+	return box
 
 
 func _wait_wish(key: String, frames: int = 1800) -> bool:

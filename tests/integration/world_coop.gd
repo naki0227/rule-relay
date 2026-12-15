@@ -180,10 +180,7 @@ func _wait_in(key: String, box: AABB, frames: int = 1800) -> bool:
 
 
 func _wish_box(key: String) -> AABB:
-	for part in _host().def.clear_condition.parts:
-		if part.kind == ClearCondition.Kind.CARRY_OBJECT and part.target_key == key:
-			return part.area
-	return AABB()
+	return _host().def.clear_condition.carry_area(key)
 
 
 func _wait_wish(key: String) -> bool:

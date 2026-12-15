@@ -8,6 +8,8 @@ extends RefCounted
 ## - "grounded": 足場に立っている人。床の情報のない旧形式では位置だけを判定する。
 ## - "active": PackedInt32Array  正式参加者のうち、いま操作中（生きている）人
 ## - "entities": Dictionary  ステージ内の key（StageDef の BlockSpec.key など）→ 位置（Vector3）
+## - "resting": PackedStringArray  着地した動物と定位置で止まった物。旧形式では位置だけを見る。
+## - "supported": PackedStringArray  今、石や動物の重さが残っている板の key（瞬間の踏み逃げは除く）
 ## - "activated": PackedStringArray  作動した仕掛けの key（鳴らした鐘など）
 ## 途中入室で待機観戦している人は正式参加者ではないので、どちらにも入れない（引き継ぎ仕様 4.3）。
 ##
@@ -18,7 +20,7 @@ extends RefCounted
 ##   達成できる形にした。通信切断中の人を active に入れるかは実行時の層が決める）
 ## - active が空（全員死亡）なら、どの人の条件も成立しない
 
-enum Kind { NONE, REACH_HEIGHT, ALL_AT_GOAL, CARRY_OBJECT, ACTIVATE, ALL_OF }
+enum Kind { NONE, REACH_HEIGHT, ALL_AT_GOAL, CARRY_OBJECT, ACTIVATE, ALL_OF, SUPPORTED, ONE_BELL }
 
 ## 足もとの高さの誤差（物理で 2.999 のように少し沈むため）。仮値。
 const HEIGHT_TOLERANCE: float = 0.05
@@ -35,6 +37,8 @@ var area: AABB = AABB()
 var height: float = 0.0
 ## CARRY_OBJECT の対象物、ACTIVATE の仕掛けの key。
 var target_key: String = ""
+## 複数の支え・鐘からどれを使っても一つの課題。手段や持ち物は記録しない。
+var alternatives := PackedStringArray()
 ## ALL_OF: これが全部成り立てばクリア（手分けして別々の鐘を鳴らす、など）。
 var parts: Array[ClearCondition] = []
 ## 画面の目的の一覧に出す短い文（任意。空なら種類と対象から決める。StageObjectives）。
@@ -95,6 +99,36 @@ static func activate(key: String) -> ClearCondition:
 	return c
 
 
+## ゴールに全員が集まったときにも残る重さ。誰が何で支えたかは問わない。
+static func supported(keys: PackedStringArray, label: String) -> ClearCondition:
+	var c := ClearCondition.new()
+	c.kind = Kind.SUPPORTED
+	c.alternatives = keys.duplicate()
+	return c.titled(label)
+
+
+## 離れた二つの仕掛けが同じ結果を起こす場合。通常の鐘と同じく再発音は不要。
+static func one_bell(keys: PackedStringArray, label: String) -> ClearCondition:
+	var c := ClearCondition.new()
+	c.kind = Kind.ONE_BELL
+	c.alternatives = keys.duplicate()
+	return c.titled(label)
+
+
+func validate_sources(
+	plates: PackedStringArray, bells: PackedStringArray, errors: PackedStringArray
+) -> void:
+	if kind in [Kind.SUPPORTED, Kind.ONE_BELL]:
+		var allowed := plates if kind == Kind.SUPPORTED else bells
+		if alternatives.is_empty() or objective_text.is_empty():
+			errors.append("an alternative objective needs a source and a label")
+		for key in alternatives:
+			if not allowed.has(key):
+				errors.append("unknown objective source: %s" % key)
+	for part in parts:
+		part.validate_sources(plates, bells, errors)
+
+
 ## 目的の一覧の文を付けて自分を返す（ステージの定義で `ClearCondition.carry_object(...).titled("…")`）。
 func titled(text: String) -> ClearCondition:
 	objective_text = text
@@ -109,16 +143,32 @@ func is_met(snapshot: Dictionary) -> bool:
 			return _everyone_in_goal(snapshot)
 		Kind.CARRY_OBJECT:
 			var entities := snapshot.get("entities", {}) as Dictionary
-			return entities.has(target_key) and area.has_point(entities[target_key] as Vector3)
-		Kind.ACTIVATE:
-			return (snapshot.get("activated", PackedStringArray()) as PackedStringArray).has(
-				target_key
+			return (
+				entities.has(target_key)
+				and area.has_point(entities[target_key] as Vector3)
+				and (
+					not snapshot.has("resting")
+					or (snapshot["resting"] as PackedStringArray).has(target_key)
+				)
 			)
+		Kind.ACTIVATE, Kind.SUPPORTED, Kind.ONE_BELL:
+			return _source_present(snapshot)
 		Kind.ALL_OF:
 			return (
 				not parts.is_empty()
 				and parts.all(func(c: ClearCondition) -> bool: return c.is_met(snapshot))
 			)
+	return false
+
+
+func _source_present(snapshot: Dictionary) -> bool:
+	var field := "supported" if kind == Kind.SUPPORTED else "activated"
+	var available := snapshot.get(field, PackedStringArray()) as PackedStringArray
+	if kind == Kind.ACTIVATE:
+		return available.has(target_key)
+	for key in alternatives:
+		if available.has(key):
+			return true
 	return false
 
 
@@ -153,6 +203,8 @@ func activate_keys() -> PackedStringArray:
 	var keys := PackedStringArray()
 	if kind == Kind.ACTIVATE:
 		keys.append(target_key)
+	if kind == Kind.ONE_BELL:
+		keys.append_array(alternatives)
 	for c in parts:
 		keys.append_array(c.activate_keys())
 	return keys
@@ -194,7 +246,7 @@ func describe() -> String:
 			return "%s をゴールへ運ぶ" % target_key
 		Kind.ACTIVATE:
 			return "%s を作動させる" % target_key
-	return "クリア条件なし"
+	return objective_text if kind in [Kind.SUPPORTED, Kind.ONE_BELL] else "クリア条件なし"
 
 
 func _anyone_high(snapshot: Dictionary) -> bool:
