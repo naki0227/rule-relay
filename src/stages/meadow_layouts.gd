@@ -233,7 +233,5 @@ static func quarry(stage: StageDef) -> void:
 	VariantKit.plate(stage, "quarry_scale", Vector3i(0, 0, -4))
 	VariantKit.support(stage, ["quarry_scale"], "底の板に重さを残す")
 	LayoutTerrain.cut(stage, -3, -10, 3, -9)
-	VariantKit.latched_bridge(
-		stage, "quarry_rim", Vector2i(-1, -10), Vector2i(3, 2), 5, ["quarry_scale"]
-	)
+	CampaignKit.bridge(stage, "quarry_rim", Vector2i(-1, -10), Vector2i(3, 2), 5, ["quarry_scale"])
 	VariantKit.hint(stage, Vector3(-0.5, 0, -2.5), "plate", "移動", "底の板が支えるのは上の橋。跳ぶ力と札をどこに移す？")

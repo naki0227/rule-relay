@@ -40,7 +40,7 @@ const GUIDE := {
 	"w3_shuttle_cove": "足場が近づくのを待って乗り継ごう",
 	"floating_isles": "島の距離で跳び方を変えよう",
 	"w3_wind_path": "風が吹く向きと、やむ瞬間を見よう",
-	"w3_gap_relay": "ひつじを岩に導き、木の実で鐘を鳴らそう",
+	"w3_gap_relay": "ひつじを岩へ。鐘かレバーで帰り道を残そう",
 	"w3_cloud_corridor": "動く足場に乗り、次の島へダッシュ",
 	"w4_nut_toss": "切り株に登った子に「投げる」を貸そう",
 	"w4_creature_ladder": "手袋を動物に貸すか、東の壁を自分で登るか",
@@ -58,11 +58,11 @@ const GUIDE := {
 	"w6_misty_terraces": "時の鐘を鳴らす前に転送先を確かめよう",
 	"w6_peak_bells": "鐘の合図とワープをつなぎ、空を浮こう",
 	"w6_river_run": "泳ぐか筏で東岸へ。岸の石で桟橋を支えよう",
-	"w6_long_ridge": "風の尾根と川で装備を入れ替えよう",
+	"w6_long_ridge": "池の板に浮き台を寄せると、見晴らしが上がる",
 	"long_expedition": "各地の台座に立ち寄り、４つの鐘を巡ろう",
 	"w7_summit_1": "追い風に乗って浮き、突風には重さを",
-	"w7_summit_2": "空中ダッシュの後、浮いて着地しよう",
-	"w7_summit_3": "風で箱を運び、４人分の重さを板に残そう",
+	"w7_summit_2": "小山と着地島のどちらからでも橋を支えられる",
+	"w7_summit_3": "重い板か塔の着地板で橋を残し、力を回収しよう",
 	"w7_summit_4": "小島の鐘を狙える場所へ動物を導こう",
 	"w7_summit_5": "２枚の板を押したまま橋を渡ろう",
 	"w7_summit_6": "風と水に合わせて装備を替え、頂へ",
@@ -197,6 +197,9 @@ static func _icon_of(def: StageDef, c: ClearCondition) -> Icon:
 		ClearCondition.Kind.ONE_BELL:
 			return Icon.BELL
 		ClearCondition.Kind.ACTIVATE:
+			for door in def.mechanisms.doors:
+				if door.inverted and door.key == c.target_key:
+					return Icon.CARRY
 			for timed in def.mechanisms.timed_bells:
 				if timed.key == c.target_key:
 					return Icon.TIMED_BELL

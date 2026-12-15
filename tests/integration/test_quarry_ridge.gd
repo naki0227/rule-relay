@@ -28,6 +28,7 @@ func test_quarry_a_foot_raises_the_span_but_leaves_no_load() -> void:
 	assert_false(_support().has(SOCKET))
 	await _walk_to(Vector3(-1.5, 0, -3.5))
 	await wait_physics_frames(30)
+	assert_true(await _wait_door("quarry_rim", false), "the span drops when the last foot leaves")
 	assert_false(_support().has(SOCKET))
 
 

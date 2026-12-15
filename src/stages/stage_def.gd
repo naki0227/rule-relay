@@ -239,7 +239,11 @@ func problems() -> PackedStringArray:
 		plates.append(plate.key)
 	for bell in mechanisms.timed_bells:
 		bells.append(bell.key)
-	clear_condition.validate_sources(plates, bells, errors)
+	var bridges := PackedStringArray()
+	for door in mechanisms.doors:
+		if door.inverted:
+			bridges.append(door.key)
+	clear_condition.validate_sources(plates, bells, errors, bridges)
 	for i in MAX_PLAYERS:
 		if loadout_for(i).size() > RuleLedger.HOTBAR_SIZE:
 			errors.append("loadout %d exceeds the hotbar" % i)

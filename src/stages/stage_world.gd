@@ -302,13 +302,25 @@ func clear_snapshot(players: PackedInt32Array, active: PackedInt32Array) -> Dict
 		"grounded": grounded,
 		"active": active,
 		"entities": entities,
-		"activated": activated,
+		"activated": _completed_mechanisms(),
 		"supported": _supported_plates(),
 	}
 	# 比較用の旧配置は従来のまま。新配置では、巣を通過した一瞬ではなく着地を待つ。
 	if def.variant.mode() != StageVariant.Mode.CLASSIC:
 		result["resting"] = resting
 	return result
+
+
+## 鳴った鐘と、今、渡れる橋。レバー・時限鐘・荷重のどれで道を残してもよい。
+func _completed_mechanisms() -> PackedStringArray:
+	var mechanisms := MechanismSet.of(self)
+	if mechanisms == null or def.variant.mode() == StageVariant.Mode.CLASSIC:
+		return activated
+	var done := activated.duplicate()
+	for door in mechanisms.doors:
+		if door.spec.inverted and door.is_closed():
+			done.append(door.spec.key)
+	return done
 
 
 func _seated(block: RuleBlock) -> bool:

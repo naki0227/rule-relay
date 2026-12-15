@@ -116,8 +116,13 @@ static func one_bell(keys: PackedStringArray, label: String) -> ClearCondition:
 
 
 func validate_sources(
-	plates: PackedStringArray, bells: PackedStringArray, errors: PackedStringArray
+	plates: PackedStringArray,
+	bells: PackedStringArray,
+	errors: PackedStringArray,
+	bridges := PackedStringArray()
 ) -> void:
+	if kind == Kind.ACTIVATE and not bells.has(target_key) and not bridges.has(target_key):
+		errors.append("unknown objective switch: %s" % target_key)
 	if kind in [Kind.SUPPORTED, Kind.ONE_BELL]:
 		var allowed := plates if kind == Kind.SUPPORTED else bells
 		if alternatives.is_empty() or objective_text.is_empty():
@@ -126,7 +131,7 @@ func validate_sources(
 			if not allowed.has(key):
 				errors.append("unknown objective source: %s" % key)
 	for part in parts:
-		part.validate_sources(plates, bells, errors)
+		part.validate_sources(plates, bells, errors, bridges)
 
 
 ## 目的の一覧の文を付けて自分を返す（ステージの定義で `ClearCondition.carry_object(...).titled("…")`）。

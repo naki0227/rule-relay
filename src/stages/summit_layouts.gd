@@ -65,7 +65,21 @@ static func cloud(stage: StageDef) -> void:
 		next.require_all = true
 		VariantKit.hint(stage, Vector3(-5.5, 0, -12.5), "push", "D", "箱を右へ。小山の板とそろえば次の棚へ")
 	else:
-		VariantKit.hint(stage, Vector3(3.5, 1, 1.5), "dash", "移動", "風船とダッシュで雲へ。着地すればもう一度跳べる")
+		LayoutTerrain.shelf(stage, 4, -9, 5, -8, 1, "sand")
+		# こちらから受け皿に荷を残しても、西で先に小山を支えても、同じ道がつながる。
+		LayoutTerrain.cut(stage, -8, -19, 8, -16)
+		CampaignKit.stone(stage, "cloud_box", Vector3i(1, 0, -14))
+		VariantKit.plate(stage, "cloud_plate", Vector3i(2, 0, -14))
+		CampaignKit.bridge(
+			stage,
+			"cloud_path",
+			Vector2i(-2, -19),
+			Vector2i(4, 4),
+			0,
+			["knoll_plate", "cloud_plate"]
+		)
+		VariantKit.hint(stage, Vector3(3.5, 1, 1.5), "dash", "移動", "風船とダッシュで雲へ。板は東の箱か西の子に任せよう")
+	VariantKit.support(stage, ["knoll_plate", "cloud_plate"], "小山か着地島で橋を支える")
 
 
 static func tower(stage: StageDef) -> void:
@@ -78,6 +92,24 @@ static func tower(stage: StageDef) -> void:
 static func _tower(stage: StageDef, z: int) -> void:
 	stage.inlays = [Vector3i(6, -1, z + 2)]
 	LayoutTerrain.shelf(stage, 11, z - 15, 12, z - 14, 3)
+	# 西の重い板でも東の着地板でも塔の裂け目が閉じる。一度架かればおもりを持ち出せる。
+	var coop := VariantKit.coop(stage)
+	var upper := "upper_plate" if coop else "landing_plate"
+	if not coop:
+		VariantKit.plate(stage, upper, Vector3i(3, 2, z - 3), 1, Vector2i(3, 2))
+	var ledge := stage.checkpoints.find(Vector3(2.5, 2, z - 6.5))
+	if ledge >= 0:
+		stage.checkpoints[ledge] = Vector3(2.5, 2, z - 5.5)
+	LayoutTerrain.cut(stage, -8, z - 8, 10, z - 7)
+	VariantKit.latched_bridge(
+		stage,
+		"tower_link",
+		Vector2i(-4 if coop else 2, z - 8),
+		Vector2i(4, 2),
+		2,
+		["crate_plate", upper]
+	)
+	VariantKit.require_result(stage, ClearCondition.activate("tower_link").titled("塔の裂け目に橋を架ける"))
 	if not VariantKit.coop(stage):
 		CampaignKit.stone(stage, "tower_post", Vector3i(6, 0, z))
 		VariantKit.hint(stage, Vector3(3.5, 0, z + 0.5), "ban", "F", "札を脇の石へ移すか、西の風箱を使おう")

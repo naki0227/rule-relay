@@ -46,7 +46,8 @@ static func ladder(stage: StageDef) -> void:
 				glove.item_name = StageLoadout.equipment_name(glove.action)
 				stage.helpers[n].append(glove)
 		LayoutTerrain.shelf(stage, 2, -5, 2, -3, 1)
-		stage.checkpoints.append(Vector3(-6.5, 3, -6.5))
+		# 草原の板の上でなく、橋を渡った先の平場。4人の復帰点が重ならない。
+		stage.checkpoints.append(Vector3(-6.0, 5, -13.0))
 		VariantKit.hint(stage, Vector3(5.5, 2, -4.5), "push", "A", "西へ落とせば仲間の登り口になる")
 	else:
 		CampaignKit.stone(stage, "summit_spare", Vector3i(-4, 3, -6))
@@ -143,6 +144,8 @@ static func herd(stage: StageDef) -> void:
 
 ## 4-6: 対岸で踏んだ板が射撃担当の退路に。動物の願いは石経由でも省略できない。
 static func deep(stage: StageDef) -> void:
+	VariantKit.require_result(stage, ClearCondition.activate("cage_bell"))
+	VariantKit.support(stage, ["dais_plate", "stone_plate", "far_plate"], "森の橋を支える")
 	var bridge := stage.mechanisms.doors[1]
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-3.5, 1, 4.5), Vector3(4.5, 1, 3.5))

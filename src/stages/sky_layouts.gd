@@ -88,6 +88,8 @@ static func floating(stage: StageDef) -> void:
 static func wind(stage: StageDef) -> void:
 	LayoutTerrain.shelf(stage, 4, -12, 4, -12, 0)
 	CampaignKit.stone(stage, "wind_box", Vector3i(4, 0, -7))
+	VariantKit.plate(stage, "wind_stop", Vector3i(4, 0, -12))
+	VariantKit.support(stage, ["wind_stop"], "風下の段に重さを残す")
 	stage.nature.add_pulsing_wind(
 		Vector3i(4, 0, -12), Vector3i(4, 1, -8), Vector3i.FORWARD, 4.0, 2.0
 	)
@@ -109,6 +111,7 @@ static func wind(stage: StageDef) -> void:
 
 ## 3-5: 木の実の一撃と反復射撃の両方を残す。対岸のレバーが帰り道も支える。
 static func gap(stage: StageDef) -> void:
+	VariantKit.require_result(stage, ClearCondition.activate("relay_bridge").titled("谷に帰り道を残す"))
 	stage.loadouts = [VariantKit.moves([J, T]), VariantKit.moves([J]), VariantKit.moves()]
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(10.5, 3, -13.5), Vector3(0.5, 0, 3.5))
@@ -123,10 +126,14 @@ static func gap(stage: StageDef) -> void:
 		LayoutTerrain.shelf(stage, 1, -7, 2, -5, 0)
 		stage.checkpoints.append(Vector3(1.5, 0, -5.5))
 		VariantKit.hint(stage, Vector3(-0.5, 0, 1.5), "throw", "C", "遠くの羊か発射台に投げるを貸そう")
+		VariantKit.hint(stage, Vector3(-2.5, 0, -11.5), "lever", "F", "鐘が止んでも、レバーで道を残せるよ")
 
 
 ## 3-6: ダッシュと信号台の二通り。港の往復台は中央の雲からも呼べる。
 static func corridor(stage: StageDef) -> void:
+	VariantKit.require_result(
+		stage, ClearCondition.one_bell(["sky_bell", "far_bell"], "橋を動かす鐘を一つ鳴らす")
+	)
 	LayoutTerrain.shelf(stage, 3, -21, 4, -19, 1)
 	stage.checkpoints.append(Vector3(3.5, 1, -19.5))
 	if VariantKit.coop(stage):

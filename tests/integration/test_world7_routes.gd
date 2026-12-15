@@ -90,6 +90,17 @@ func test_summit_2_dash_then_float_over_the_gap() -> void:
 		await _dash_glide(Vector3(0.5, 1.0, 3.5), 0.3, Vector3(0.5, 0.0, -14.5), dash_slot),
 		"dash at the top of the jump, then float down onto the middle isle"
 	)
+	var ids := PackedInt32Array([1])
+	var early := w.clear_snapshot(ids, ids)
+	early.positions = {1: _goal().get_center()}
+	early.grounded = ids
+	early.activated = PackedStringArray(["cloud_bell"])
+	assert_false(w.def.clear_condition.is_met(early), "flight and bell alone leave a missing span")
+	_lend(_block("cloud_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	assert_true(await _wait_block_at("cloud_box", Vector3i(2, 0, -14)))
+	await wait_physics_frames(35)
+	await _walk_to(Vector3(0.5, 0, -19.5))
 	await _lift_up("cloud_lift", Vector3(1.5, 0.0, -20.5), Vector3(0.5, 2.0, -24.5))
 	await _ring("cloud_bell")
 	await _walk_into_goal()
@@ -119,7 +130,9 @@ func test_summit_2_creature_holds_the_gate_for_the_warp() -> void:
 		await _step_onto_warp(Vector3(-8.5, 1.0, 3.5), Vector3(-5.5, 0.0, -13.5)),
 		"warped to the middle isle"
 	)
-	await _walk_to(Vector3(-4.5, 0.0, -15.5))
+	await _walk_to(Vector3(-4.5, 0.0, -14.5))
+	await _walk_to(Vector3(-0.5, 0, -14.5))
+	await _walk_to(Vector3(-0.5, 0, -19.5))
 	await _lift_up("cloud_lift", Vector3(1.5, 0.0, -20.5), Vector3(0.5, 2.0, -24.5))
 	await _ring("cloud_bell")
 	await _walk_into_goal()
@@ -148,6 +161,8 @@ func test_summit_3_crate_on_the_wind_heavy_ledge_and_the_creature() -> void:
 	await _recall_all_from("crate")
 	await _walk_to(Vector3(-6.5, 2.0, -4.5))
 	assert_ne(_slot_of(HEAVY), -1, "carrying the heavy weight")
+	await _walk_to(Vector3(3.5, 2, -5.5))
+	await _walk_to(Vector3(3.5, 2, -8.5))
 	await _walk_route(SUMMIT_3_LEDGE)
 	await _walk_to(Vector3(-0.5, 4.0, -21.5))
 	await _lend_by_throwing(_creature("chime_creature"), _slot_of(THROW))
@@ -167,6 +182,7 @@ func test_summit_3_signed_lift_gust_timing_and_a_run_to_the_gate() -> void:
 	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the sign is on me")
 	_hand_off_ban(JUMP, w.terrain_target(Vector3i(6, -1, 2)))
 	await _lift_up("signed_lift", Vector3(4.5, 0.0, 0.8), Vector3(4.5, 2.0, -2.5))
+	await _walk_to(Vector3(4.5, 2, -8.5))
 	await _walk_to(Vector3(10.5, 2.0, -9.5))
 	await _wait_for_calm(1)
 	await _walk_route([Vector3(10.5, 3.0, -11.5), Vector3(10.5, 3.0, -14.5)])

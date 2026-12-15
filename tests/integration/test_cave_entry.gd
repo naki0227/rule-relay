@@ -246,6 +246,9 @@ func test_objectives_fill_as_the_bell_rings_the_animal_arrives_and_the_player_re
 	var kit: Creature = w.creatures[int(w.entity_ids["kit"])]
 	kit.global_position = OpenIslandsW2.ROLLING_NEST.get_center()
 	await wait_physics_frames(3)
+	assert_eq(director.objectives[0].describe(), "[ ] どうぶつを巣へ", "the kit is still in the air")
+	await wait_physics_frames(35)
+	assert_true(kit.is_on_floor(), "the kit has landed")
 	assert_eq(director.objectives[0].describe(), "[x] どうぶつを巣へ", "the kit is home")
 	assert_eq(director.last_clear_text, "", "not cleared before the goal")
 	var goal := w.def.clear_condition.goal_area()

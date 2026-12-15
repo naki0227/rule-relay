@@ -71,7 +71,10 @@ static func copies(
 
 ## クリア表示と判定を同じ定義で更新。どの物体を重しにするかは指定しない。
 static func support(stage: StageDef, keys: PackedStringArray, label: String) -> void:
-	var need := ClearCondition.supported(keys, label)
+	require_result(stage, ClearCondition.supported(keys, label))
+
+
+static func require_result(stage: StageDef, need: ClearCondition) -> void:
 	if stage.clear_condition.kind == ClearCondition.Kind.ALL_OF:
 		stage.clear_condition.parts.append(need)
 	else:
