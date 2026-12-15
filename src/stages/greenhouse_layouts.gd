@@ -13,6 +13,7 @@ const V := RuleAction.Kind.SWIM
 
 ## O3-1: 七手の苗箱。北東へは板で横断路を出し、対岸から最後の停止を調整できる。
 static func seeds(stage: StageDef) -> void:
+	VariantKit.support(stage, ["pond_plate"], "氷上の板を支える")
 	CampaignKit.stone(stage, "seed_post", Vector3i(9, 1, -9))
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 20, -10, 23, -6, 1)
@@ -32,6 +33,8 @@ static func seeds(stage: StageDef) -> void:
 
 ## O3-2: 一つの浮くを南の植木箱から北の水路へ。固定岸を使う人は筏に同乗しなくてよい。
 static func canal(stage: StageDef) -> void:
+	VariantKit.plate(stage, "canal_stop", Vector3i(4, -1, -13))
+	VariantKit.support(stage, ["canal_stop"], "北の水路に足場を残す")
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 10, -12, 13, 2, 0)
 		LayoutTerrain.shelf(stage, 9, 0, 9, 1, 0)
@@ -43,7 +46,6 @@ static func canal(stage: StageDef) -> void:
 		VariantKit.latched_bridge(
 			stage, "planter_dock", Vector2i(7, -5), Vector2i(3, 1), 0, ["mooring_plate"]
 		)
-		VariantKit.plate(stage, "canal_stop", Vector3i(4, -1, -13))
 		VariantKit.latched_bridge(
 			stage, "canal_link", Vector2i(9, -12), Vector2i(1, 4), 0, ["canal_stop"]
 		)
@@ -56,6 +58,7 @@ static func canal(stage: StageDef) -> void:
 
 ## O3-3: もぐらから回収した一つのジャンプを渡し、子どもが切替板を先に踏む。
 static func nursery(stage: StageDef) -> void:
+	VariantKit.support(stage, ["knoll_plate"], "小山の板を支える")
 	CampaignKit.stone(stage, "kit_post", Vector3i(2, 0, -17))
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 14, -18, 16, -14, 0)
@@ -76,6 +79,7 @@ static func nursery(stage: StageDef) -> void:
 
 ## O3-4: 足ひれは南に全員分。水中から操作しないでよいよう北に停止石を置く。
 static func frost(stage: StageDef) -> void:
+	VariantKit.support(stage, ["frost_plate"], "氷上の重りを支える")
 	if VariantKit.coop(stage):
 		_swimmers(stage)
 		CampaignKit.stone(stage, "frost_stop", Vector3i(-6, 1, -7))
@@ -93,6 +97,9 @@ static func frost(stage: StageDef) -> void:
 
 ## O3-5: 鉄箱の板から氷の操作棚、下流の壁から筏の橋、最後はみんなで回収して庭へ。
 static func greenhouse(stage: StageDef) -> void:
+	VariantKit.support(stage, ["anvil_plate"], "温室の入口を支える")
+	VariantKit.plate(stage, "downstream_berth", Vector3i(6, 0, -9))
+	VariantKit.support(stage, ["downstream_berth"], "下流に足場を残す")
 	if VariantKit.coop(stage):
 		_swimmers(stage)
 		LayoutTerrain.cut(stage, -8, -15, -2, -14)
