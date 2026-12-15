@@ -61,15 +61,33 @@ static func range_signs(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(0.5, 0, 1.5), "range", "右クリック", "二つの石を前へ。板を押したままにしよう")
 
 
-## 5-3: 絶えず跳ぶ台を止めるにも札が働く。東の鐘→装備→奥の社。
+## 5-3: 東の鐘とは別に、社への渡り橋を両岸どちらからでも支える。
 static func garden(stage: StageDef) -> void:
-	stage.inlays = [Vector3i(2, -1, 3), Vector3i(5, 1, -13)]
+	stage.inlays = [Vector3i(2, -1, 3), Vector3i(5, 1, -15), Vector3i(2, 1, -11)]
 	if not VariantKit.coop(stage):
 		stage.inlays.append(Vector3i(0, -1, -3))
 	VariantKit.latched_bridge(stage, "east_path", Vector2i(15, 1), Vector2i(4, 2), 0, ["east_bell"])
 	CampaignKit.stone(stage, "post", Vector3i(12, 0, 2))
 	var jumper := CampaignKit.stone(stage, "bouncer", Vector3i(6, 0, -7))
 	jumper.tokens.append(StageDef.TokenSpec.new(J, false, TriggerMode.Kind.REPEAT))
+	# 東の鐘だけでは架からない。飛んで先に社へ行けても、帰り道を残す。
+	LayoutTerrain.cut(stage, -14, -14, 14, -12)
+	stage.checkpoints[1] = Vector3(0.5, 2, -10.5)
+	VariantKit.plate(stage, "shrine_near", Vector3i(-3, 2, -10))
+	VariantKit.plate(stage, "shrine_far", Vector3i(3, 4, -19))
+	CampaignKit.stone(stage, "shrine_near_stone", Vector3i(-3, 2, -9))
+	CampaignKit.stone(stage, "shrine_far_stone", Vector3i(4, 4, -19))
+	var supports := PackedStringArray(["shrine_near", "shrine_far"])
+	var bridge := CampaignKit.bridge(
+		stage, "shrine_walkway", Vector2i(-1, -14), Vector2i(5, 3), 2, supports
+	)
+	# 収納時に底へ着地して詰まないよう、橋の天面を落下判定より下まで下げる。
+	bridge.cell.y = floori(Tuning.FALL_LIMIT_Y) - 1
+	bridge.size.y = 2 - bridge.cell.y
+	VariantKit.support(stage, supports, "社への橋を支える")
+	VariantKit.hint(stage, Vector3(-2.5, 2, -8.5), "shrine_near", "W", "石を板に残すと、社への橋が出る")
+	VariantKit.hint(stage, Vector3(2.5, 2, -10.0), "shrine_jump", "Space", "金縁の上で跳ばせ、力が戻ったらもう一度")
+	VariantKit.hint(stage, Vector3(4.5, 4, -17.5), "shrine_far", "A", "先に渡れたら、こちらの板でも同じ橋を支えられる")
 	if VariantKit.coop(stage):
 		LayoutTerrain.cut(stage, -14, -6, 14, -3)
 		VariantKit.latched_bridge(
