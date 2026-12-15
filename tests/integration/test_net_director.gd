@@ -137,18 +137,24 @@ func test_hill_top_clears_only_when_both_players_gather_at_the_goal() -> void:
 	host.enter_stage(StageCatalog.HILL_ID)
 	await _until(func() -> bool: return client.stage_id == StageCatalog.HILL_ID)
 	await _until(
-		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.JUMP, B) == 1
+		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.FORWARD, B) == 1
 	)
 	await wait_physics_frames(10)
-	# 東の小島の動物は巣に着いたことにする（投げて渡す道は test_open_islands。ここは「2 人がそろう」を見る）
+	# 東の小島の動物は巣に着いたことにする（投げて渡す道は test_hill_weave。ここは「2 人がそろう」を見る）
 	var critter := host.world.creatures[int(host.world.entity_ids["islet_critter"])] as Creature
-	var nest := OpenIslands.HILL_NEST.get_center()
-	critter.restore_state({"position": Vector3(nest.x, 0.0, nest.z), "velocity": Vector3.ZERO})
+	var nest := host.world.def.clear_condition.carry_area("islet_critter").get_center()
+	critter.restore_state(
+		{"position": Vector3(nest.x, floorf(nest.y), nest.z), "velocity": Vector3.ZERO}
+	)
 	var goal := host.world.def.clear_condition.goal_area()
 	var center := goal.get_center()
 	# 頂上の南の縁（ゴールの外）に2人を置く
-	host.world.player.global_position = Vector3(0.5, 4.1, -4.5)
-	client.world.player.global_position = Vector3(-0.5, 4.1, -4.5)
+	host.world.player.global_position = Vector3(
+		center.x + 0.6, goal.position.y + 1.2, goal.end.z + 1.5
+	)
+	client.world.player.global_position = Vector3(
+		center.x - 0.6, goal.position.y + 1.2, goal.end.z + 1.5
+	)
 	await wait_physics_frames(20)
 	assert_eq(host.last_clear_text, "", "nobody is in the goal yet")
 	await _walk_into(host.world.player, Vector3(center.x + 0.6, goal.position.y + 0.1, center.z))
