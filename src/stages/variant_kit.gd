@@ -69,6 +69,18 @@ static func copies(
 			stage.helpers[count].append(item)
 
 
+## クリア表示と判定を同じ定義で更新。どの物体を重しにするかは指定しない。
+static func support(stage: StageDef, keys: PackedStringArray, label: String) -> void:
+	require_result(stage, ClearCondition.supported(keys, label))
+
+
+static func require_result(stage: StageDef, need: ClearCondition) -> void:
+	if stage.clear_condition.kind == ClearCondition.Kind.ALL_OF:
+		stage.clear_condition.parts.append(need)
+	else:
+		stage.clear_condition = ClearCondition.all_of([stage.clear_condition, need])
+
+
 static func all_bells(stage: StageDef) -> PackedStringArray:
 	var keys := PackedStringArray()
 	for bell in stage.bells:

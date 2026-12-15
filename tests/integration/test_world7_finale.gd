@@ -31,6 +31,16 @@ func test_new_festival_route_flight_river_tower_gust_gate_and_celebration() -> v
 
 func _summit_route() -> void:
 	await _enter(World7Finale.SUMMIT_6)
+	if not director.classic_stages:
+		var ids := PackedInt32Array([1])
+		var early := w.clear_snapshot(ids, ids)
+		early.positions = {1: _goal().get_center()}
+		early.grounded = ids
+		early.activated = PackedStringArray(["river_bell", "summit_chime"])
+		assert_false(
+			w.def.clear_condition.is_met(early), "the tower is still split even with two bells"
+		)
+		assert_false(SummitFestival.of(w).started)
 	await _pick_to_hotbar(Vector3(4.5, 1.0, 4.5), FLOAT)
 	assert_true(
 		await _run_and_jump(
@@ -59,6 +69,9 @@ func _summit_route() -> void:
 	await _walk_route([Vector3(-6.5, 0.0, -46.5), Vector3(-6.5, 1.0, -47.6)])
 	await _recall_all_from("crate")
 	await _walk_to(Vector3(-6.5, 2.0, -49.5))
+	if not director.classic_stages:
+		await _walk_to(Vector3(3.5, 2, -50.5))
+		await _walk_to(Vector3(3.5, 2, -53.5))
 	await _walk_route(LEDGE)
 	await _ring("summit_chime")
 	await _walk_route(GATE)
@@ -74,6 +87,15 @@ func _summit_route() -> void:
 ## ひとりの道 2: おもりを持って西の尾根 → おもりをかばんへ戻して足ひれで小島へ泳ぎ、鐘に触って北の岸へ →
 ## 札付きの台の札を手放して乗る → おもりを出して突風の棚 → 時の鐘のそばの生き物に「投げる」を投げ渡す。
 func test_summit_6_heavy_ridge_swim_signed_lift_and_the_chime_creature() -> void:
+	await _west_bank_route()
+
+
+func test_festival_uses_the_right_bank_instead_of_the_wind_crate() -> void:
+	director.classic_stages = false
+	await _west_bank_route()
+
+
+func _west_bank_route() -> void:
 	await _enter(World7Finale.SUMMIT_6)
 	await _pick_to_hotbar(Vector3(-5.5, 1.0, 5.5), HEAVY)
 	await _walk_route(
@@ -98,6 +120,8 @@ func test_summit_6_heavy_ridge_swim_signed_lift_and_the_chime_creature() -> void
 	_hand_off_ban(JUMP, w.terrain_target(Vector3i(6, -1, -43)))
 	await _lift_up("signed_lift", Vector3(4.5, 0.0, -44.2), Vector3(4.5, 2.0, -47.5))
 	_bag_to_hotbar(HEAVY)
+	if not director.classic_stages:
+		await _walk_to(Vector3(4.5, 2, -53.5))
 	await _walk_route(LEDGE)
 	await _walk_to(Vector3(-0.5, 4.0, -66.5))
 	await _lend_by_throwing(_creature("chime_creature"), _slot_of(THROW))

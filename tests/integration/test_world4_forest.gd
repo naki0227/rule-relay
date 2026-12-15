@@ -24,6 +24,7 @@ func _forest_cross_and_goal() -> void:
 ## 道 1: 子どもに D を投げ渡して岩へ上げ、檻の前から「投げる」を投げ渡す → 木の実で鐘（8 秒）→ おもりを取る →
 ## 願いの動物に重い・ジャンプ・A → 台の板を 1 匹で押す → ジャンプなしで橋を渡る。
 func test_deep_forest_the_kits_nut_and_the_heavy_wish() -> void:
+	director.classic_stages = false
 	await _enter(ID)
 	await _walk_to(Vector3(-3.5, 1.0, 0.6), 0.3)
 	await _give_creature("kit", [_slot_of(RIGHT)], true)

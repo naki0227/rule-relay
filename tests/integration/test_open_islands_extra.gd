@@ -28,8 +28,9 @@ func _lifts_to_the_plateau() -> void:
 
 ## 生き物の道 1（グローブ）＋自分の道（窪みのブロック 2 つ）。
 func test_creature_nest_gloves_for_the_kit_and_lifts_for_me() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.NEST_ID)
-	var climb_slot := await _pick_to_hotbar(Vector3(9.5, 0.0, 4.5), CLIMB)
+	var climb_slot := await _pick_to_hotbar(Vector3(6.5, 0.0, 1.5), CLIMB)
 	await _give_kit([climb_slot, _slot_of(RIGHT)])
 	assert_true(
 		await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit climbed to its nest"
@@ -40,20 +41,27 @@ func test_creature_nest_gloves_for_the_kit_and_lifts_for_me() -> void:
 	assert_true(await _cleared(), "the kit is in its nest and everyone is at the goal")
 
 
-## 生き物の道 2（石と瓦礫の段＋ジャンプ）＋自分の道（ジャンプが無いのでグローブで登る）。
+## 下の石で子を中段まで上げたら、手袋で先回り。上から二個目を落として子の道をつなぐ。
 func test_creature_nest_stone_steps_for_the_kit_and_gloves_for_me() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.NEST_ID)
 	await _slide_stone("step_stone", Vector3(-4.4, 0.0, -2.5), LEFT, Vector3i(-10, 0, -3))
 	await _give_kit([_slot_of(JUMP), _slot_of(RIGHT)])
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "the kit took my jump")
-	assert_true(
-		await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit hopped up to its nest"
-	)
-	await _pick_and_wear(Vector3(9.5, 0.0, 4.5), RuleVessel.Part.HANDS)
+	await _pick_and_wear(Vector3(6.5, 0.0, 1.5), RuleVessel.Part.HANDS)
 	await _walk_to(Vector3(7.5, 0.0, -4.5))
 	await _walk_to(Vector3(7.5, 2.0, -7.0))
 	await _walk_to(Vector3(7.5, 2.0, -9.5))
 	await _walk_to(Vector3(7.5, 4.0, -12.0))
+	await _walk_to(Vector3(-5.5, 4, -12.5))
+	assert_false(_creature("kit").is_wish_met(), "the second step is still missing")
+	assert_false(_me().can(JUMP))
+	_lend(_block("second_stone"), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(BACK)
+	await wait_physics_frames(60)
+	assert_eq(_block("second_stone").cell(), Vector3i(-7, 2, -10))
+	assert_true(_me().can(BACK))
+	assert_true(await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit uses the new step")
 	await _walk_into_goal()
 	assert_true(await _cleared(), "climbed up after the kit without a jump")
 
@@ -92,12 +100,13 @@ func _launcher_rings_the_east_bell() -> void:
 
 ## ひとりの道 1（庭の決まりを持ったまま）: グローブで登り、発射台の札を取って撃つ。
 func test_ban_garden_keep_the_rule_with_gloves_and_the_launcher() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.GARDEN_ID)
 	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the garden rule: no jumping")
 	await _launcher_rings_the_east_bell()
 	await _pick_and_wear(Vector3(-11.5, 0.0, 5.5), RuleVessel.Part.HANDS)
 	await _walk_to(Vector3(-9.5, 0.0, -6.5))
-	await _walk_to(Vector3(-9.5, 2.0, -8.8))
+	await _walk_to(Vector3(-9.5, 3.0, -8.8))
 	await _walk_to(Vector3(-4.5, 2.0, -14.5))
 	await _walk_to(Vector3(-4.5, 4.0, -17.0))
 	await _ring("shrine_bell")
@@ -109,6 +118,7 @@ func test_ban_garden_keep_the_rule_with_gloves_and_the_launcher() -> void:
 ## ひとりの道 2（庭の決まりを手放す）: ダッシュで小島へ渡って鐘を鳴らし、窪みのブロックと
 ## 札付きの台（札を取ってもう一度手放す）で社へ。
 func test_ban_garden_drop_the_rule_dash_and_the_signed_lift() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.GARDEN_ID)
 	await _walk_to(Vector3(2.5, 0.0, 4.5))
 	_hand_off_ban(JUMP, w.terrain_target(Vector3i(2, -1, 3)))

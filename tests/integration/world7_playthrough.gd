@@ -10,6 +10,34 @@ const RIGHT := RuleAction.Kind.RIGHT
 const BACK := RuleAction.Kind.BACK
 
 
+## 7-4 上段。手袋の人はジャンプなしで上がれる。西は段差2mを三度登る。
+func _river_overhang() -> void:
+	await _walk_to(Vector3(5.5, 3, -24.5))
+	_me().view_yaw = 0
+	_me().move_intent = Vector2(0, 1)
+	await wait_physics_frames(110)
+	var hold := _me().position
+	assert_true(_me().climbing)
+	assert_gt(hold.y, 4.8)
+	assert_lt(hold.y, 5.6, "the overhang stops a straight ascent")
+	_me().move_intent = Vector2.LEFT
+	await wait_physics_frames(66)
+	assert_true(_me().climbing)
+	assert_lt(absf(_me().position.y - hold.y), 0.15)
+	assert_lt(_me().position.x, 1.5, "out from under the lip")
+	await _walk_to(Vector3(_me().position.x, 9, -28.5), 0.35, 210)
+	await _walk_to(Vector3(0.5, 9, -30.5))
+
+
+func _river_switchback() -> void:
+	await _walk_to(Vector3(-5.5, 3, -23.3))
+	await _walk_to(Vector3(-5.5, 5, -25.5))
+	await _walk_to(Vector3(-7.5, 5, -25.5))
+	await _walk_to(Vector3(-7.5, 7, -28.5))
+	await _walk_to(Vector3(-5.5, 9, -28.5))
+	await _walk_to(Vector3(-3.5, 9, -29.5))
+
+
 ## 脈打つ風が index 番目（StageDef.nature.winds の順）で、いま吹いているか（木の葉が流れているかを見るのと同じ）。
 func _wind_blowing(index: int) -> bool:
 	var field := w.nature

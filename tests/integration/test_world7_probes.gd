@@ -8,6 +8,7 @@ extends "res://tests/integration/world7_playthrough.gd"
 
 ## 浮くだけ（追い風の通り道の外）では、幅 11 の谷の途中で落ちる。
 func test_gate_summit_1_float_alone_falls_short_outside_the_tailwind() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_1)
 	await _pick_to_hotbar(Vector3(4.5, 1.0, 4.5), FLOAT)
 	assert_false(
@@ -22,6 +23,7 @@ func test_gate_summit_1_float_alone_falls_short_outside_the_tailwind() -> void:
 
 ## 追い風だけ（浮かない）でも、走って跳ぶと谷に落ちる。
 func test_gate_summit_1_tailwind_alone_is_not_enough() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_1)
 	assert_false(
 		await _run_and_jump(
@@ -34,6 +36,7 @@ func test_gate_summit_1_tailwind_alone_is_not_enough() -> void:
 
 ## 横風が吹いている間に、おもり無しで尾根をまっすぐ歩くと、西の空へ流されて落ちる。
 func test_gate_summit_1_gust_blows_a_light_walker_off_the_ridge() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_1)
 	await _walk_route([Vector3(-8.5, 1.0, 2.5), Vector3(-13.5, 1.0, 2.5), Vector3(-13.5, 1.0, 0.5)])
 	await _wait_for_gust(2)
@@ -44,6 +47,7 @@ func test_gate_summit_1_gust_blows_a_light_walker_off_the_ridge() -> void:
 
 ## ふもとの段から台（2 段上）へは、ふつうのジャンプでは上がれない。鐘は段から触れない。
 func test_gate_summit_1_plateau_and_bell_from_below() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_1)
 	await _pick_to_hotbar(Vector3(-5.5, 1.0, 5.5), HEAVY)
 	await _walk_route(
@@ -59,6 +63,7 @@ func test_gate_summit_1_plateau_and_bell_from_below() -> void:
 
 ## 浮くだけでも、ダッシュだけでも、幅 10 の谷は越えられない（両方を重ねて初めて届く）。
 func test_gate_summit_2_float_or_dash_alone_falls_short() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_2)
 	await _pick_to_hotbar(Vector3(1.5, 1.0, 2.5), FLOAT)
 	assert_false(
@@ -79,6 +84,7 @@ func test_gate_summit_2_float_or_dash_alone_falls_short() -> void:
 
 ## 板が押されていなければ扉は閉じていて、囲いへ入れない。小山の上からも囲いの壁（高さ 4）へは跳べない。
 func test_gate_summit_2_nook_is_closed_without_weight_on_the_knoll() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_2)
 	assert_lt(_door_open_amount("nook_gate"), 0.05, "closed at the start")
 	await _walk_to(Vector3(-5.5, 1.0, 3.5))
@@ -94,10 +100,16 @@ func test_gate_summit_2_nook_is_closed_without_weight_on_the_knoll() -> void:
 
 ## 中の島から頂の島（2 段上）へは、ふつうのジャンプでは上がれない。鐘は中の島から触れない。
 func test_gate_summit_2_top_isle_and_bell_from_below() -> void:
+	director.classic_stages = false
 	await _enter(World7Stages.SUMMIT_2)
 	var dash_slot := await _pick_to_hotbar(Vector3(3.5, 1.0, 5.5), DASH)
 	await _pick_to_hotbar(Vector3(1.5, 1.0, 2.5), FLOAT)
-	await _dash_glide(Vector3(0.5, 1.0, 3.5), 0.3, Vector3(0.5, 0.0, -14.5), dash_slot)
+	assert_true(await _dash_glide(Vector3(0.5, 1.0, 3.5), 0.3, Vector3(0.5, 0.0, -14.5), dash_slot))
+	_lend(_block("cloud_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	assert_true(await _wait_block_at("cloud_box", Vector3i(2, 0, -14)))
+	await wait_physics_frames(35)
+	await _walk_to(Vector3(0.5, 0, -20.5))
 	var best := await _jump_against(Vector3(3.5, 0.0, -21.7), Vector3(3.5, 2.0, -24.5))
 	assert_lt(best, 1.5, "middle isle (0) to the top isle (2)")
 	assert_false(await _try_ring_from("cloud_bell", Vector3(3.5, 0.0, -21.7)), "bell from below")

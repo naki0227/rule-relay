@@ -210,4 +210,16 @@ func test_gap_relay_the_lambs_nut_rings_the_bell() -> void:
 	assert_true(await _wait_until_rung("bridge_bell"), "the lamb's nut rang the bell")
 	assert_true(await _wait_door("relay_bridge", true), "the bridge rose")
 	await _walk_to(Vector3(0.0, 0.0, -10.5), 0.35, 400)
+	await _walk_to(Vector3(-1.5, 0, -11.5))
+	await wait_physics_frames(410)
+	assert_false(_door_closed("relay_bridge"), "the nut does not sustain the return trip")
+	var ids := PackedInt32Array([1])
+	var early := w.clear_snapshot(ids, ids)
+	early.positions = {1: _goal().get_center()}
+	early.grounded = ids
+	assert_false(
+		w.def.clear_condition.is_met(early), "the lamb and past bell alone do not leave a path"
+	)
+	w.interact(null)
+	assert_true(await _wait_door("relay_bridge", true), "the lever can replace the bell")
 	await _relay_goal()

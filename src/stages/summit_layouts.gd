@@ -65,7 +65,21 @@ static func cloud(stage: StageDef) -> void:
 		next.require_all = true
 		VariantKit.hint(stage, Vector3(-5.5, 0, -12.5), "push", "D", "箱を右へ。小山の板とそろえば次の棚へ")
 	else:
-		VariantKit.hint(stage, Vector3(3.5, 1, 1.5), "dash", "移動", "風船とダッシュで雲へ。着地すればもう一度跳べる")
+		LayoutTerrain.shelf(stage, 4, -9, 5, -8, 1, "sand")
+		# こちらから受け皿に荷を残しても、西で先に小山を支えても、同じ道がつながる。
+		LayoutTerrain.cut(stage, -8, -19, 8, -16)
+		CampaignKit.stone(stage, "cloud_box", Vector3i(1, 0, -14))
+		VariantKit.plate(stage, "cloud_plate", Vector3i(2, 0, -14))
+		CampaignKit.bridge(
+			stage,
+			"cloud_path",
+			Vector2i(-2, -19),
+			Vector2i(4, 4),
+			0,
+			["knoll_plate", "cloud_plate"]
+		)
+		VariantKit.hint(stage, Vector3(3.5, 1, 1.5), "dash", "移動", "風船とダッシュで雲へ。板は東の箱か西の子に任せよう")
+	VariantKit.support(stage, ["knoll_plate", "cloud_plate"], "小山か着地島で橋を支える")
 
 
 static func tower(stage: StageDef) -> void:
@@ -78,6 +92,24 @@ static func tower(stage: StageDef) -> void:
 static func _tower(stage: StageDef, z: int) -> void:
 	stage.inlays = [Vector3i(6, -1, z + 2)]
 	LayoutTerrain.shelf(stage, 11, z - 15, 12, z - 14, 3)
+	# 西の重い板でも東の着地板でも塔の裂け目が閉じる。一度架かればおもりを持ち出せる。
+	var coop := VariantKit.coop(stage)
+	var upper := "upper_plate" if coop else "landing_plate"
+	if not coop:
+		VariantKit.plate(stage, upper, Vector3i(3, 2, z - 3), 1, Vector2i(3, 2))
+	var ledge := stage.checkpoints.find(Vector3(2.5, 2, z - 6.5))
+	if ledge >= 0:
+		stage.checkpoints[ledge] = Vector3(2.5, 2, z - 5.5)
+	LayoutTerrain.cut(stage, -8, z - 8, 10, z - 7)
+	VariantKit.latched_bridge(
+		stage,
+		"tower_link",
+		Vector2i(-4 if coop else 2, z - 8),
+		Vector2i(4, 2),
+		2,
+		["crate_plate", upper]
+	)
+	VariantKit.require_result(stage, ClearCondition.activate("tower_link").titled("塔の裂け目に橋を架ける"))
 	if not VariantKit.coop(stage):
 		CampaignKit.stone(stage, "tower_post", Vector3i(6, 0, z))
 		VariantKit.hint(stage, Vector3(3.5, 0, z + 0.5), "ban", "F", "札を脇の石へ移すか、西の風箱を使おう")
@@ -104,8 +136,54 @@ static func river(stage: StageDef) -> void:
 			stage, "shore_path", Vector2i(8, -16), Vector2i(4, 3), 1, ["dock_board"]
 		)
 	_river(stage, 1, 0, 16)
+	_river_headwall(stage)
 	CampaignKit.stone(stage, "terrace_step", Vector3i(4, 1, -19))
 	VariantKit.hint(stage, Vector3(4.5, 1, -17.5), "push", "W", "石を北へ寄せると、台を使わなくても登れる")
+
+
+## 川を渡ったら、右の水食洞を横切るか左の二段岩へ。祭りの川とは違う地形。
+## 協力では乾いた棚の予備ジャンプはない。仲間の貸し借りか、先頭が開ける足場を使う。
+static func _river_headwall(stage: StageDef) -> void:
+	LayoutTerrain.cut(stage, -6, -30, 6, -21)
+	var shelf := IslandMap.blank(Vector2i(-11, -37), 20, 19)
+	shelf.fill(-6, -24, 6, -21, 3)
+	shelf.fill(2, -27, 6, -25, 3)
+	shelf.fill(-8, -27, -5, -25, 5)
+	shelf.fill(-10, -30, -7, -28, 7)
+	shelf.fill(-6, -36, 6, -28, 9)
+	if VariantKit.coop(stage):
+		# 上から開ければ一段ずつ、二人分のジャンプなら先に行ける。
+		VariantKit.plate(stage, "waterfall_switch", Vector3i(-5, 9, -30), 1, Vector2i(9, 2))
+		var gate: PackedStringArray = ["waterfall_switch"]
+		VariantKit.latched_bridge(
+			stage, "first_foothold", Vector2i(-5, -24), Vector2i(2, 1), 4, gate
+		)
+		VariantKit.latched_bridge(
+			stage, "second_foothold", Vector2i(-8, -27), Vector2i(2, 1), 6, gate
+		)
+		VariantKit.latched_bridge(
+			stage, "last_foothold", Vector2i(-7, -30), Vector2i(1, 2), 8, gate
+		)
+		VariantKit.hint(stage, Vector3(0.5, 3, -22.5), "lend", "左クリック", "二つのジャンプか手袋で上へ。板で後続の段を出そう")
+	else:
+		var spring := CampaignKit.lift(stage, shelf, Vector2i(-5, -23), "throat_spring")
+		spring.tokens.append(StageDef.TokenSpec.new(J, false, TriggerMode.Kind.REPEAT))
+		VariantKit.hint(stage, Vector3(-3.5, 3, -22.5), "recall", "F", "西は二段岩。跳ねる力を自分に集めてもいい")
+	var top := OpenIslands.goal_hollow(shelf, -2, -34, 2, -33)
+	stage.clear_condition = CampaignKit.clear_with(top, {}, ["river_bell"])
+	stage.terrain_boxes.append_array(shelf.boxes())
+	# 東は岩庇の下が入口。横に抜ければ水路の上に出られる。
+	stage.terrain_boxes.append([Vector3i(2, 7, -27), Vector3i(6, 8, -26), "rock"])
+	var climb := RuleAction.Kind.CLIMB
+	CampaignKit.item(
+		stage,
+		climb,
+		Vector3(5.5, 3, -22.5),
+		RuleVessel.Part.HANDS,
+		StageLoadout.equipment_name(climb)
+	)
+	VariantKit.hint(stage, Vector3(5.5, 3, -24.5), "equip", "移動", "ひさしの奥で壁をつかみ、左へ渡ろう")
+	stage.checkpoints.append(Vector3(0.5, 3, -22.5))
 
 
 ## 7-4, 7-6: 筏は1人でも着岸可能。残りの人数分の足ひれは岸に置いておく。
@@ -135,6 +213,8 @@ static func _river(stage: StageDef, y: int, z: int, landing: int) -> void:
 
 ## 7-5: 通る役と残る役を入れ替えても、石と動物に板を任せられる。
 static func twin(stage: StageDef) -> void:
+	VariantKit.support(stage, ["west_plate", "knoll_plate"], "西か小山の板を支える")
+	VariantKit.support(stage, ["east_plate"], "東の板を支える")
 	CampaignKit.stone(stage, "near_exit", Vector3i(1, 1, -22))
 	LayoutTerrain.shelf(stage, 3, -30, 4, -30, 2)
 	if VariantKit.coop(stage):
@@ -149,6 +229,7 @@ static func twin(stage: StageDef) -> void:
 		)
 		LayoutTerrain.cut(stage, -8, -28, 8, -25)
 		VariantKit.plate(stage, "exit_board", Vector3i(2, 1, -22))
+		VariantKit.support(stage, ["exit_board"], "対岸の橋を支える")
 		var exit := VariantKit.latched_bridge(
 			stage, "exit_path", Vector2i(1, -28), Vector2i(3, 4), 1, ["knoll_plate", "exit_board"]
 		)

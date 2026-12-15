@@ -23,6 +23,7 @@ var key: String = ""
 var stage: StageWorld
 var column: LightColumn
 var _heard: bool = false
+var _choices := PackedStringArray()
 
 
 static func attach(p_stage: StageWorld, p_bell: Bell, p_key: String) -> BellBeam:
@@ -31,6 +32,9 @@ static func attach(p_stage: StageWorld, p_bell: Bell, p_key: String) -> BellBeam
 	beam.stage = p_stage
 	beam.bell = p_bell
 	beam.key = p_key
+	beam._choices = p_stage.def.clear_condition.shared_bells(p_key)
+	if beam._choices.is_empty():
+		beam._choices.append(p_key)
 	p_stage.add_child(beam)
 	beam.global_position = p_bell.global_position
 	return beam
@@ -53,12 +57,18 @@ func _ready() -> void:
 
 ## 鐘が鳴った（目的を果たした）か。
 func is_rung() -> bool:
-	if stage != null and stage.activated.has(key):
-		return true
+	if stage != null:
+		for source in _choices:
+			if stage.activated.has(source):
+				return true
 	return _heard
 
 
 func _process(_delta: float) -> void:
-	if stage != null and stage.replica and is_instance_valid(bell) and bell.is_ringing():
-		_heard = true
+	if stage != null and stage.replica and not _heard:
+		for source in _choices:
+			var candidate := stage.bells_by_key.get(source) as Bell
+			if is_instance_valid(candidate) and candidate.is_ringing():
+				_heard = true
+				break
 	column.shown = not is_rung()

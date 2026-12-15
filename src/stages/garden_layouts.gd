@@ -18,15 +18,9 @@ static func first(stage: StageDef) -> void:
 	CampaignKit.stone(stage, "sign_post", Vector3i(7, 0, 3))
 	CampaignKit.stone(stage, "high_post", Vector3i(-3, 2, -7))
 	VariantKit.plate(stage, "walk_plate", Vector3i(6, 0, 1))
-	# 人が一時的に踏んでも橋は出る。最後には札付きの石を残し、全員が出口へ行けること。
-	var placed := ClearCondition.carry_object(
-		"sign_stone", CampaignKit.perch_box(Vector2i(6, 1), 0)
-	)
-	stage.clear_condition = ClearCondition.all_of([stage.clear_condition, placed.titled("札の石を板へ")])
+	VariantKit.support(stage, ["walk_plate"], "手前の板に重さを残す")
 	LayoutTerrain.cut(stage, -12, -3, 12, 0)
-	VariantKit.latched_bridge(
-		stage, "lower_path", Vector2i(3, -3), Vector2i(3, 4), 0, ["walk_plate"]
-	)
+	CampaignKit.bridge(stage, "lower_path", Vector2i(3, -3), Vector2i(3, 4), 0, ["walk_plate"])
 	if VariantKit.coop(stage):
 		# Bは西の庭。札を外すと、1マスしかない台の手前にも乗り場が出る。
 		LayoutTerrain.shelf(stage, -11, -3, -8, -1, 0, "grass")
@@ -48,6 +42,8 @@ static func range_signs(stage: StageDef) -> void:
 		stage, "animal_path", Vector2i(-8, -3), Vector2i(4, 2), 0, ["plate_west", "plate_east"]
 	)
 	way.require_all = true
+	VariantKit.support(stage, ["plate_west"], "西の板を支える")
+	VariantKit.support(stage, ["plate_east"], "東の板を支える")
 	if VariantKit.coop(stage):
 		LayoutTerrain.cut(stage, -12, 0, -9, 4)
 		VariantKit.banks(stage, Vector3(0.5, 0, 2.5), Vector3(-10.5, 0, 6.5))
@@ -99,11 +95,8 @@ static func ice(stage: StageDef) -> void:
 	stage.creatures[0].position = Vector3(-5.5, 2, -9.5)
 	stage.creatures[0].nest_throw_direction = Vector2i.UP
 	stage.creatures[0].wish_text = "氷を渡って、上の棚から鐘を鳴らしたい"
-	stage.clear_condition = ClearCondition.all_of(
-		[
-			stage.clear_condition,
-			ClearCondition.carry_object("ice_bunny", CampaignKit.perch_box(Vector2i(-6, -11), 3))
-		]
+	VariantKit.require_result(
+		stage, ClearCondition.carry_object("ice_bunny", CampaignKit.perch_box(Vector2i(-6, -11), 3))
 	)
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 9, -2, 10, 1, 0, "grass")
@@ -118,6 +111,7 @@ static func ice(stage: StageDef) -> void:
 
 ## 5-5: 島が軽くなると逆扉が開き、庭が重くなると最後の階段が開く。
 static func relay(stage: StageDef) -> void:
+	VariantKit.support(stage, ["mound_plate"], "小山に４人分の重さを残す")
 	CampaignKit.stone(stage, "garden_post", Vector3i(-7, 0, 7))
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-7.5, 0, 8.5), Vector3(18.5, 0, 5.5))

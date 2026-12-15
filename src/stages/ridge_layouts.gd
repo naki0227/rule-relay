@@ -8,9 +8,20 @@ const V := RuleAction.Kind.SWIM
 const F := RuleAction.Kind.FLOAT
 
 
-## 6-1: 転送先の石は一台だけ。出口から動かすと岩の登り口になる。
+## 6-1: 北の秤は二列。広場、東の折り返し、どちらから転送した石でも岩の段と橋になる。
 static func warp(stage: StageDef) -> void:
 	stage.checkpoints[1] = Vector3(-0.5, 0, -10.5)
+	VariantKit.plate(stage, "foothold", Vector3i(-5, 0, -11), 1, Vector2i(1, 2))
+	# 東へ飛んだ人も行き止まりにならない。折り返しには広場と別の出口を使う。
+	CampaignKit.stone(stage, "return_crate", Vector3i(18, 2, 0))
+	stage.mechanisms.warps.append(
+		MechanismSpecs.WarpSpec.new("return_warp", Vector3i(20, 2, 0), "return_exit")
+	)
+	stage.mechanisms.warps.append(MechanismSpecs.WarpSpec.new("return_exit", Vector3i(-6, 0, -11)))
+	LayoutTerrain.cut(stage, 14, -6, 22, -5)
+	CampaignKit.bridge(stage, "terrace_link", Vector2i(16, -6), Vector2i(5, 2), 2, ["foothold"])
+	VariantKit.support(stage, ["foothold"], "北の岩の横で橋を支える")
+	VariantKit.hint(stage, Vector3(19.5, 2, 1.5), "push", "D", "北の秤は２列。こちらから石を送り返してもいい")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-5.5, 0, 6.5), Vector3(-5.5, 0, -11.5))
 		# 受け手は風船を空中で使う。送り手は石一段＋片道ワープでも東へ行ける。
@@ -18,7 +29,6 @@ static func warp(stage: StageDef) -> void:
 			LayoutTerrain.shelf(stage, x, -11, x, -10, x + 1)
 		LayoutTerrain.shelf(stage, 5, -11, 6, -10, 5)
 		LayoutTerrain.shelf(stage, 12, -9, 13, -5, 2)
-		VariantKit.plate(stage, "foothold", Vector3i(-5, 0, -10))
 		VariantKit.latched_bridge(
 			stage, "plaza_path", Vector2i(-8, -8), Vector2i(2, 6), 0, ["foothold"]
 		)
@@ -30,6 +40,12 @@ static func warp(stage: StageDef) -> void:
 
 ## 6-2: 最初の箱を動かすまで出口は使えない。協力の門の内側だけに保持板。
 static func mist(stage: StageDef) -> void:
+	stage.clear_condition = ClearCondition.all_of(
+		[
+			stage.clear_condition,
+			ClearCondition.one_bell(["mist_bell", "shelf_bell"], "どちらかの鐘で霧を晴らす")
+		]
+	)
 	CampaignKit.stone(stage, "mist_box", Vector3i(3, 0, -1))
 	VariantKit.hint(stage, Vector3(3.5, 0, 1.5), "push", "D", "転送先から箱をどけて鐘の人に知らせよう")
 	if VariantKit.coop(stage):
@@ -67,11 +83,16 @@ static func peak(stage: StageDef) -> void:
 
 ## 6-4: 川を下る筏は回収前に全員が降りられる。3・4人目は上流で泳ぐ班へ。
 static func river(stage: StageDef) -> void:
-	LayoutTerrain.shelf(stage, 9, -6, 12, -6, 1)
+	LayoutTerrain.cut(stage, 8, -7, 12, -6)
 	CampaignKit.stone(stage, "dock_stop", Vector3i(9, 0, -4))
+	# 水から上がる手段は自由。岸で支柱をどちらかの受けにかけ、階段を架けておく。
+	var moorings: PackedStringArray = ["dock_plate", "inner_mooring"]
+	VariantKit.plate(stage, "dock_plate", Vector3i(10, 0, -4))
+	VariantKit.plate(stage, "inner_mooring", Vector3i(8, 0, -4))
+	CampaignKit.bridge(stage, "gangway", Vector2i(8, -7), Vector2i(5, 2), 1, moorings)
+	VariantKit.support(stage, moorings, "東岸の桟橋を支える")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-8.5, 0, 7.5), Vector3(-3.5, 0, 4.5))
-		VariantKit.plate(stage, "dock_plate", Vector3i(10, 0, -4))
 		VariantKit.latched_bridge(
 			stage, "dock", Vector2i(12, -2), Vector2i(1, 2), 0, ["dock_plate"]
 		)
@@ -87,10 +108,21 @@ static func river(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(10.5, 0, -3.5), "push", "D", "石を寄せて船着場を作ろう。浮くを取るのは下船後")
 	else:
 		VariantKit.hint(stage, Vector3(-4.5, 0, 5.5), "push", "W", "筏を漕ぐか上流から泳いで、東の船着場へ")
+		VariantKit.hint(stage, Vector3(9.5, 0, -3.5), "push", "移動", "岸の石はどちらの板でも桟橋を支えられる")
 
 
 ## 6-5: 風に備える重いと水を渡る道具は別の岸。足ひれは入水前に受け渡せる。
 static func ridge(stage: StageDef) -> void:
+	# 池の二つの係留所は同じ発進台のカウンターウェイト。筏を動かすか、風船を渡して
+	# 岸の石を浮かべるかを選べる。先に泳いでも、対岸から移動を投げ戻せる距離。
+	var moorings: PackedStringArray = ["pond_west", "pond_east"]
+	VariantKit.plate(stage, "pond_west", Vector3i(-2, -1, 4), 1, Vector2i(2, 1))
+	VariantKit.plate(stage, "pond_east", Vector3i(2, -1, 4), 1, Vector2i(2, 3))
+	CampaignKit.stone(stage, "shore_ballast", Vector3i(2, 0, 8))
+	LayoutTerrain.cut(stage, -5, -4, 5, -3)
+	CampaignKit.bridge(stage, "takeoff", Vector2i(-3, -4), Vector2i(7, 2), 3, moorings)
+	VariantKit.support(stage, moorings, "池の左右どちらかに浮き台をつなぐ")
+	VariantKit.hint(stage, Vector3(0.5, 0, 1.5), "throw", "C", "池の板はどちらでも。浮かべた石もおもりになる")
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 9, 8, 12, 12, 0)
 		VariantKit.banks(stage, Vector3(-3.5, 0, 35.5), Vector3(10.5, 0, 10.5))

@@ -11,6 +11,7 @@ const J := RuleAction.Kind.JUMP
 
 ## O1-1: Wを付けた箱だけが転送できる。小島の帰りの石は箱を板に乗せて空ける。
 static func cog(stage: StageDef) -> void:
+	VariantKit.support(stage, ["gate_plate"], "小島の門に重さを残す")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(1.5, 0, 8.5), Vector3(14.5, 0, -0.5))
 		stage.loadouts = [[W, J], [W, J, D], [W, J]]
@@ -26,6 +27,7 @@ static func cog(stage: StageDef) -> void:
 
 ## O1-2: Aの鐘がBの受け場を作る。戸口と奥の箱を順に二人板へ残す。
 static func clock(stage: StageDef) -> void:
+	VariantKit.support(stage, ["scale"], "奥の天秤につり合う重さを残す")
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 14, -9, 17, -5, 0)
 		VariantKit.banks(stage, Vector3(-3.5, 0, 10.5), Vector3(14.5, 0, -7.5))
@@ -41,6 +43,7 @@ static func clock(stage: StageDef) -> void:
 
 ## O1-3: 切り替え板で受入担当を迎え、最後の重りは人でなく箱に残す。
 static func scale(stage: StageDef) -> void:
+	VariantKit.support(stage, ["plate_2"], "北の重りを支える")
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 13, 4, 16, 7, 0)
 		VariantKit.banks(stage, Vector3(-4.5, 0, 9.5), Vector3(13.5, 0, 4.5))
@@ -57,6 +60,7 @@ static func scale(stage: StageDef) -> void:
 
 ## O1-4: 反復するジャンプを止めることが一枚目の札の仕事。残りの札は別々に預かる。
 static func signs(stage: StageDef) -> void:
+	VariantKit.support(stage, ["plate_2"], "奥の板に重さを残す")
 	CampaignKit.stone(stage, "sign_post", Vector3i(5, 0, -9))
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 14, -10, 16, -7, 0)
@@ -75,6 +79,7 @@ static func signs(stage: StageDef) -> void:
 
 ## O1-5: 西のレバー・東の板・中央の発射台を全部動かしたまま、動物のワープを空ける。
 static func grand(stage: StageDef) -> void:
+	VariantKit.support(stage, ["east_plate"], "東の門に重さを残す")
 	CampaignKit.stone(stage, "silence_post", Vector3i(7, 0, -5))
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-5.5, 0, 3.5), Vector3(16.5, 0, 1.5))

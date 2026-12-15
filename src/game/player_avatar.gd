@@ -38,7 +38,7 @@ var remote_yaw: float = 0.0
 var remote_moving: bool = false
 var remote_on_floor: bool = true
 
-## 壁を登っている最中（クライミンググローブを装備して壁へ向かって進んでいる）。
+## グローブで壁面にいる。横入力で足場のない壁を伝う。手を離せば落下。
 var climbing: bool = false
 ## 自然の仕掛け（風・氷・水。GameWorld.nature）。null なら何も受けない。自分のアバターだけが受ける
 ## （操り人形は通信で受け取った位置へ動くだけ）。動かし方は NatureMotion（docs/adr/0015）。
@@ -214,14 +214,29 @@ func jump_height() -> float:
 	return base * Tuning.stack_factor(ledger.ability_count(RuleAction.Kind.JUMP, player_id))
 
 
-## クライミンググローブ（登る）: 壁に触れていて、その壁へ向かって進もうとしているあいだ登る。
-## 進めない方向（能力が無い・禁止）へは押せないので、移動の能力・禁止も守る。
-func _should_climb(direction: Vector3) -> bool:
-	if not can(RuleAction.Kind.CLIMB):
+## 新しくつかむのは壁へ押した時だけ。つかんだ後は、斜めなら登りながら、
+## 横だけなら同じ高さで、カメラを壁へ向けて後退すればゆっくり下れる。
+## 押す力が消えても接触を維持するため、移動に使わない小さな法線成分を足す。
+## 無入力・貸出・禁止・角を離れた後は保持しない。方向は能力を照合した後のもの。
+func _climb_step(direction: Vector3) -> bool:
+	if not can(RuleAction.Kind.CLIMB) or not is_on_wall() or direction.length() < 0.1:
 		return false
-	if not is_on_wall() or direction.length() < 0.1:
+	var normal := get_wall_normal().slide(Vector3.UP).normalized()
+	if normal == Vector3.ZERO:
 		return false
-	return get_wall_normal().dot(direction.normalized()) < -0.5
+	var inward := -normal.dot(direction.normalized())
+	if inward > 0.5:
+		velocity.y = Tuning.CLIMB_SPEED
+		return true
+	if not climbing or is_on_floor():
+		return false
+	var backward := inward < -0.5
+	if backward and (move_intent.y >= 0.0 or not can(RuleAction.Kind.BACK)):
+		return false
+	var tangent := direction.slide(normal) * Tuning.PLAYER_SPEED
+	velocity = tangent - normal * 0.5
+	velocity.y = -Tuning.CLIMB_SPEED if backward else 0.0
+	return true
 
 
 func _air_steer(direction: Vector3, delta: float) -> Vector2:
@@ -259,6 +274,7 @@ func _physics_process(delta: float) -> void:
 		_follow_remote(delta)
 		return
 	if _dash_left > 0.0:
+		climbing = false
 		_jump_buffer = 0.0
 		_edge_time = 0.0
 		_dash_step(delta)
@@ -304,9 +320,7 @@ func _physics_process(delta: float) -> void:
 			and ledger.player_can(RuleAction.Kind.JUMP, player_id)
 		):
 			floor_ban_refused.emit(RuleAction.Kind.JUMP)
-	climbing = _should_climb(direction)
-	if climbing:
-		velocity.y = Tuning.CLIMB_SPEED
+	climbing = _climb_step(direction)
 	_animate(delta, direction)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z) * delta
 	# 段差補助は「床に立って歩いている」ときだけ。空中で壁に触れても登らせない

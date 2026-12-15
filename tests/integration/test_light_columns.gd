@@ -51,6 +51,20 @@ func test_every_stage_with_bells_to_ring_gets_the_columns() -> void:
 		await wait_physics_frames(4)
 
 
+func test_a_choice_extinguishes_both_columns_but_only_one_bell_rings() -> void:
+	director.classic_stages = false
+	await _enter(World6Stages.MIST_ID)
+	assert_eq(_beams().size(), 2)
+	for beam in _beams():
+		assert_true(beam.column.shown)
+	w.bells_by_key["shelf_bell"].ring()
+	await wait_physics_frames(3)
+	assert_true(w.activated.has("shelf_bell"))
+	assert_false(w.activated.has("mist_bell"))
+	for beam in _beams():
+		assert_false(beam.column.shown, "one is enough: " + beam.key)
+
+
 ## カメラの目が柱の中かすぐそばなら、柱は描かない（巣の柱・鐘の柱・広場の「つぎはここ」）。離れれば戻る。
 func test_columns_vanish_with_the_camera_inside() -> void:
 	var columns: Array[LightColumn] = []

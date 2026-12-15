@@ -18,6 +18,7 @@ const CHEST := Vector3(0.0, 1.0, 0.0)
 ## ひとりの道 1（F）: 鐘のそばで鳴らしつづけ、石を歩かせ、生き物を橋の向こうの巣まで渡す。
 ## 最後に橋のたもとで鳴らして、鳴りやむ前に走って渡る。
 func test_solo_ring_by_hand_then_race_the_bridge() -> void:
+	director.classic_stages = false
 	await _enter(STAGE_ID)
 	await _give_kit_a_move()
 	var stone := _block("walking_stone")
@@ -38,6 +39,7 @@ func test_solo_ring_by_hand_then_race_the_bridge() -> void:
 ## ひとりの道 2（F を使わない）: 石は手で押し、発射台を鐘の列へ寄せて「投げる」を渡す。
 ## 玉が 1.4 秒ごとに当たって鐘が鳴りつづけ、橋は架かったまま。生き物のあとから歩いて渡る。
 func test_solo_launcher_keeps_the_bridge_up() -> void:
+	director.classic_stages = false
 	await _enter(STAGE_ID)
 	await _give_kit_a_move()
 	await _push_the_stone_by_hand()

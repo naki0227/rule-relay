@@ -233,6 +233,17 @@ func problems() -> PackedStringArray:
 		errors.append("needs %d spawn points" % MAX_PLAYERS)
 	_check_keys(errors)
 	errors.append_array(mechanisms.problems(_keys(), _bell_keys()))
+	var plates := PackedStringArray()
+	var bells := _bell_keys()
+	for plate in mechanisms.plates:
+		plates.append(plate.key)
+	for bell in mechanisms.timed_bells:
+		bells.append(bell.key)
+	var bridges := PackedStringArray()
+	for door in mechanisms.doors:
+		if door.inverted:
+			bridges.append(door.key)
+	clear_condition.validate_sources(plates, bells, errors, bridges)
 	for i in MAX_PLAYERS:
 		if loadout_for(i).size() > RuleLedger.HOTBAR_SIZE:
 			errors.append("loadout %d exceeds the hotbar" % i)

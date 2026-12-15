@@ -28,8 +28,8 @@ const GUIDE := {
 	"relay_carry": "台から力を取り、はねる台で岩棚へ",
 	"w1_lift_steps": "石を一歩ずつ押して、動物の階段を作ろう",
 	"w1_push_path": "金縁の石を動かし、ひなの道をつなごう",
-	"hill_top": "小島の動物まで移動の力を投げよう",
-	"quarry": "台の禁止札を取り、別の石に移そう",
+	"hill_top": "西の壁を横に伝うか、東の岩を跳んで対岸を見よう",
+	"quarry": "底の板に重さを残し、札のない石から上へ",
 	"bell_valley": "発射台に「投げる」を貸して対岸の鐘へ",
 	"w2_echo_bells": "鐘の合図で動く石に乗ろう",
 	"three_bells": "届かない鐘には木の実を使おう",
@@ -40,10 +40,10 @@ const GUIDE := {
 	"w3_shuttle_cove": "足場が近づくのを待って乗り継ごう",
 	"floating_isles": "島の距離で跳び方を変えよう",
 	"w3_wind_path": "風が吹く向きと、やむ瞬間を見よう",
-	"w3_gap_relay": "ひつじを岩に導き、木の実で鐘を鳴らそう",
+	"w3_gap_relay": "ひつじを岩へ。鐘かレバーで帰り道を残そう",
 	"w3_cloud_corridor": "動く足場に乗り、次の島へダッシュ",
 	"w4_nut_toss": "切り株に登った子に「投げる」を貸そう",
-	"w4_creature_ladder": "動物の足もとに登れる段を作ろう",
+	"w4_creature_ladder": "手袋を動物に貸すか、東の壁を自分で登るか",
 	"creature_nest": "子どもが崖を登るための力を探そう",
 	"w4_weight_plates": "板を押し続ける相手に「重い」を貸そう",
 	"w4_herd_path": "前進を残し、３匹に移動を貸そう",
@@ -54,16 +54,16 @@ const GUIDE := {
 	"w5_ice_garden": "氷の上で石が止まる場所を先に決めよう",
 	"w5_sign_relay": "遠くの石まで禁止札を投げてみよう",
 	"ruined_fort": "切れ目を探して、要石を運び出そう",
-	"w6_warp_stones": "箱をワープの石へ押してみよう",
+	"w6_warp_stones": "広場からも東からも、石を北の岩へ送れる",
 	"w6_misty_terraces": "時の鐘を鳴らす前に転送先を確かめよう",
 	"w6_peak_bells": "鐘の合図とワープをつなぎ、空を浮こう",
-	"w6_river_run": "流れに乗って、泳ぐか筏で対岸へ",
-	"w6_long_ridge": "風の尾根と川で装備を入れ替えよう",
+	"w6_river_run": "泳ぐか筏で東岸へ。岸の石で桟橋を支えよう",
+	"w6_long_ridge": "池の板に浮き台を寄せると、見晴らしが上がる",
 	"long_expedition": "各地の台座に立ち寄り、４つの鐘を巡ろう",
 	"w7_summit_1": "追い風に乗って浮き、突風には重さを",
-	"w7_summit_2": "空中ダッシュの後、浮いて着地しよう",
-	"w7_summit_3": "風で箱を運び、４人分の重さを板に残そう",
-	"w7_summit_4": "小島の鐘を狙える場所へ動物を導こう",
+	"w7_summit_2": "小山と着地島のどちらからでも橋を支えられる",
+	"w7_summit_3": "重い板か塔の着地板で橋を残し、力を回収しよう",
+	"w7_summit_4": "島の鐘を鳴らし、向こう岸の岩壁を越えよう",
 	"w7_summit_5": "２枚の板を押したまま橋を渡ろう",
 	"w7_summit_6": "風と水に合わせて装備を替え、頂へ",
 	"o1_1": "力を貸した箱をワープの石に送ろう",
@@ -192,7 +192,14 @@ static func _icon_of(def: StageDef, c: ClearCondition) -> Icon:
 				if creature.key == c.target_key:
 					return Icon.ANIMAL
 			return Icon.CARRY
+		ClearCondition.Kind.SUPPORTED:
+			return Icon.CARRY
+		ClearCondition.Kind.ONE_BELL:
+			return Icon.BELL
 		ClearCondition.Kind.ACTIVATE:
+			for door in def.mechanisms.doors:
+				if door.inverted and door.key == c.target_key:
+					return Icon.CARRY
 			for timed in def.mechanisms.timed_bells:
 				if timed.key == c.target_key:
 					return Icon.TIMED_BELL

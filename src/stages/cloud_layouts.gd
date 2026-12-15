@@ -31,6 +31,7 @@ static func vane(stage: StageDef) -> void:
 
 ## O2-2: 箱から横風橋へ重いを渡して往復。箱へ返した後は段を人で支えなくてよい。
 static func raft(stage: StageDef) -> void:
+	VariantKit.support(stage, ["cloud_plate"], "雲の段を支える")
 	stage.inlays = [Vector3i(2, 5, -20)]
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(0.5, 0, -3.5), Vector3(-5.5, 0, -1.5))
@@ -88,6 +89,7 @@ static func upside(stage: StageDef) -> void:
 
 ## O2-5: 装備は全員分を西で集める。塔を出た後に道具を投げ返さない。
 static func vortex(stage: StageDef) -> void:
+	VariantKit.support(stage, ["sky_plate"], "渦の足場を支える")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(0.5, 0, -0.5), Vector3(-5.5, 0, 1.5))
 		VariantKit.copies(stage, F, stage.world_items[0].position, Vector3.RIGHT, false)

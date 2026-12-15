@@ -15,6 +15,7 @@ func _nut_goal() -> void:
 
 ## 道 1: 子どもに D を投げ渡して切り株へ上げ、「投げる」を投げ渡す → 北の鐘を木の実で鳴らす。
 func test_nut_toss_the_kit_throws_its_nut() -> void:
+	director.classic_stages = false
 	await _enter(World4Stages.NUT_TOSS_ID)
 	await _walk_to(Vector3(-1.5, 0.0, -1.6), 0.3)
 	await _give_creature("kit", [_slot_of(RIGHT)], true)
@@ -22,6 +23,8 @@ func test_nut_toss_the_kit_throws_its_nut() -> void:
 	assert_eq(_creature("kit").facing, Vector2i(0, -1), "still facing north")
 	await _give_creature("kit", [_slot_of(THROW)], true)
 	assert_true(await _wait_until_rung("nut_bell"), "the nut rang the bell")
+	await _walk_to(Vector3(0.5, 0, -1.5))
+	await _walk_to(Vector3(0.5, 0, 2.5))
 	await _nut_goal()
 
 
@@ -147,6 +150,7 @@ func _herd_cross_and_goal() -> void:
 
 ## 道 1: 自分が門の板に乗って、3 匹が牧場へ入って秤に乗るまで待つ。
 func test_herd_path_hold_the_gate_yourself() -> void:
+	director.classic_stages = false
 	await _enter(World4Stages.HERD_ID)
 	await _herd_moves()
 	await _walk_to(Vector3(7.5, 1.0, 4.5), 0.2)

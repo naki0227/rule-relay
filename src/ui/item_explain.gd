@@ -38,7 +38,7 @@ static func explain(entry: InventoryQuery.Entry) -> String:
 				% ["/".join(moves), InputMode.key(&"dash")]
 			)
 		RuleAction.Kind.CLIMB:
-			action = "壁を登る力。装備しているときだけ自分に効く。ブロックに渡すと、隣でいちばん高い所の高さまで登ってつかまる。"
+			action = "装備して壁へ進むと登る。横だけで壁を伝い、後ろで下る。離すと落ちる。石に貸すと、隣のいちばん高い所まで登る。"
 		RuleAction.Kind.HEAVY:
 			action = "重くなる力。ホットバーにある間、風に流されず、水には沈み、重さの板を1人で押し下げる。ブロックや生き物に渡しても同じ。"
 		RuleAction.Kind.FLOAT:

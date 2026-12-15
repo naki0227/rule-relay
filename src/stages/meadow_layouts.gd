@@ -134,26 +134,67 @@ static func path(stage: StageDef) -> void:
 	VariantKit.hint(stage, Vector3(2.5, 2, -5.5), "ground", "左クリック", "北の溝を埋めよう")
 
 
-## 1-5: どちらも東の動物を巣へ。ソロには一段の短縮路と、Sだけで歩ける外周を残す。
+## 1-5: 7mの張り出しの裏は足場がない。西の岩陰を伝うか、東の飛び石を折り返す。
+## 投げられるのは高い棚から。手袋を渡せば自分は台やブーツ、跳ぶ力を渡せば壁や予備の力。
 static func hill(stage: StageDef) -> void:
-	if not VariantKit.coop(stage):
-		stage.terrain_boxes.append([Vector3i(24, 0, 3), Vector3i(26, 0, 3), "rock"])
-		stage.checkpoints.append(Vector3(7.5, 3, -3.5))
-		return
-	VariantKit.banks(stage, Vector3(5.5, 0, 3.5), Vector3(-5.5, 0, 3.5))
-	stage.set_loadout_for_all(VariantKit.moves([J]))
+	var m := IslandMap.blank(Vector2i(-12, -22), 44, 33)
+	var multi := VariantKit.coop(stage)
+	m.fill(-10, 2, 10, 8, 0)
+	m.fill(-9, 0, -6, 1, 0)
+	m.fill(-10, -12, 4, -1, 7)
+	m.fill(5, -12, 11, -9, 7)
+	m.fill(-8, -19, 1, -13, 9)
+	var goal := OpenIslands.goal_hollow(m, -6, -18, -2, -16)
+	# 東ルートの幅2の谷。登りの勢いだけで全ての足場には乗れない。
+	m.fill(7, 0, 10, 1, 2)
+	m.fill(8, -5, 11, -3, 3)
+	m.fill(8, -8, 11, -6, 5)
+	# 幅13の海の先。二段の直登と一段ずつの折返しの両方を動物が選べる。
+	m.fill(25, -14, 29, -10, 5)
+	m.fill(25, -18, 29, -15, 7)
+	m.fill(28, -15, 29, -14, 6)
+	var animal := stage.creatures[0]
+	animal.position = Vector3(26.5, 5, -11.5)
+	animal.wish_text = "あの岩の上に巣があるよ。ひとりじゃ歩けない…"
+	var nest := CampaignKit.perch_box(Vector2i(25, -18), 7, Vector2i(3, 2))
+	stage.clear_condition = CampaignKit.clear_with(goal, {animal.key: nest})
+	stage.blocks.clear()
 	stage.world_items.clear()
-	CampaignKit.item(
-		stage, RuleAction.Kind.HIGH_JUMP, Vector3(8.5, 1, 1.5), RuleVessel.Part.FEET, "ジャンプブーツ"
-	)
-	CampaignKit.item(
-		stage, RuleAction.Kind.CLIMB, Vector3(-4.5, 1, 1.5), RuleVessel.Part.HANDS, "クライミンググローブ"
-	)
-	CampaignKit.item(stage, RuleAction.Kind.THROW, Vector3(0.5, 1, 1.5))
-	stage.terrain_boxes.append([Vector3i(7, 3, -5), Vector3i(8, 4, -4), "rock"])
-	CampaignKit.stone(stage, "meeting_step", Vector3i(3, 2, -3))
-	stage.checkpoints = [Vector3(0.5, 1, 1.5), Vector3(7.5, 5, -3.5)]
-	VariantKit.hint(stage, Vector3(0.5, 1, 1.5), "throw", "C", "東の見張り台から島の仲間へ")
+	stage.hint_spots.clear()
+	StageParts.gloves(stage, Vector3(-6.5, 0, 3.5))
+	StageParts.boots(stage, Vector3(8.5, 0, 3.5))
+	CampaignKit.lift(stage, m, Vector2i(0, -12), "lift")
+	var spare := CampaignKit.stone(stage, "spare_post", Vector3i(7, 7, -10))
+	spare.tokens.append(StageDef.TokenSpec.new(RuleAction.Kind.BACK))
+	stage.checkpoints = [Vector3(-3.5, 7, -5.5), Vector3(6.5, 7, -10.5)]
+	if multi:
+		# 最初は谷を挟んで別々。西の手袋・東のJ・上の投げるを合流させる。
+		m.fill(-2, 2, 2, 8, -1)
+		m.fill(4, -8, 6, -6, 7)
+		VariantKit.banks(stage, Vector3(7.5, 0, 5.5), Vector3(-6.5, 0, 5.5))
+		stage.loadouts = [
+			VariantKit.moves([J]), VariantKit.moves(), VariantKit.moves([J]), VariantKit.moves()
+		]
+		for n in range(3, 5):
+			stage.helpers[n] = [_gear(RuleAction.Kind.HIGH_JUMP, Vector3(6.5, 0, 3.5))]
+		stage.helpers[4].append(_gear(RuleAction.Kind.CLIMB, Vector3(-8.5, 0, 3.5)))
+		CampaignKit.item(stage, RuleAction.Kind.THROW, Vector3(-1.5, 7, -5.5))
+		CampaignKit.stone(stage, "meeting_step", Vector3i(-3, 9, -13))
+		VariantKit.hint(stage, Vector3(-3.5, 9, -14.5), "push", "S", "落とす石が最後の仲間の一段目に")
+	else:
+		_post(stage, "high_post", Vector3i(-8, 7, -8))
+		stage.spawn_points = CampaignKit.spawns(Vector3(0, 0, 5.5))
+	stage.terrain_boxes = m.boxes()
+	stage.terrain_boxes.append([Vector3i(-9, 5, 0), Vector3i(-6, 6, 1), "rock"])
+	VariantKit.hint(stage, Vector3(-6.5, 0, 1.5), "equip", "移動", "手袋で壁へ。横だけ押せば高さを保てる")
+	VariantKit.hint(stage, Vector3(9.5, 7, -10.5), "throw", "C", "何を東の子に貸して、何を頂上まで残す？")
+
+
+static func _gear(action: RuleAction.Kind, at: Vector3) -> StageDef.PlacementSpec:
+	var item := StageDef.PlacementSpec.in_world(action, at)
+	item.part = StageLoadout.equipment_part(action)
+	item.item_name = StageLoadout.equipment_name(action)
+	return item
 
 
 ## 1-6: 装備は必ず最初の段の向こう。禁止は台から安全な預け先へ移す。
@@ -186,5 +227,13 @@ static func quarry(stage: StageDef) -> void:
 		stage.checkpoints = [Vector3(-3.5, 0, -2.5), Vector3(4.5, 2, -6.5)]
 		VariantKit.hint(stage, Vector3(-1.5, 0, -3.5), "recall", "F", "禁止をはねる石に預けよう")
 	else:
+		# 北の金縁を削ると足場が一段低くなる。切り出した石を秤に載せてもいい。
+		stage.inlays.append(Vector3i(0, 1, -6))
 		stage.block("stone_b").cell = Vector3i(2, 0, -4)
 		VariantKit.hint(stage, Vector3(2.5, 0, -3.5), "recall", "F", "禁止を外して台を止めよう")
+	# 掘った石を残して採石場の北端をつなぐ。上段の装備を取った人も下の人の足場を作れる。
+	VariantKit.plate(stage, "quarry_scale", Vector3i(0, 0, -4))
+	VariantKit.support(stage, ["quarry_scale"], "底の板に重さを残す")
+	LayoutTerrain.cut(stage, -3, -10, 3, -9)
+	CampaignKit.bridge(stage, "quarry_rim", Vector2i(-1, -10), Vector2i(3, 2), 5, ["quarry_scale"])
+	VariantKit.hint(stage, Vector3(-0.5, 0, -2.5), "plate", "移動", "底の板が支えるのは上の橋。跳ぶ力と札をどこに移す？")

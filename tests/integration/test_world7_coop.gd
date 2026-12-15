@@ -260,8 +260,23 @@ func test_summit_4_pair_throws_the_fins_back() -> void:
 	await _hand_all_to(0, JUMP)
 	_as(0)
 	await _walk_to(Vector3(-4.5, 3.0, -21.8))
+	await _river_switchback()
+	for key: String in ["first_foothold", "second_foothold", "last_foothold"]:
+		await party.until(
+			func() -> bool: return is_zero_approx(_door_open_amount(key)), "raised " + key
+		)
 	await _walk_into_goal_at(-1.0)
 	_as(1)
+	assert_false(_me().can(JUMP))
+	var climb := RuleAction.Kind.CLIMB
+	await _walk_to(Vector3(5.5, 3, -22.5), 0.4)
+	await _settle_me()
+	w.interact(null)
+	await party.until(func() -> bool: return _slot_of(climb) >= 0, "gloves in the hotbar")
+	var gear := w.ledger.hotbar_vessel(_slot_of(climb), _me().player_id)
+	assert_true(w.ledger_actions.equip(gear.id))
+	await party.until(func() -> bool: return _me().can(climb), "the other player wears the gloves")
+	await _river_overhang()
 	await _walk_into_goal_at(1.0)
 	assert_true(await _pair_cleared(), "both at the goal with the river bell rung")
 

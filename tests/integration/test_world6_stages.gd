@@ -8,6 +8,15 @@ extends "res://tests/integration/world56_play.gd"
 # --- 6-1 ワープの石 --------------------------------------------------------------
 
 
+func _terrace_link_raised() -> bool:
+	var ids := PackedInt32Array([1])
+	var result := w.clear_snapshot(ids, ids)
+	return (
+		(result.activated as PackedStringArray).has("terrace_link")
+		and (result.supported as PackedStringArray).has("foothold")
+	)
+
+
 ## ひとりの道 1: 石に D を繰り返しで渡してワープで北の島へ送り、岩の脇の足場にする。
 func test_warp_stones_send_the_crate_through_the_warp() -> void:
 	director.classic_stages = false
@@ -15,6 +24,8 @@ func test_warp_stones_send_the_crate_through_the_warp() -> void:
 	await _walk_to(Vector3(-7.5, 0.0, 5.6), 0.3)
 	_lend(_block("warp_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
 	await _wait_block_at("warp_crate", Vector3i(-5, 0, -10))
+	await wait_physics_frames(45)
+	assert_true(_terrace_link_raised(), "a step here, a span on the terrace")
 	assert_true(await _step_on_warp(Vector3(-4.5, 0.0, 4.5)), "warped to the isle")
 	await _walk_to(Vector3(-4.5, 1.0, -9.5))
 	await _walk_to(Vector3(-3.5, 2.0, -9.5))
@@ -25,7 +36,7 @@ func test_warp_stones_send_the_crate_through_the_warp() -> void:
 	assert_true(await _cleared(), "crate through the warp, then the one-way stone")
 
 
-## ひとりの道 2: 塔の上の風船（浮く）で、東の高台へゆっくり落ちながら渡る。鐘は触って鳴らす。
+## ひとりの道 2: 塔の風船で東の高台へ。空身で越えて鳴らすだけでは橋は戻らない。高台から石を送り返す。
 func test_warp_stones_float_from_the_tower() -> void:
 	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
@@ -36,9 +47,26 @@ func test_warp_stones_float_from_the_tower() -> void:
 	assert_true(
 		await _leap_to(Vector3(6.6, 5.0, -1.5), Vector3(15.5, 2.0, -1.5)), "floated over the gap"
 	)
+	assert_true(_door_is_open("terrace_link"))
+	assert_true(
+		await _run_and_jump(Vector3(19.5, 2, -2.5), Vector3(19.5, 2, -4.0), Vector3(19.5, 2, -7.5)),
+		"the balloon can leap the broken span"
+	)
 	await _ring("terrace_bell")
 	await _walk_into_goal()
-	assert_true(await _cleared(), "the balloon carried me across")
+	assert_false(await _cleared(90), "overflying the gap does not repair it")
+	assert_true(
+		await _run_and_jump(Vector3(21.5, 2, -8.5), Vector3(21.5, 2, -6.4), Vector3(21.5, 2, -2.5)),
+		"return to the cargo"
+	)
+	await _walk_to(Vector3(18.5, 2, -1.5))
+	_lend(_block("return_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
+	await _wait_block_at("return_crate", Vector3i(-5, 0, -11))
+	await wait_physics_frames(45)
+	assert_true(_terrace_link_raised())
+	assert_eq(_block("warp_crate").cell(), Vector3i(-8, 0, 4), "the first crate never left")
+	await _walk_into_goal([Vector3(19.5, 2, -3.5)])
+	assert_true(await _cleared(), "send the stone back from the sky route instead")
 
 
 ## 協力の近道: ワープで北の島へ渡り、ジャンプ×2 で岩（2）へ直接（石を運ばない）。
@@ -195,6 +223,20 @@ func _bunny_rings_across_the_river() -> void:
 	assert_true(await _wait_until_rung("river_bell"), "the bunny rang the bell across the river")
 
 
+func _moor(action: RuleAction.Kind) -> void:
+	await _walk_to(Vector3(9.5, 0, -2.5), 0.25)
+	var ids := PackedInt32Array([1])
+	var early := w.clear_snapshot(ids, ids)
+	early.positions = {1: _goal().get_center()}
+	early.grounded = ids
+	assert_true(w.activated.has("river_bell"))
+	assert_false(w.def.clear_condition.is_met(early), "arrival and the far bell without a gangway")
+	_lend(_block("dock_stop"), _slot_of(action), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(action)
+	await _wait_block_at("dock_stop", Vector3i(8 if action == LEFT else 10, 0, -4))
+	await wait_physics_frames(50)
+
+
 ## 船着き場から階段で台地へ上がり、ゴールへ。
 func _landing_to_the_goal() -> void:
 	await _walk_to(Vector3(9.5, 0.0 if director.classic_stages else 1.0, -5.5))
@@ -211,6 +253,7 @@ func test_river_run_swim_with_the_current() -> void:
 	await _pick_to_hotbar(Vector3(-8.5, 0.0, 6.5), SWIM)
 	await _walk_to(Vector3(3.5, 0.0, 3.4), 0.3)
 	assert_true(await _swim_to(Vector3(10.5, 0.0, -4.0)), "swam over to the landing")
+	await _moor(LEFT)
 	await _landing_to_the_goal()
 	assert_true(await _cleared(), "swam the river")
 
@@ -242,6 +285,7 @@ func test_river_run_steer_the_raft() -> void:
 	assert_gt(raft.cell().x, 7, "drifted alongside the landing")
 	assert_true(w.ledger.player_can(FORWARD, _me().player_id), "the single shots came back")
 	await _walk_to(Vector3(raft.global_position.x, 0.0, -3.6), 0.3)
+	await _moor(RIGHT)
 	await _landing_to_the_goal()
 	assert_true(await _cleared(), "rode the raft across")
 
@@ -306,6 +350,35 @@ func _ridge_finish(with_lift: bool) -> void:
 	await _walk_into_goal()
 
 
+func _nudge_raft(action: RuleAction.Kind, destination: Vector3i) -> void:
+	w.toggle_reach()
+	await _lend(_block("pond_raft"), _slot_of(action), TriggerMode.Kind.SINGLE_SHOT)
+	if w.throw_mode:
+		w.toggle_reach()
+	assert_false(_me().can(action), "the rudder holds my move until the stroke")
+	w.press_action(action)
+	await _wait_block_at("pond_raft", destination)
+	assert_true(_me().can(action), "the movement returns for the next stroke")
+	await wait_physics_frames(35)
+
+
+func _pond_open(west: bool) -> void:
+	var ids := PackedInt32Array([1])
+	var early := w.clear_snapshot(ids, ids)
+	early.activated = PackedStringArray(["ridge_bell"])
+	early.grounded = ids
+	early.positions = {1: _goal().get_center()}
+	assert_false(w.def.clear_condition.is_met(early), "a lone swimmer left the ramp down")
+	if west:
+		await _nudge_raft(LEFT, Vector3i(-1, -1, 5))
+		await _nudge_raft(FORWARD, Vector3i(-1, -1, 4))
+	else:
+		await _nudge_raft(RIGHT, Vector3i(1, -1, 5))
+		await _nudge_raft(RIGHT, Vector3i(2, -1, 5))
+	var moored := w.clear_snapshot(ids, ids).supported as PackedStringArray
+	assert_true(moored.has("pond_west" if west else "pond_east"))
+
+
 ## ひとりの道 1（持ち回り）: 重いで風の尾根を歩き、重いを外して泳いで池を渡り、風船で谷を越える。
 func test_long_ridge_carry_the_gear() -> void:
 	director.classic_stages = false
@@ -320,6 +393,7 @@ func test_long_ridge_carry_the_gear() -> void:
 	_to_hotbar(SWIM)
 	await _walk_to(Vector3(0.5, 0.0, 8.3))
 	assert_true(await _swim_to(Vector3(0.5, 0.0, 1.5)), "swam the pond")
+	await _pond_open(true)
 	await _up_the_lookout()
 	_to_inventory(SWIM)
 	_to_hotbar(FLOAT)
@@ -338,12 +412,41 @@ func test_long_ridge_lulls_raft_and_tailwind() -> void:
 	await _cross_in_the_lull(Vector3(0.5, 0.0, 21.5))
 	await _cross_in_the_lull(Vector3(0.5, 0.0, 13.0))
 	await _hop_the_raft()
+	await _pond_open(false)
 	await _up_the_lookout()
 	assert_true(
 		await _leap_to(Vector3(0.5, 3.0, -3.7), Vector3(0.5, 0.0, -13.5)), "the tailwind carried me"
 	)
 	await _ridge_finish(true)
 	assert_true(await _cleared(), "timed the gusts and rode the tailwind")
+
+
+## 池の筏を動かさずに岸の石へ風船を渡す。自分は追い風で離陸する。
+func test_long_ridge_convert_the_shore_stone_to_a_second_raft() -> void:
+	director.classic_stages = false
+	await _enter(World6Stages.RIDGE_ID)
+	await _pick_to_hotbar(Vector3(-3.5, 0, 36.5), FLOAT)
+	await _walk_to(Vector3(0.5, 0, 29.6))
+	await _cross_in_the_lull(Vector3(0.5, 0, 21.5))
+	await _cross_in_the_lull(Vector3(0.5, 0, 13))
+	await _walk_to(Vector3(2.5, 0, 9.8))
+	var spare := _block("shore_ballast")
+	_lend(spare, _slot_of(FLOAT), TriggerMode.Kind.NONE)
+	assert_false(_me().can(FLOAT))
+	for z: int in [7, 6]:
+		_lend(spare, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+		w.press_action(FORWARD)
+		await _wait_block_at("shore_ballast", Vector3i(2, -1, z))
+		await wait_physics_frames(35)
+		if z == 7:
+			await _walk_to(Vector3(2.5, 0, 8.4))
+	assert_true(spare.afloat)
+	assert_eq(_block("pond_raft").cell(), Vector3i(0, -1, 5))
+	await _hop_the_raft()
+	await _up_the_lookout()
+	assert_true(await _leap_to(Vector3(0.5, 3, -3.7), Vector3(0.5, 0, -13.5)))
+	await _ridge_finish(true)
+	assert_true(await _cleared(), "the other buoy supported takeoff")
 
 
 ## 協力の近道: 重いで尾根を歩き、外して筏と追い風で進み、ジャンプ×2 で最後の台地へ直接。

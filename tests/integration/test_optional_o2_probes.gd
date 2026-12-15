@@ -7,6 +7,11 @@ extends "res://tests/integration/optional_playthrough.gd"
 const SINGLE := TriggerMode.Kind.SINGLE_SHOT
 
 
+func before_each() -> void:
+	super()
+	director.classic_stages = false
+
+
 func _climb_vane_tower() -> void:
 	await _walk_route(
 		[

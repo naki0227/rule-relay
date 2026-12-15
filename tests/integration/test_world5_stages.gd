@@ -392,6 +392,7 @@ func _gates_to_the_goal() -> void:
 ## ひとりの道 1: もこもこの札を、投げる届き方で小島の重い石へ投げ渡す（石が軽くなり門が開く）。
 ## 重いは庭のおもり。
 func test_sign_relay_throw_the_lambs_sign_onto_the_heavy_stone() -> void:
+	director.classic_stages = false
 	await _enter(World5Stages.RELAY_ID)
 	assert_false(_door("hedge_gate").is_open(), "the heavy stone keeps the hedge gate shut")
 	await _take_the_lambs_sign()
@@ -504,6 +505,30 @@ func test_first_garden_route_parks_the_signs_and_leaves_the_stone_on_the_plate()
 	_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(FORWARD)
 	await _wait_block_at("sign_stone", Vector3i(6, 0, 1))
+	await _finish_from_the_weight()
+
+
+## 札付きの石に触れず、預け先そのものを横から板へ運べば、同じ橋を支えられる。
+func test_first_garden_route_can_send_the_spare_post_around_the_sign() -> void:
+	director.classic_stages = false
+	await _enter(World5Stages.FIRST_ID)
+	var post := _block("sign_post")
+	await _walk_to(Vector3(8.5, 0, 3.5), 0.25)
+	for z: int in [2, 1]:
+		_lend(post, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+		w.press_action(FORWARD)
+		await _wait_block_at("sign_post", Vector3i(7, 0, z))
+		await wait_physics_frames(35)
+	_lend(post, _slot_of(LEFT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(LEFT)
+	await _wait_block_at("sign_post", Vector3i(6, 0, 1))
+	assert_eq(_block("sign_stone").cell(), Vector3i(6, 0, 2))
+	await _walk_to(Vector3(8.5, 0, 4.5))
+	await _walk_to(Vector3(4.5, 0, 4.5))
+	await _finish_from_the_weight()
+
+
+func _finish_from_the_weight() -> void:
 	await wait_physics_frames(35)
 	await _walk_to(Vector3(4.5, 0, 1.5))
 	await _walk_to(Vector3(4.5, 0, -3.5))

@@ -9,6 +9,7 @@ const DASH := RuleAction.Kind.DASH
 
 ## ひとりの道 1: 発射台で東の鐘、窪みのブロックで西の台地・森の台地・上の段・峰、札付きの台で物見。
 func test_long_expedition_by_the_lifts_and_the_launcher() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.EXPEDITION_ID)
 	# 東の岬: 野原の東の岸の発射台に「投げる」を渡す
 	await _walk_to(Vector3(10.5, 0.0, -8.5))
@@ -21,8 +22,10 @@ func test_long_expedition_by_the_lifts_and_the_launcher() -> void:
 	await _ring("west_bell")
 	# 森の台地: 岩棚の窪みのブロックで上がって触る
 	await _walk_to(Vector3(-13.5, 1.0, -12.5))
-	await _walk_to(Vector3(-10.5, 0.0, -17.5))
-	await _walk_to(Vector3(7.5, 1.0, -18.5))
+	await _walk_to(Vector3(-10.5, 0, -14.5))
+	await _walk_to(Vector3(6.5, 0, -14.5))
+	await _walk_to(Vector3(6.5, 0, -17.5))
+	await _walk_to(Vector3(7.5, 1, -18.5))
 	await _lift_up("forest_lift", Vector3(7.5, 1.0, -18.5), Vector3(6.5, 3.0, -21.5))
 	await _ring("forest_bell")
 	assert_eq(director.last_clear_text, "", "three bells do not clear")

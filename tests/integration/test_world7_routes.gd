@@ -90,6 +90,17 @@ func test_summit_2_dash_then_float_over_the_gap() -> void:
 		await _dash_glide(Vector3(0.5, 1.0, 3.5), 0.3, Vector3(0.5, 0.0, -14.5), dash_slot),
 		"dash at the top of the jump, then float down onto the middle isle"
 	)
+	var ids := PackedInt32Array([1])
+	var early := w.clear_snapshot(ids, ids)
+	early.positions = {1: _goal().get_center()}
+	early.grounded = ids
+	early.activated = PackedStringArray(["cloud_bell"])
+	assert_false(w.def.clear_condition.is_met(early), "flight and bell alone leave a missing span")
+	_lend(_block("cloud_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	assert_true(await _wait_block_at("cloud_box", Vector3i(2, 0, -14)))
+	await wait_physics_frames(35)
+	await _walk_to(Vector3(0.5, 0, -19.5))
 	await _lift_up("cloud_lift", Vector3(1.5, 0.0, -20.5), Vector3(0.5, 2.0, -24.5))
 	await _ring("cloud_bell")
 	await _walk_into_goal()
@@ -119,7 +130,9 @@ func test_summit_2_creature_holds_the_gate_for_the_warp() -> void:
 		await _step_onto_warp(Vector3(-8.5, 1.0, 3.5), Vector3(-5.5, 0.0, -13.5)),
 		"warped to the middle isle"
 	)
-	await _walk_to(Vector3(-4.5, 0.0, -15.5))
+	await _walk_to(Vector3(-4.5, 0.0, -14.5))
+	await _walk_to(Vector3(-0.5, 0, -14.5))
+	await _walk_to(Vector3(-0.5, 0, -19.5))
 	await _lift_up("cloud_lift", Vector3(1.5, 0.0, -20.5), Vector3(0.5, 2.0, -24.5))
 	await _ring("cloud_bell")
 	await _walk_into_goal()
@@ -148,6 +161,8 @@ func test_summit_3_crate_on_the_wind_heavy_ledge_and_the_creature() -> void:
 	await _recall_all_from("crate")
 	await _walk_to(Vector3(-6.5, 2.0, -4.5))
 	assert_ne(_slot_of(HEAVY), -1, "carrying the heavy weight")
+	await _walk_to(Vector3(3.5, 2, -5.5))
+	await _walk_to(Vector3(3.5, 2, -8.5))
 	await _walk_route(SUMMIT_3_LEDGE)
 	await _walk_to(Vector3(-0.5, 4.0, -21.5))
 	await _lend_by_throwing(_creature("chime_creature"), _slot_of(THROW))
@@ -167,6 +182,7 @@ func test_summit_3_signed_lift_gust_timing_and_a_run_to_the_gate() -> void:
 	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the sign is on me")
 	_hand_off_ban(JUMP, w.terrain_target(Vector3i(6, -1, 2)))
 	await _lift_up("signed_lift", Vector3(4.5, 0.0, 0.8), Vector3(4.5, 2.0, -2.5))
+	await _walk_to(Vector3(4.5, 2, -8.5))
 	await _walk_to(Vector3(10.5, 2.0, -9.5))
 	await _wait_for_calm(1)
 	await _walk_route([Vector3(10.5, 3.0, -11.5), Vector3(10.5, 3.0, -14.5)])
@@ -184,9 +200,17 @@ func test_summit_3_signed_lift_gust_timing_and_a_run_to_the_gate() -> void:
 
 
 ## 北の岸から窪みのブロックで高台へ上がり、ゴールへ。
-func _summit_4_north_bank_to_goal(from: Vector3) -> void:
+func _summit_4_north_bank_to_goal(from: Vector3, wall := false) -> void:
 	await _walk_route([from, Vector3(1.5, 1.0, -18.5)])
 	await _lift_up("terrace_lift", Vector3(1.5, 1.0, -18.5), Vector3(0.5, 3.0, -21.5))
+	if wall:
+		await _pick_and_wear(Vector3(5.5, 3, -22.5), RuleVessel.Part.HANDS)
+		await _river_overhang()
+	else:
+		await _walk_to(Vector3(-3.0, 3, -22.5))
+		await _recall_all_from("throat_spring")
+		assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 2)
+		await _river_switchback()
 	await _walk_into_goal()
 	assert_true(await _cleared(), "the river bell and everyone at the goal")
 
@@ -203,7 +227,7 @@ func test_summit_4_creature_rings_and_the_float_drifts_to_the_landing() -> void:
 		await _drift_until(14.4, Vector3(17.2, 1.0, -0.6)),
 		"floated down to the landing and hopped out"
 	)
-	await _summit_4_north_bank_to_goal(Vector3(17.5, 1.0, -12.5))
+	await _summit_4_north_bank_to_goal(Vector3(17.5, 1.0, -12.5), true)
 
 
 ## ひとりの道 2: 足ひれで小島へ泳いで上がって鐘に触り、北の岸へ泳ぐ。
@@ -254,6 +278,22 @@ func _summit_5_through_the_cage(door_x: float) -> void:
 	await _ring("bridge_bell")
 	await _walk_into_goal()
 	assert_true(await _cleared(), "the bridge bell and everyone at the goal")
+
+
+## ゴールまで飛べても足場の支えが無ければ終わらない。片側だけの支持も未完成。
+func test_summit_5_bell_and_arrival_without_a_supported_link_are_not_enough() -> void:
+	await _enter(World7Finale.SUMMIT_5)
+	var ids := PackedInt32Array([1])
+	var snap := w.clear_snapshot(ids, ids)
+	snap.positions = {1: w.def.clear_condition.goal_area().get_center()}
+	snap.grounded = ids
+	snap.activated = PackedStringArray(["bridge_bell"])
+	assert_false(w.def.clear_condition.is_met(snap))
+	await _slide_north("east_stone", Vector3(2.5, 1.0, 7.8), World7Finale.EAST_PLATE)
+	await wait_physics_frames(10)
+	snap.supported = w.clear_snapshot(ids, ids).supported
+	assert_eq((snap.supported as PackedStringArray).size(), 1)
+	assert_false(w.def.clear_condition.is_met(snap))
 
 
 ## ひとりの道 1: 2 つの石に範囲で W を繰り返しで渡し、2 枚の板に一度に乗せる（二つ板の扉）。

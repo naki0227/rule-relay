@@ -35,14 +35,14 @@ static func valley(stage: StageDef) -> void:
 	stage.terrain_boxes = m.boxes()
 	CampaignKit.stone(stage, "east_stone", Vector3i(14, 0, 1))
 	VariantKit.plate(stage, "east_socket", Vector3i(14, 0, 0))
-	VariantKit.latched_bridge(
-		stage, "east_link", Vector2i(9, -2), Vector2i(4, 2), 0, ["east_socket"]
-	)
+	CampaignKit.bridge(stage, "east_link", Vector2i(9, -2), Vector2i(4, 2), 0, ["east_socket"])
 	stage.checkpoints.append(Vector3(7.5, 0, -2.5))
 	VariantKit.hint(stage, Vector3(7.5, 0, -1.5), "throw", "C", "向こうの石にWを投げ渡そう")
 	stage.clear_condition = CampaignKit.clear_with(
 		AABB(Vector3(16, -0.1, -3), Vector3(3, 3, 3)), {}, ["valley_bell"]
 	)
+	CampaignKit.stone(stage, "north_stone", Vector3i(15, 0, 0))
+	VariantKit.support(stage, ["east_socket"], "東の橋を支える")
 
 
 ## 2-2: 西の二つ目の信号石は範囲の外から右へ押して鐘に合わせる。
@@ -63,13 +63,8 @@ static func echo(stage: StageDef) -> void:
 	else:
 		stage.terrain_boxes.append([Vector3i(7, 0, 5), Vector3i(7, 0, 7), "rock"])
 	# 既存の巣・集合範囲は再度縮めず、そのまま鐘2個と組み合わせる。
-	stage.clear_condition = ClearCondition.all_of(
-		[
-			stage.clear_condition,
-			ClearCondition.activate("echo_bell_1"),
-			ClearCondition.activate("echo_bell_2")
-		]
-	)
+	VariantKit.require_result(stage, ClearCondition.activate("echo_bell_1"))
+	VariantKit.require_result(stage, ClearCondition.activate("echo_bell_2"))
 
 
 ## 2-3: 互いの進路を開く。南の二つの鐘はいずれも、まだ橋のない時点で操作できる。
@@ -165,6 +160,7 @@ static func timed(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(9.5, 2, -1.5), "launcher", "左クリック", "鐘を鳴らし続ければ、橋も残る")
 	CampaignKit.bridge(stage, "far_bridge", Vector2i(0, -13), Vector2i(2, 3), 3, [final_source])
 	stage.checkpoints.append(Vector3(-1.5, 3, -8.5))
+	VariantKit.require_result(stage, ClearCondition.activate(final_source))
 
 
 ## 2-6: 前半は普通の鐘と禁止。後半は装備を集めても、石で最後の鞍部を開ける。
@@ -205,7 +201,10 @@ static func ridge(stage: StageDef) -> void:
 	stage.fixed_cells = m.cliff_cells()
 	CampaignKit.stone(stage, "saddle", Vector3i(1, 6, -24))
 	VariantKit.plate(stage, "ridge_socket", Vector3i(0, 6, -24))
-	VariantKit.latched_bridge(
+	CampaignKit.stone(stage, "saddle_west", Vector3i(-1, 6, -24))
+	CampaignKit.bridge(
 		stage, "saddle_bridge", Vector2i(-3, -29), Vector2i(3, 4), 6, ["ridge_socket"]
 	)
 	stage.clear_condition = CampaignKit.clear_with(goal, {}, VariantKit.all_bells(stage))
+	VariantKit.support(stage, ["ridge_socket"], "尾根の橋を支える")
+	VariantKit.hint(stage, Vector3(0.5, 6, -22.5), "push", "移動", "岩を左右どちらからでも、鞍部の板に残そう")
