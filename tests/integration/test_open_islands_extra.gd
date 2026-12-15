@@ -28,8 +28,9 @@ func _lifts_to_the_plateau() -> void:
 
 ## 生き物の道 1（グローブ）＋自分の道（窪みのブロック 2 つ）。
 func test_creature_nest_gloves_for_the_kit_and_lifts_for_me() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.NEST_ID)
-	var climb_slot := await _pick_to_hotbar(Vector3(9.5, 0.0, 4.5), CLIMB)
+	var climb_slot := await _pick_to_hotbar(Vector3(6.5, 0.0, 1.5), CLIMB)
 	await _give_kit([climb_slot, _slot_of(RIGHT)])
 	assert_true(
 		await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit climbed to its nest"
@@ -92,12 +93,13 @@ func _launcher_rings_the_east_bell() -> void:
 
 ## ひとりの道 1（庭の決まりを持ったまま）: グローブで登り、発射台の札を取って撃つ。
 func test_ban_garden_keep_the_rule_with_gloves_and_the_launcher() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.GARDEN_ID)
 	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the garden rule: no jumping")
 	await _launcher_rings_the_east_bell()
 	await _pick_and_wear(Vector3(-11.5, 0.0, 5.5), RuleVessel.Part.HANDS)
 	await _walk_to(Vector3(-9.5, 0.0, -6.5))
-	await _walk_to(Vector3(-9.5, 2.0, -8.8))
+	await _walk_to(Vector3(-9.5, 3.0, -8.8))
 	await _walk_to(Vector3(-4.5, 2.0, -14.5))
 	await _walk_to(Vector3(-4.5, 4.0, -17.0))
 	await _ring("shrine_bell")

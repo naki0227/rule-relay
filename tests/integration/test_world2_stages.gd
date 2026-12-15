@@ -94,8 +94,10 @@ func _ring_here(key: String) -> void:
 
 ## ひとりの道 1（信号）: 鐘を鳴らして、信号の持ち上げ台で上がり、信号の石を壁ぎわまで動かす。
 func test_echo_bells_ring_and_ride_the_signal_lifts() -> void:
+	director.classic_stages = false
 	await _enter(ECHO_ID)
-	await _give_kit_a_move()
+	await _walk_to(Vector3(-4.9, 0, 4.5))
+	_lend(_creature("kit"), _slot_of(LEFT), TriggerMode.Kind.NONE)
 	var lift_1 := _block("echo_lift_1")
 	await _walk_to(lift_1.global_position + Vector3(0.0, 0.5, 0.0), 0.25)
 	await _ring_here("echo_bell_1")
@@ -109,6 +111,7 @@ func test_echo_bells_ring_and_ride_the_signal_lifts() -> void:
 	await _wait_until_quiet("echo_bell_1")
 	await _ring_here("echo_bell_2")
 	await _ride_up(Vector3(2.5, 4.0, -8.6))
+	await _push_block("echo_stone_2", RIGHT, 1, Vector3(1.5, -0.5, 0))
 	await _walk_to(Vector3(1.5, 4.0, -8.6))
 	await _wait_until_quiet("echo_bell_2")
 	await _ring_here("echo_bell_2")
@@ -174,10 +177,11 @@ func _double_throw_rings_the_isle_bell() -> void:
 ## ひとりの道 1: 発射台を北へ、それから東へ押して小島の鐘の列に合わせ、投げる×2 で撃つ。
 ## そのあと発射台を北へ押し、台地の南の壁に沿って繰り返しで西へ滑らせ、生き物の足場にする。
 func test_rolling_shots_aim_the_launcher_then_make_it_a_step() -> void:
+	director.classic_stages = false
 	await _enter(ROLLING_ID)
 	await _fetch_the_second_throw()
 	await _push_block("launcher", FORWARD, 5, Vector3(-1.5, -0.5, 0.0))
-	await _push_block("launcher", RIGHT, 4, Vector3(0.0, -0.5, 1.5))
+	await _push_block("launcher", RIGHT, 5, Vector3(-1.5, -0.5, 0))
 	assert_eq(_block("launcher").cell(), Vector3i(6, 0, -1), "lined up with the far bell")
 	await _double_throw_rings_the_isle_bell()
 	await _push_block("launcher", FORWARD, 4, Vector3(-1.5, -0.5, 0.0))

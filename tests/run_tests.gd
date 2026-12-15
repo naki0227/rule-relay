@@ -79,12 +79,13 @@ func _run_all() -> void:
 			continue
 		for method_name in _test_methods(script):
 			var label := "%s::%s" % [path.get_file().get_basename(), method_name]
+			var destination := str(remaining.get(label, ""))
 			if campaign and not remaining.erase(label):
 				continue
 			if filter != "" and not label.contains(filter):
 				continue
 			var test_started := Time.get_ticks_msec()
-			var ok: bool = await _run_one(script, method_name, label)
+			var ok: bool = await _run_one(script, method_name, label, destination)
 			_test_ms[label] = Time.get_ticks_msec() - test_started
 			if ok:
 				passed += 1
@@ -117,7 +118,7 @@ func _release_everything() -> void:
 		await process_frame
 
 
-func _run_one(script: GDScript, method_name: String, label: String) -> bool:
+func _run_one(script: GDScript, method_name: String, label: String, destination: String) -> bool:
 	var instance := script.new() as TestCase
 	if instance == null:
 		printerr("FAIL %s: script does not extend TestCase" % label)
@@ -125,6 +126,17 @@ func _run_one(script: GDScript, method_name: String, label: String) -> bool:
 	instance.tree = self
 	await instance.before_each()
 	await Callable(instance, method_name).call()
+	# 旧配置の通しテストや別の島の合格を、現行の57面の根拠にしない。
+	if not destination.is_empty():
+		var runner := instance.get("director") as PartyDirector
+		if runner == null or runner.world == null:
+			instance.fail("missing live route: " + destination)
+		else:
+			instance.assert_eq(runner.world.def.stage_id, destination, "campaign stage")
+			instance.assert_eq(
+				runner.world.def.variant.mode(), StageVariant.Mode.SOLO, "current solo"
+			)
+			instance.assert_ne(runner.last_clear_text, "", "the stage actually cleared")
 	await instance.after_each()
 	var failures := instance.get_failures()
 	if failures.is_empty():

@@ -253,8 +253,10 @@ func _ground_lift(cell: Vector3i, onto: Vector3) -> void:
 
 ## 窪みのブロックで上の郭へ → 櫓の縁の発射台で鐘 → 要石を東の柱まで押し、壁の切れ目から南の窪みへ。
 func test_ruined_fort_alone() -> void:
+	director.classic_stages = false
 	await _enter(StageCatalog.FORT_ID)
-	await _lift_up("court_lift", Vector3(7.5, 0.0, -4.5), Vector3(6.5, 2.0, -8.5))
+	await _walk_to(Vector3(5.5, 0, 0.5))
+	await _lift_up("court_lift", Vector3(5.5, 0, -5.5), Vector3(6.5, 2, -7.5))
 	# 鐘: 櫓の縁の発射台へ、東の郭から「投げる」を渡す
 	await _walk_to(Vector3(5.5, 2.0, -10.5))
 	_lend(_block("launcher"), _slot_of(THROW), TriggerMode.Kind.NONE)

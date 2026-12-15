@@ -89,10 +89,10 @@ func _pick_the_summit_jump() -> void:
 	assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 2, "two jumps now")
 
 
-## 頂の石 2 を南へ 3 回押して、段の壁ぎわへ落とす。
+## 頂の石 2 を縁からの距離だけ南へ押して、段の壁ぎわへ落とす。
 func _drop_the_high_stone() -> void:
 	await _walk_to(Vector3(-2.5, 4.0, -10.5))
-	await _push_stone("stone_high", BACK, 3)
+	await _push_stone("stone_high", BACK, -7 - _block("stone_high").cell().z)
 	assert_eq(
 		_block("stone_high").cell(), Vector3i(-4, 2, -7), "the high stone fell beside the wall"
 	)
@@ -112,6 +112,7 @@ func _send_the_critter_home() -> void:
 
 ## ひとりの道 1: 窪みのブロックで上がり、石を 2 つとも上から押し落とし、動物を送ってから窪みのブロックで戻る。
 func test_lift_steps_pit_lifts_and_stones_from_above() -> void:
+	director.classic_stages = false
 	await _enter(STEPS_ID)
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "nobody starts with a jump")
 	await _borrow_the_critters_jump()
@@ -121,7 +122,7 @@ func test_lift_steps_pit_lifts_and_stones_from_above() -> void:
 	await _drop_the_high_stone()
 	await _walk_to(Vector3(-2.5, 2.0, -5.5))
 	await _walk_to(Vector3(-2.5, 2.0, -3.3), 0.25)
-	await _push_stone("stone_low", BACK, 3)
+	await _push_stone("stone_low", BACK, 2)
 	assert_eq(_block("stone_low").cell(), Vector3i(-4, 0, 0), "the low stone fell beside the wall")
 	await _walk_to(Vector3(-1.5, 0.0, 2.5))
 	await _send_the_critter_home()
@@ -194,6 +195,7 @@ func _send_the_kit_to_the_ledge() -> void:
 
 ## ひとりの道 1: 階段を削り、生き物を段へ送り、段の北の縁のセルを溝へ押し込む。自分は階段で上がる。
 func test_push_path_carve_stairs_and_fill_the_ditch_from_the_ledge() -> void:
+	director.classic_stages = false
 	await _enter(PATH_ID)
 	await _carve_stairs(-1)
 	await _send_the_kit_to_the_ledge()

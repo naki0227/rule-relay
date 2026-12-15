@@ -392,6 +392,7 @@ func _gates_to_the_goal() -> void:
 ## ひとりの道 1: もこもこの札を、投げる届き方で小島の重い石へ投げ渡す（石が軽くなり門が開く）。
 ## 重いは庭のおもり。
 func test_sign_relay_throw_the_lambs_sign_onto_the_heavy_stone() -> void:
+	director.classic_stages = false
 	await _enter(World5Stages.RELAY_ID)
 	assert_false(_door("hedge_gate").is_open(), "the heavy stone keeps the hedge gate shut")
 	await _take_the_lambs_sign()

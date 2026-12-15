@@ -60,6 +60,21 @@ func _check(test: TestCase, party: NetParty, key: String, count: int) -> void:
 		var at := world.player.global_position
 		test.assert_lt(at.distance_to(world.def.spawn_points[i]), 0.5, label + " at " + str(at))
 	test.assert_true(party.converged(), key)
+	# 操作の証明とは別に、実物の物体・鐘・橋をそのままにして位置だけをゴールに置く。
+	var world := party.world(0)
+	var ids := PackedInt32Array()
+	for i in count:
+		ids.append(party.pid(i))
+	var snapshot := world.clear_snapshot(ids, ids)
+	for id in ids:
+		snapshot.positions[id] = world.def.clear_condition.goal_area().get_center()
+	snapshot.grounded = ids
+	var terrain_only := key in ["intro_jump_lend", "relay_carry"]
+	test.assert_eq(
+		world.def.clear_condition.is_met(snapshot),
+		terrain_only,
+		"%s x%d arrival alone" % [key, count]
+	)
 
 
 ## 4人が同じ台座に戻る場合も、誰も壁・谷・別の仕掛けへ出ないことを実際の足元で確認する。

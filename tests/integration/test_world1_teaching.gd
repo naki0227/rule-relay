@@ -43,6 +43,7 @@ func _shown(target: Node3D = null) -> PackedStringArray:
 
 ## F のほかに段へ上がる方法は無い（誰もジャンプを持たず、段は高さ 1 でも歩いては上がれない）。
 func test_relay_the_shelf_needs_a_jump_taken_with_f() -> void:
+	director.classic_stages = false
 	await _enter(RELAY)
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "nobody starts with a jump")
 	assert_eq(w.ledger.world_vessels().size(), 0, "no jump lies on the ground")
@@ -65,26 +66,30 @@ func test_relay_the_jump_taken_from_the_post_is_selected() -> void:
 
 ## ひとりの道 1: 台のジャンプを F で取り（すぐホットバーに入る）、段へ跳び、はねる台に乗って岩棚へ。
 func test_relay_take_the_post_jump_and_ride_the_bouncer() -> void:
+	director.classic_stages = false
 	await _enter(RELAY)
 	await _take_the_post_jump()
 	await _walk_to(Vector3(-0.5, 1.0, -3.5))
 	await _ride_the_bouncer()
+	await _lift_up("turn_lift", Vector3(1.5, 3, -7.5), Vector3(-0.7, 5, -8.5))
 	await _walk_into_goal()
 	assert_true(await _cleared(), "rode the bouncer up to the ledge")
 
 
 ## ひとりの道 2（少し難しい使い方）: はねる台のジャンプも F で取り、ジャンプ ×2 で岩棚へ自分で跳ぶ。
 func test_relay_take_both_jumps_and_jump_twice() -> void:
+	director.classic_stages = false
 	await _enter(RELAY)
 	await _take_the_post_jump()
 	await _walk_to(Vector3(-0.5, 1.0, -3.5))
 	assert_false(
-		await _try_walk_to(Vector3(-0.5, 3.0, -6.6), 0.4, 180), "one jump does not reach the ledge"
+		await _try_walk_to(Vector3(0.5, 3.0, -6.6), 0.4, 180), "one jump does not reach the ledge"
 	)
 	await _walk_to(Vector3(1.5, 1.0, -3.5), 0.4)
 	await _recall_all_from("bouncer")
 	assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 2, "jump x2")
-	await _walk_to(Vector3(-0.5, 3.0, -6.6))
+	await _walk_to(Vector3(1.5, 3.0, -6.6))
+	await _walk_to(Vector3(-1.5, 5, -7.5))
 	await _walk_into_goal()
 	assert_true(await _cleared(), "jumped up with jump x2")
 

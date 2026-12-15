@@ -18,6 +18,7 @@ const CHEST := Vector3(0.0, 1.0, 0.0)
 ## ひとりの道 1（F）: 鐘のそばで鳴らしつづけ、石を歩かせ、生き物を橋の向こうの巣まで渡す。
 ## 最後に橋のたもとで鳴らして、鳴りやむ前に走って渡る。
 func test_solo_ring_by_hand_then_race_the_bridge() -> void:
+	director.classic_stages = false
 	await _enter(STAGE_ID)
 	await _give_kit_a_move()
 	var stone := _block("walking_stone")
