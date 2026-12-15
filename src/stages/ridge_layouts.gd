@@ -30,6 +30,12 @@ static func warp(stage: StageDef) -> void:
 
 ## 6-2: 最初の箱を動かすまで出口は使えない。協力の門の内側だけに保持板。
 static func mist(stage: StageDef) -> void:
+	stage.clear_condition = ClearCondition.all_of(
+		[
+			stage.clear_condition,
+			ClearCondition.one_bell(["mist_bell", "shelf_bell"], "どちらかの鐘で霧を晴らす")
+		]
+	)
 	CampaignKit.stone(stage, "mist_box", Vector3i(3, 0, -1))
 	VariantKit.hint(stage, Vector3(3.5, 0, 1.5), "push", "D", "転送先から箱をどけて鐘の人に知らせよう")
 	if VariantKit.coop(stage):
@@ -67,11 +73,16 @@ static func peak(stage: StageDef) -> void:
 
 ## 6-4: 川を下る筏は回収前に全員が降りられる。3・4人目は上流で泳ぐ班へ。
 static func river(stage: StageDef) -> void:
-	LayoutTerrain.shelf(stage, 9, -6, 12, -6, 1)
+	LayoutTerrain.cut(stage, 8, -7, 12, -6)
 	CampaignKit.stone(stage, "dock_stop", Vector3i(9, 0, -4))
+	# 水から上がる手段は自由。岸で支柱をどちらかの受けにかけ、階段を架けておく。
+	var moorings: PackedStringArray = ["dock_plate", "inner_mooring"]
+	VariantKit.plate(stage, "dock_plate", Vector3i(10, 0, -4))
+	VariantKit.plate(stage, "inner_mooring", Vector3i(8, 0, -4))
+	VariantKit.latched_bridge(stage, "gangway", Vector2i(8, -7), Vector2i(5, 2), 1, moorings)
+	VariantKit.support(stage, moorings, "東岸の桟橋を支える")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-8.5, 0, 7.5), Vector3(-3.5, 0, 4.5))
-		VariantKit.plate(stage, "dock_plate", Vector3i(10, 0, -4))
 		VariantKit.latched_bridge(
 			stage, "dock", Vector2i(12, -2), Vector2i(1, 2), 0, ["dock_plate"]
 		)
@@ -87,6 +98,7 @@ static func river(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(10.5, 0, -3.5), "push", "D", "石を寄せて船着場を作ろう。浮くを取るのは下船後")
 	else:
 		VariantKit.hint(stage, Vector3(-4.5, 0, 5.5), "push", "W", "筏を漕ぐか上流から泳いで、東の船着場へ")
+		VariantKit.hint(stage, Vector3(9.5, 0, -3.5), "push", "移動", "岸の石はどちらの板でも桟橋を支えられる")
 
 
 ## 6-5: 風に備える重いと水を渡る道具は別の岸。足ひれは入水前に受け渡せる。

@@ -18,11 +18,7 @@ static func first(stage: StageDef) -> void:
 	CampaignKit.stone(stage, "sign_post", Vector3i(7, 0, 3))
 	CampaignKit.stone(stage, "high_post", Vector3i(-3, 2, -7))
 	VariantKit.plate(stage, "walk_plate", Vector3i(6, 0, 1))
-	# 人が一時的に踏んでも橋は出る。最後には札付きの石を残し、全員が出口へ行けること。
-	var placed := ClearCondition.carry_object(
-		"sign_stone", CampaignKit.perch_box(Vector2i(6, 1), 0)
-	)
-	stage.clear_condition = ClearCondition.all_of([stage.clear_condition, placed.titled("札の石を板へ")])
+	VariantKit.support(stage, ["walk_plate"], "手前の板に重さを残す")
 	LayoutTerrain.cut(stage, -12, -3, 12, 0)
 	VariantKit.latched_bridge(
 		stage, "lower_path", Vector2i(3, -3), Vector2i(3, 4), 0, ["walk_plate"]

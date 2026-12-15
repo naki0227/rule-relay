@@ -135,6 +135,8 @@ static func _river(stage: StageDef, y: int, z: int, landing: int) -> void:
 
 ## 7-5: 通る役と残る役を入れ替えても、石と動物に板を任せられる。
 static func twin(stage: StageDef) -> void:
+	VariantKit.support(stage, ["west_plate", "knoll_plate"], "西か小山の板を支える")
+	VariantKit.support(stage, ["east_plate"], "東の板を支える")
 	CampaignKit.stone(stage, "near_exit", Vector3i(1, 1, -22))
 	LayoutTerrain.shelf(stage, 3, -30, 4, -30, 2)
 	if VariantKit.coop(stage):
@@ -149,6 +151,7 @@ static func twin(stage: StageDef) -> void:
 		)
 		LayoutTerrain.cut(stage, -8, -28, 8, -25)
 		VariantKit.plate(stage, "exit_board", Vector3i(2, 1, -22))
+		VariantKit.support(stage, ["exit_board"], "対岸の橋を支える")
 		var exit := VariantKit.latched_bridge(
 			stage, "exit_path", Vector2i(1, -28), Vector2i(3, 4), 1, ["knoll_plate", "exit_board"]
 		)

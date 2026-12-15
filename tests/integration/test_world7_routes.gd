@@ -256,6 +256,22 @@ func _summit_5_through_the_cage(door_x: float) -> void:
 	assert_true(await _cleared(), "the bridge bell and everyone at the goal")
 
 
+## ゴールまで飛べても足場の支えが無ければ終わらない。片側だけの支持も未完成。
+func test_summit_5_bell_and_arrival_without_a_supported_link_are_not_enough() -> void:
+	await _enter(World7Finale.SUMMIT_5)
+	var ids := PackedInt32Array([1])
+	var snap := w.clear_snapshot(ids, ids)
+	snap.positions = {1: w.def.clear_condition.goal_area().get_center()}
+	snap.grounded = ids
+	snap.activated = PackedStringArray(["bridge_bell"])
+	assert_false(w.def.clear_condition.is_met(snap))
+	await _slide_north("east_stone", Vector3(2.5, 1.0, 7.8), World7Finale.EAST_PLATE)
+	await wait_physics_frames(10)
+	snap.supported = w.clear_snapshot(ids, ids).supported
+	assert_eq((snap.supported as PackedStringArray).size(), 1)
+	assert_false(w.def.clear_condition.is_met(snap))
+
+
 ## ひとりの道 1: 2 つの石に範囲で W を繰り返しで渡し、2 枚の板に一度に乗せる（二つ板の扉）。
 func test_summit_5_range_slides_both_stones_onto_the_plates() -> void:
 	await _enter(World7Finale.SUMMIT_5)

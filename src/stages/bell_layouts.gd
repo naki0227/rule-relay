@@ -205,7 +205,10 @@ static func ridge(stage: StageDef) -> void:
 	stage.fixed_cells = m.cliff_cells()
 	CampaignKit.stone(stage, "saddle", Vector3i(1, 6, -24))
 	VariantKit.plate(stage, "ridge_socket", Vector3i(0, 6, -24))
+	CampaignKit.stone(stage, "saddle_west", Vector3i(-1, 6, -24))
 	VariantKit.latched_bridge(
 		stage, "saddle_bridge", Vector2i(-3, -29), Vector2i(3, 4), 6, ["ridge_socket"]
 	)
 	stage.clear_condition = CampaignKit.clear_with(goal, {}, VariantKit.all_bells(stage))
+	VariantKit.support(stage, ["ridge_socket"], "尾根の橋を支える")
+	VariantKit.hint(stage, Vector3(0.5, 6, -22.5), "push", "移動", "岩を左右どちらからでも、鞍部の板に残そう")

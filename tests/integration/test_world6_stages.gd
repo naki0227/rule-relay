@@ -195,6 +195,20 @@ func _bunny_rings_across_the_river() -> void:
 	assert_true(await _wait_until_rung("river_bell"), "the bunny rang the bell across the river")
 
 
+func _moor(action: RuleAction.Kind) -> void:
+	await _walk_to(Vector3(9.5, 0, -2.5), 0.25)
+	var ids := PackedInt32Array([1])
+	var early := w.clear_snapshot(ids, ids)
+	early.positions = {1: _goal().get_center()}
+	early.grounded = ids
+	assert_true(w.activated.has("river_bell"))
+	assert_false(w.def.clear_condition.is_met(early), "arrival and the far bell without a gangway")
+	_lend(_block("dock_stop"), _slot_of(action), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(action)
+	await _wait_block_at("dock_stop", Vector3i(8 if action == LEFT else 10, 0, -4))
+	await wait_physics_frames(50)
+
+
 ## 船着き場から階段で台地へ上がり、ゴールへ。
 func _landing_to_the_goal() -> void:
 	await _walk_to(Vector3(9.5, 0.0 if director.classic_stages else 1.0, -5.5))
@@ -211,6 +225,7 @@ func test_river_run_swim_with_the_current() -> void:
 	await _pick_to_hotbar(Vector3(-8.5, 0.0, 6.5), SWIM)
 	await _walk_to(Vector3(3.5, 0.0, 3.4), 0.3)
 	assert_true(await _swim_to(Vector3(10.5, 0.0, -4.0)), "swam over to the landing")
+	await _moor(LEFT)
 	await _landing_to_the_goal()
 	assert_true(await _cleared(), "swam the river")
 
@@ -242,6 +257,7 @@ func test_river_run_steer_the_raft() -> void:
 	assert_gt(raft.cell().x, 7, "drifted alongside the landing")
 	assert_true(w.ledger.player_can(FORWARD, _me().player_id), "the single shots came back")
 	await _walk_to(Vector3(raft.global_position.x, 0.0, -3.6), 0.3)
+	await _moor(RIGHT)
 	await _landing_to_the_goal()
 	assert_true(await _cleared(), "rode the raft across")
 
