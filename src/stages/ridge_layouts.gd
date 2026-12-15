@@ -79,7 +79,7 @@ static func river(stage: StageDef) -> void:
 	var moorings: PackedStringArray = ["dock_plate", "inner_mooring"]
 	VariantKit.plate(stage, "dock_plate", Vector3i(10, 0, -4))
 	VariantKit.plate(stage, "inner_mooring", Vector3i(8, 0, -4))
-	VariantKit.latched_bridge(stage, "gangway", Vector2i(8, -7), Vector2i(5, 2), 1, moorings)
+	CampaignKit.bridge(stage, "gangway", Vector2i(8, -7), Vector2i(5, 2), 1, moorings)
 	VariantKit.support(stage, moorings, "東岸の桟橋を支える")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-8.5, 0, 7.5), Vector3(-3.5, 0, 4.5))
@@ -103,6 +103,16 @@ static func river(stage: StageDef) -> void:
 
 ## 6-5: 風に備える重いと水を渡る道具は別の岸。足ひれは入水前に受け渡せる。
 static func ridge(stage: StageDef) -> void:
+	# 池の二つの係留所は同じ発進台のカウンターウェイト。筏を動かすか、風船を渡して
+	# 岸の石を浮かべるかを選べる。先に泳いでも、対岸から移動を投げ戻せる距離。
+	var moorings: PackedStringArray = ["pond_west", "pond_east"]
+	VariantKit.plate(stage, "pond_west", Vector3i(-2, -1, 4), 1, Vector2i(2, 1))
+	VariantKit.plate(stage, "pond_east", Vector3i(2, -1, 4), 1, Vector2i(2, 3))
+	CampaignKit.stone(stage, "shore_ballast", Vector3i(2, 0, 8))
+	LayoutTerrain.cut(stage, -5, -4, 5, -3)
+	CampaignKit.bridge(stage, "takeoff", Vector2i(-3, -4), Vector2i(7, 2), 3, moorings)
+	VariantKit.support(stage, moorings, "池の左右どちらかに浮き台をつなぐ")
+	VariantKit.hint(stage, Vector3(0.5, 0, 1.5), "throw", "C", "池の板はどちらでも。浮かべた石もおもりになる")
 	if VariantKit.coop(stage):
 		LayoutTerrain.shelf(stage, 9, 8, 12, 12, 0)
 		VariantKit.banks(stage, Vector3(-3.5, 0, 35.5), Vector3(10.5, 0, 10.5))
