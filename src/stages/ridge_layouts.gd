@@ -8,9 +8,20 @@ const V := RuleAction.Kind.SWIM
 const F := RuleAction.Kind.FLOAT
 
 
-## 6-1: 転送先の石は一台だけ。出口から動かすと岩の登り口になる。
+## 6-1: 北の秤は二列。広場、東の折り返し、どちらから転送した石でも岩の段と橋になる。
 static func warp(stage: StageDef) -> void:
 	stage.checkpoints[1] = Vector3(-0.5, 0, -10.5)
+	VariantKit.plate(stage, "foothold", Vector3i(-5, 0, -11), 1, Vector2i(1, 2))
+	# 東へ飛んだ人も行き止まりにならない。折り返しには広場と別の出口を使う。
+	CampaignKit.stone(stage, "return_crate", Vector3i(18, 2, 0))
+	stage.mechanisms.warps.append(
+		MechanismSpecs.WarpSpec.new("return_warp", Vector3i(20, 2, 0), "return_exit")
+	)
+	stage.mechanisms.warps.append(MechanismSpecs.WarpSpec.new("return_exit", Vector3i(-6, 0, -11)))
+	LayoutTerrain.cut(stage, 14, -6, 22, -5)
+	CampaignKit.bridge(stage, "terrace_link", Vector2i(16, -6), Vector2i(5, 2), 2, ["foothold"])
+	VariantKit.support(stage, ["foothold"], "北の岩の横で橋を支える")
+	VariantKit.hint(stage, Vector3(19.5, 2, 1.5), "push", "D", "北の秤は２列。こちらから石を送り返してもいい")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-5.5, 0, 6.5), Vector3(-5.5, 0, -11.5))
 		# 受け手は風船を空中で使う。送り手は石一段＋片道ワープでも東へ行ける。
@@ -18,7 +29,6 @@ static func warp(stage: StageDef) -> void:
 			LayoutTerrain.shelf(stage, x, -11, x, -10, x + 1)
 		LayoutTerrain.shelf(stage, 5, -11, 6, -10, 5)
 		LayoutTerrain.shelf(stage, 12, -9, 13, -5, 2)
-		VariantKit.plate(stage, "foothold", Vector3i(-5, 0, -10))
 		VariantKit.latched_bridge(
 			stage, "plaza_path", Vector2i(-8, -8), Vector2i(2, 6), 0, ["foothold"]
 		)

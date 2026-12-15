@@ -11,6 +11,7 @@ const WEST := Vector3(-1.0, 0.0, 0.0)
 
 ## 広場から北の島（谷 6）へは、走って跳んでも届かない（縁ちょうどでも）。
 func test_gate_warp_stones_isle_gap_is_too_wide() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
 	var route: Array[Vector3] = [Vector3(-2.5, 0.0, 1.5)]
 	assert_true(is_nan(await _first_crossing(route, NORTH, 2.0, 6.0)), "the 6-wide gap holds")
@@ -18,6 +19,7 @@ func test_gate_warp_stones_isle_gap_is_too_wide() -> void:
 
 ## 塔の上から、風船なしで東の高台へ跳んでも届かない（谷に落ちて戻る）。
 func test_gate_warp_stones_tower_leap_needs_the_balloon() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
 	for i in 4:
 		await _walk_to(Vector3(1.5 + i, 1.0 + i, -0.5))
@@ -30,6 +32,7 @@ func test_gate_warp_stones_tower_leap_needs_the_balloon() -> void:
 
 ## 島のワープの石の上に石が乗っていると、広場の石に乗っても移らない（降りるまで待つ）。
 func test_gate_warp_stones_occupied_stone_holds_the_warp() -> void:
+	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
 	var crate := _block("warp_crate")
 	await _walk_to(Vector3(-7.5, 0.0, 5.6), 0.3)

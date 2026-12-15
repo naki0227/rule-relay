@@ -8,6 +8,15 @@ extends "res://tests/integration/world56_play.gd"
 # --- 6-1 ワープの石 --------------------------------------------------------------
 
 
+func _terrace_link_raised() -> bool:
+	var ids := PackedInt32Array([1])
+	var result := w.clear_snapshot(ids, ids)
+	return (
+		(result.activated as PackedStringArray).has("terrace_link")
+		and (result.supported as PackedStringArray).has("foothold")
+	)
+
+
 ## ひとりの道 1: 石に D を繰り返しで渡してワープで北の島へ送り、岩の脇の足場にする。
 func test_warp_stones_send_the_crate_through_the_warp() -> void:
 	director.classic_stages = false
@@ -15,6 +24,8 @@ func test_warp_stones_send_the_crate_through_the_warp() -> void:
 	await _walk_to(Vector3(-7.5, 0.0, 5.6), 0.3)
 	_lend(_block("warp_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
 	await _wait_block_at("warp_crate", Vector3i(-5, 0, -10))
+	await wait_physics_frames(45)
+	assert_true(_terrace_link_raised(), "a step here, a span on the terrace")
 	assert_true(await _step_on_warp(Vector3(-4.5, 0.0, 4.5)), "warped to the isle")
 	await _walk_to(Vector3(-4.5, 1.0, -9.5))
 	await _walk_to(Vector3(-3.5, 2.0, -9.5))
@@ -25,7 +36,7 @@ func test_warp_stones_send_the_crate_through_the_warp() -> void:
 	assert_true(await _cleared(), "crate through the warp, then the one-way stone")
 
 
-## ひとりの道 2: 塔の上の風船（浮く）で、東の高台へゆっくり落ちながら渡る。鐘は触って鳴らす。
+## ひとりの道 2: 塔の風船で東の高台へ。空身で越えて鳴らすだけでは橋は戻らない。高台から石を送り返す。
 func test_warp_stones_float_from_the_tower() -> void:
 	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
@@ -36,9 +47,26 @@ func test_warp_stones_float_from_the_tower() -> void:
 	assert_true(
 		await _leap_to(Vector3(6.6, 5.0, -1.5), Vector3(15.5, 2.0, -1.5)), "floated over the gap"
 	)
+	assert_true(_door_is_open("terrace_link"))
+	assert_true(
+		await _run_and_jump(Vector3(19.5, 2, -2.5), Vector3(19.5, 2, -4.0), Vector3(19.5, 2, -7.5)),
+		"the balloon can leap the broken span"
+	)
 	await _ring("terrace_bell")
 	await _walk_into_goal()
-	assert_true(await _cleared(), "the balloon carried me across")
+	assert_false(await _cleared(90), "overflying the gap does not repair it")
+	assert_true(
+		await _run_and_jump(Vector3(21.5, 2, -8.5), Vector3(21.5, 2, -6.4), Vector3(21.5, 2, -2.5)),
+		"return to the cargo"
+	)
+	await _walk_to(Vector3(18.5, 2, -1.5))
+	_lend(_block("return_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
+	await _wait_block_at("return_crate", Vector3i(-5, 0, -11))
+	await wait_physics_frames(45)
+	assert_true(_terrace_link_raised())
+	assert_eq(_block("warp_crate").cell(), Vector3i(-8, 0, 4), "the first crate never left")
+	await _walk_into_goal([Vector3(19.5, 2, -3.5)])
+	assert_true(await _cleared(), "send the stone back from the sky route instead")
 
 
 ## 協力の近道: ワープで北の島へ渡り、ジャンプ×2 で岩（2）へ直接（石を運ばない）。
