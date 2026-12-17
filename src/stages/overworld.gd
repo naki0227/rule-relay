@@ -248,7 +248,8 @@ static func _bridges(m: IslandMap, state: OverworldState) -> void:
 		for i in 8:
 			m.fill(1, -56 - i, 3, -56 - i, mini(5 + i, 7))
 	if state.is_region_open("w8"):
-		for x in range(20, 34):
+		# 東の着地点は砂地の縁に重ね、橋の先に隙間を残さない。
+		for x in range(20, 36):
 			m.fill(x, -73, x, -71, mini(7 + maxi(x - 25, 0), 9))
 
 
