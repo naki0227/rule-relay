@@ -52,6 +52,12 @@ const SETS := {
 		"clutter": ["decor_cloud_tuft"],
 		"far": ["decor_rainbow_crystal", "decor_cloud_puff"],
 	},
+	Biome.Id.WATER_CLOUD:
+	{
+		"solid": ["decor_cloud_puff", "decor_ice_crystal"],
+		"clutter": ["decor_cloud_tuft", "decor_shell"],
+		"far": ["decor_cloud_puff", "decor_ice_crystal"],
+	},
 	Biome.Id.CLOCKWORK:
 	{
 		"solid": ["decor_gear", "decor_pipe"],

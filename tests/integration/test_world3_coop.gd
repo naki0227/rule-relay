@@ -135,8 +135,7 @@ func test_gap_relay_coop_two_throwers() -> void:
 ## 東を回って鐘の雲へ渡り、発射台を S で押して「投げる」を渡す（橋が架かったまま）。ホストが動物に
 ## グローブと D を渡し、2 人で橋を渡る。
 func test_cloud_corridor_coop_shuttles_and_dashes() -> void:
-	await _start(CloudCorridor.ID, 43500)
-	await _pick(1, Vector3(3.5, 1.0, 6.5), DASH)
+	await _start(CloudCorridor.ID, 43500, false)
 	await _ring(0, "harbor_bell")
 	await _ride(
 		0,
@@ -152,10 +151,10 @@ func test_cloud_corridor_coop_shuttles_and_dashes() -> void:
 		"carried to the cloud"
 	)
 	assert_true(await _walk(0, Vector3(-2.5, 1.0, -1.5), 0.35, 120))
-	assert_true(await _ground_dash(1, Vector3(6.6, 1.0, 6.5), Vector3(9.5, 1.0, 6.5)), "east cloud")
-	assert_true(await _walk(1, Vector3(9.4, 1.0, -2.5), 0.2))
-	assert_true(await _ground_dash(1, Vector3(9.3, 1.0, -2.5), Vector3(5.5, 1.0, -2.5)), "cloud")
-	await _pick(0, Vector3(-4.5, 1.0, -3.5), CLIMB)
+	await _ring(0, "harbor_return")
+	assert_true(await _walk(1, Vector3(-4.5, 1.0, 4.5)))
+	assert_true(await _walk(1, Vector3(-4.5, 1.0, -2.5)))
+	await _pick(0, Vector3(0.5, 1, -4.5), JUMP)
 	await _ride(
 		0,
 		"cloud_shuttle",
@@ -164,17 +163,23 @@ func test_cloud_corridor_coop_shuttles_and_dashes() -> void:
 		Vector3i(3, 0, -8),
 		Vector3(3.5, 1.0, -9.5)
 	)
-	assert_true(
-		await _ground_dash(1, Vector3(-0.5, 1.0, -5.7), Vector3(-0.5, 1.0, -9.5)), "bell cloud"
+	await _ride(
+		1,
+		"cloud_shuttle",
+		Vector3(3.5, 1, -5.4),
+		Vector3i(3, 0, -7),
+		Vector3i(3, 0, -8),
+		Vector3(3.5, 1, -9.5)
 	)
 	assert_true(await _walk(1, Vector3(4.5, 1.0, -10.6), 0.3))
-	await _give(1, "launcher", BACK, false, TriggerMode.Kind.SINGLE_SHOT)
-	await _fire(1, BACK)
+	for _i in 2:
+		await _give(1, "launcher", BACK, false, TriggerMode.Kind.SINGLE_SHOT)
+		await _fire(1, BACK)
 	assert_true(await _walk(1, Vector3(4.5, 1.0, -10.6), 0.3))
 	await _give(1, "launcher", THROW)
 	assert_true(await _wait_door("sky_bridge", true), "the launcher keeps the sky bridge up")
 	assert_true(await _walk(0, Vector3(-5.5, 1.0, -12.4), 0.4))
-	await _give(0, "cloud_wish", CLIMB)
+	await _give(0, "cloud_wish", JUMP)
 	await _give(0, "cloud_wish", RIGHT)
 	assert_true(await _wait_wish("cloud_wish"), "the creature climbed its rock")
 	for i in 2:

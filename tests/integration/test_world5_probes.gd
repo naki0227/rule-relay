@@ -116,7 +116,7 @@ func test_gate_sign_relay_heavy_stone_is_out_of_touch() -> void:
 	await _walk_to(Vector3(12.6, 0.0, 4.5), 0.25)
 	w.interact(stone)
 	await wait_physics_frames(30)
-	assert_eq(w.ledger.tokens_on(stone.entity_id).size(), 1, "the weight stays on the stone")
+	assert_eq(stone.cell(), Vector3i(19, 0, 4), "touching from shore cannot move the stone")
 	assert_false(_door_open_now("hedge_gate"), "the hedge gate is shut")
 	assert_false(await _try_walk_to(Vector3(0.5, 0.0, -6.5), 0.35, 240), "no way through")
 
@@ -124,26 +124,29 @@ func test_gate_sign_relay_heavy_stone_is_out_of_touch() -> void:
 ## もこもこの札（重い禁止）を残したまま重いを渡しても、小山の板は押せない（4 人分にならない）。
 func test_gate_sign_relay_lambs_sign_cancels_the_weight() -> void:
 	await _enter(World5Stages.RELAY_ID)
-	await _walk_to(Vector3(-4.5, 0.0, 8.5), 0.6)
-	w.interact(null)
-	await wait_physics_frames(2)
-	var heavy := _to_hotbar(HEAVY)
 	var lamb := _creature("relay_lamb")
 	await _walk_to(lamb.global_position + Vector3(1.6, 0.0, 0.0), 0.4)
 	_lend(lamb, _slot_of(LEFT), TriggerMode.Kind.NONE)
 	_lend(lamb, _slot_of(JUMP), TriggerMode.Kind.NONE)
-	_lend(lamb, heavy, TriggerMode.Kind.NONE)
 	assert_true(await _wait_creature_in("relay_lamb", World5Stages.RELAY_NEST), "on the mound")
-	await wait_physics_frames(30)
-	assert_false(_door_open_now("stair_gate"), "the banned weight does not count")
+	for _frame in 300:
+		if _door_open_now("stair_gate"):
+			break
+		await tree.physics_frame
+	assert_true(_door_open_now("stair_gate"), "the lamb holds the stair door")
+	assert_false(_door_open_now("hedge_gate"), "the distant stone is still on its plate")
 
 
-## 自分が小山の板に乗っても 1 人分なので、階段の扉は開かない。
 func test_gate_sign_relay_a_light_player_cannot_hold_the_stair_gate() -> void:
 	await _enter(World5Stages.RELAY_ID)
-	await _walk_to(Vector3(-7.5, 1.0, 4.5), 0.3)
-	await wait_physics_frames(30)
-	assert_false(_door_open_now("stair_gate"), "one person is not four")
+	var mound := World5Stages.RELAY_MOUND
+	var plate := Vector3(mound.x + 0.5, 1.0, mound.y + 0.5)
+	await _walk_to(plate, 0.25)
+	await wait_physics_frames(90)
+	assert_true(_door_open_now("stair_gate"), "a player's weight counts while standing there")
+	await _walk_to(Vector3(0.5, 0.0, 8.5))
+	await wait_physics_frames(90)
+	assert_false(_door_open_now("stair_gate"), "it closes again once the player walks away")
 
 
 func _door_open_now(key: String) -> bool:

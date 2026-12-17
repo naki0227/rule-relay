@@ -148,12 +148,10 @@ func test_gap_relay_early_throw_returns_and_can_be_retried() -> void:
 ## ブーツを履いて跳んでも越えない。落ちたら島ごと戻る（ひとり）。
 func test_gate_floating_isles_west_gap_of_nine_beats_the_air_dash_and_boots() -> void:
 	await _enter(StageCatalog.FLOATING_ID)
-	await _jump_across(Vector3(0.5, 0.0, 5.7), Vector3(0.5, 0.0, 10.0))
-	await _pick(Vector3(-2.5, 0.0, 14.5), DASH)
-	await _pick_and_wear(Vector3(2.5, 0.0, 14.0), RuleVessel.Part.FEET)
-	await _jump_across(Vector3(0.5, 0.0, 9.3), Vector3(0.5, 0.0, 4.0))
-	var crossed := await _dash_jump_across(Vector3(-5.6, 0.0, 0.5), Vector3(-17.0, 0.0, 0.5))
-	assert_false(crossed, "the boots and the air dash fall short of the gap of 9")
+	var crossed := await _run_and_jump(
+		Vector3(-2.5, 0, 0.5), Vector3(-5.6, 0, 0.5), Vector3(-17.0, 0, 0.5)
+	)
+	assert_false(crossed, "the ordinary jump cannot reach the west bell")
 	assert_false(w.activated.has("west_bell"), "the west bell is still silent")
 
 
@@ -171,18 +169,35 @@ func test_gate_cloud_corridor_signal_shuttles_wait_for_the_bell() -> void:
 ## 地上のダッシュ（3 マス）では、往復足場の幅 4 は越えられない（跳べないので空中ダッシュも無い）。
 func test_gate_cloud_corridor_ground_dash_cannot_cross_four() -> void:
 	await _enter(CloudCorridor.ID)
-	await _pick(Vector3(3.5, 1.0, 6.5), DASH)
-	assert_false(await _ground_dash(Vector3(0.5, 1.0, 4.25), NORTH), "the gap of 4 is too wide")
+	assert_false(w.ledger.player_can(JUMP, _me().player_id))
+	assert_false(await _try_walk_to(Vector3(0.5, 1, -2.5), 0.35, 240), "no walk across the harbor")
+
+
+func _cross_cloud_shuttles() -> void:
+	await _ring("harbor_bell")
+	await _ride(
+		"harbor_south",
+		Vector3(-2.5, 1, 4.4),
+		Vector3i(-3, 0, 3),
+		Vector3i(-3, 0, 2),
+		Vector3(-2.5, 1, 1.5)
+	)
+	assert_true(await _wait_shuttle_at("harbor_north", Vector3i(-3, 0, 0)))
+	await _walk_to(Vector3(-2.5, 1.0, -1.5), 0.35, 120)
+	await _pick(Vector3(-4.5, 1.0, -3.5), JUMP)
+	await _ride(
+		"cloud_shuttle",
+		Vector3(3.5, 1, -5.4),
+		Vector3i(3, 0, -7),
+		Vector3i(3, 0, -8),
+		Vector3(3.5, 1, -9.5)
+	)
 
 
 ## 柱の上の鐘は、鐘の雲の地面からは触って鳴らせない。
 func test_gate_cloud_corridor_sky_bell_out_of_reach_from_the_cloud() -> void:
 	await _enter(CloudCorridor.ID)
-	await _pick(Vector3(3.5, 1.0, 6.5), DASH)
-	await _ground_dash_across(Vector3(6.6, 1.0, 6.5), Vector3(9.5, 1.0, 6.5))
-	await _walk_to(Vector3(9.4, 1.0, -2.5), 0.2)
-	await _ground_dash_across(Vector3(9.3, 1.0, -2.5), Vector3(5.5, 1.0, -2.5))
-	await _ground_dash_across(Vector3(-0.5, 1.0, -5.7), Vector3(-0.5, 1.0, -9.5))
+	await _cross_cloud_shuttles()
 	await _walk_to(Vector3(0.5, 1.0, -10.7), 0.3)
 	# 立ったままでも（2026-11-30 に岩と柱を 1 段低くした後）: 岩のそばの雲の北の縁のどこからも届かない
 	var bell := w.bells_by_key["sky_bell"]
@@ -205,12 +220,7 @@ func test_gate_cloud_corridor_sky_bell_out_of_reach_from_the_cloud() -> void:
 ## （動物には、あとでグローブと D を渡す）。
 func test_accepted_cloud_corridor_climb_and_ring_it_yourself() -> void:
 	await _enter(CloudCorridor.ID)
-	await _pick(Vector3(3.5, 1.0, 6.5), DASH)
-	await _ground_dash_across(Vector3(6.6, 1.0, 6.5), Vector3(9.5, 1.0, 6.5))
-	await _walk_to(Vector3(9.4, 1.0, -2.5), 0.2)
-	await _ground_dash_across(Vector3(9.3, 1.0, -2.5), Vector3(5.5, 1.0, -2.5))
-	await _pick_and_wear(Vector3(-4.5, 1.0, -3.5), RuleVessel.Part.HANDS)
-	await _ground_dash_across(Vector3(-0.5, 1.0, -5.7), Vector3(-0.5, 1.0, -9.5))
+	await _cross_cloud_shuttles()
 	await _walk_to(Vector3(-5.5, 1.0, -12.5), 0.3)
 	for x in range(-4, 0):
 		await _walk_to(Vector3(x + 0.5, 2.0 + x + 4, -13.5), 0.4)

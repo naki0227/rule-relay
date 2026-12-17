@@ -1,7 +1,7 @@
 class_name World4Stages
 extends RefCounted
 ## ワールド 4「けものの森」の新しいステージ（4-1・4-2・4-4・4-5・4-6。4-3 けものの巣は OpenIslandsExtra）。
-## 主役は生き物（願いは「高いところへ行きたい」。命令はできず、能力と地形で導く）。4-4 で「重い」と重さの板が出る。
+## 主役は生き物（願いは「高いところへ行きたい」。命令はできず、能力と地形で導く）。4-4 では動物や石そのものの重さで板を押す。
 ## 計画は docs/campaign-plan.md と CampaignPlan。配置・目安時間はすべて仮（本人の試遊で直す）。
 ## どのステージも「島の条件＋願いを持つ動物を願いの場所へ＋生きている全員がゴールの窪みに集まる」。
 ## 数値の目安は CampaignKit の冒頭（ジャンプを持てる島では高さは関所にならないので、関所は空の幅と仕掛け）。
@@ -74,8 +74,6 @@ static func nut_toss() -> StageDef:
 ## 1. はしご: 崖の手前に段（高さ 2）と低い石垣（高さ 1）がある。原っぱの石に A を繰り返しで渡すと西へすべり、
 ##    石垣で止まって段の手前の足場（高さ 1）になる。うさぎにジャンプと動く能力を渡すと、石 → 段 → 崖と跳ぶ
 ##    （自分のジャンプはうさぎが持っていくので、崖のふもとから F で取り戻す）
-## 2. グローブ: 東の段（高さ 2）の上にグローブがある（窪みのブロックにジャンプを貸して上がる）。
-##    グローブ（登る）と動く能力を渡すと、うさぎはどの崖も登る
 ## ゴール: 東の段の窪み（高さ 1、3×2）。
 static func creature_ladder() -> StageDef:
 	var def := CampaignKit.base(LADDER_ID, "生き物のはしご", 8)
@@ -90,9 +88,6 @@ static func creature_ladder() -> StageDef:
 	def.terrain_boxes = m.boxes()
 	CampaignKit.stone(def, "ladder_stone", Vector3i(-2, 0, -3))
 	CampaignKit.wish_creature(def, "bunny", Vector3(-5.5, 0.0, -1.5))
-	CampaignKit.item(
-		def, RuleAction.Kind.CLIMB, Vector3(7.5, 2.0, -3.5), RuleVessel.Part.HANDS, "クライミンググローブ"
-	)
 	def.spawn_points = CampaignKit.spawns(Vector3(0.0, 0.0, 6.5))
 	def.checkpoints = [Vector3(1.5, 0.0, 2.5)]
 	def.clear_condition = CampaignKit.clear_with(
@@ -101,16 +96,8 @@ static func creature_ladder() -> StageDef:
 	return def
 
 
-## 4-4 重さの板（目安 8 分・仮）。「重い」と重さの板の初出。島はどれも高さ 1。
-## 原っぱと北の島のあいだは幅 9 の空。空の橋は、重さの板（4 人分）が押されている間だけ架かる。
-## ひとりと 1 匹では 4 人分にならないので、拾える「重い」（おもり）を使う（重い ×1 = 4 人分）:
-## 1. ひつじにジャンプ・動く能力・重いを渡す → 願いで台（高さ 2）の上の板へ上がって押す。自分はジャンプ
-##    なしで橋を渡る（北の島は平らで、窪みへは歩いて降りられる）
-## 2. 石に重いを渡し、D を単発で渡して 1 マス押し、原っぱの板に載せる。ひつじにはジャンプと動く能力だけ
-##    渡して台へ上げ、ふもとから F で取り戻して渡る
-## 北の島にも小さな板（1 人分）があり、乗っている間は橋が架かる（協力で後から来る人のため）。
-## 願い: ひつじが台に上がること。
-## ゴール: 北の島の窪み（高さ 0、5×2）。手前の岩の尾根（高さ 3）が原っぱへの光線を遮る。
+## 重さの板。中継島にはしごを渡し、手前の板と奥の板を別々に支える。
+## ひつじを台へ導き、続いて石を板へ押す。協力では対岸で待って自分が板を押せる。
 static func weight_plates() -> StageDef:
 	var def := CampaignKit.base(PLATES_ID, "重さの板", 8)
 	var m := IslandMap.blank(Vector2i(-10, -20), 22, 30)
@@ -122,9 +109,9 @@ static func weight_plates() -> StageDef:
 	def.terrain_boxes = m.boxes()
 	var dais := MechanismSpecs.PlateSpec.new("dais_plate", Vector3i(DAIS.x, 2, DAIS.y))
 	dais.size = Vector2i(2, 2)
-	dais.required_weight = 4
+	dais.required_weight = 1
 	var ground := MechanismSpecs.PlateSpec.new("ground_plate", Vector3i(-3, 1, 2))
-	ground.required_weight = 4
+	ground.required_weight = 1
 	def.mechanisms.plates = [
 		dais, ground, MechanismSpecs.PlateSpec.new("far_plate", Vector3i(3, 1, -11))
 	]
@@ -138,7 +125,6 @@ static func weight_plates() -> StageDef:
 	)
 	CampaignKit.stone(def, "weight_stone", Vector3i(-4, 1, 2))
 	CampaignKit.wish_creature(def, "lamb", Vector3(7.5, 1.0, 1.5))
-	CampaignKit.item(def, RuleAction.Kind.HEAVY, Vector3(-5.5, 1.0, 5.5))
 	def.spawn_points = CampaignKit.spawns(Vector3(0.0, 1.0, 6.5))
 	def.checkpoints = [Vector3(2.5, 1.0, 4.5), Vector3(-4.5, 1.0, -11.5)]
 	def.clear_condition = CampaignKit.clear_with(
@@ -155,7 +141,6 @@ static func weight_plates() -> StageDef:
 ## 牧場の秤の台へ上がる（門が閉じている間は、高い所へ行けないので待っている）。門を開けておく方法:
 ## 1. 自分が門の板に乗って、3 匹が入りきるまで待つ（降りると門は閉じるが、中の 3 匹は秤の上に残る）
 ## 2. 板の隣の石に A を単発で渡して板へ載せる（自分は自由に動ける）
-## 拾える「重い」を 1 匹に渡せば、その 1 匹だけで秤が沈む（4 人分）。ただし願いは 3 匹とも板に乗ること。
 ## ゴール: 東の島の窪み（高さ 0、2×5）。手前の岩の尾根（高さ 3）が原っぱへの光線を遮る。
 static func herd_path() -> StageDef:
 	var def := CampaignKit.base(HERD_ID, "群れの道", 10)
@@ -199,7 +184,6 @@ static func herd_path() -> StageDef:
 		lamb.nest_offset = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)][i]
 		lamb.wish_text = "みんなで牧場の板に乗りたい"
 		wishes[HERD[i]] = nest
-	CampaignKit.item(def, RuleAction.Kind.HEAVY, Vector3(6.5, 1.0, 6.5))
 	def.spawn_points = CampaignKit.spawns(Vector3(0.0, 1.0, 6.5))
 	def.checkpoints = [Vector3(0.5, 1.0, 4.5)]
 	def.clear_condition = CampaignKit.clear_with(goal, wishes)

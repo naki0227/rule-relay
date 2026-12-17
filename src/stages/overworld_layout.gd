@@ -94,7 +94,7 @@ class SignSpec:
 		text = p_text
 
 
-## その場所の地方（ワールドの id。"w1"〜"w7"・"o1"〜"o3"。橋・空の上は ""）。見た目を地方ごとに変える人のための
+## その場所の地方（ワールドの id。"w1"〜"w8"・"o1"〜"o3"。橋・空の上は ""）。見た目を地方ごとに変える人のための
 ## 窓口（地形の色・草花）。形は HubPlan.regions()。
 static func region_of(position: Vector3) -> String:
 	return HubPlan.region_of(position)

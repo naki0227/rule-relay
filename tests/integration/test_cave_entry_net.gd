@@ -117,15 +117,15 @@ func test_the_client_sees_the_same_objectives_and_live_progress() -> void:
 	await party.join_all()
 	await party.enter(ROLLING)
 	assert_eq(_lines(1), _lines(0), "same list on both screens")
-	assert_eq(_lines(1)[2], "[ ] 全員でゴールへ 0/2", "two players are needed at the goal")
+	assert_true(_lines(1).has("[ ] 全員でゴールへ 0/2"), "two players are needed at the goal")
 	party.world(0).bells_by_key["isle_bell"].ring()
 	await party.until(
-		func() -> bool: return _lines(1)[1] == "[x] 鐘を鳴らす", "the client sees the bell ring"
+		func() -> bool: return _lines(1).has("[x] 鐘を鳴らす"), "the client sees the bell ring"
 	)
 	var goal := party.host().world.def.clear_condition.goal_area()
 	await party.place(0, Vector3(goal.get_center().x, goal.position.y + 0.2, goal.get_center().z))
 	await party.until(
-		func() -> bool: return _lines(1)[2] == "[ ] 全員でゴールへ 1/2", "the client sees 1/2"
+		func() -> bool: return _lines(1).has("[ ] 全員でゴールへ 1/2"), "the client sees 1/2"
 	)
 	assert_eq(party.host().last_clear_text, "", "the kit is not home yet")
 
@@ -171,7 +171,7 @@ func test_a_client_restart_is_a_vote_and_the_host_restarts_for_everyone() -> voi
 	await party.enter(ROLLING)
 	var first_run := party.host().stage_run_id
 	party.world(0).bells_by_key["isle_bell"].ring()
-	await party.until(func() -> bool: return _lines(1)[1] == "[x] 鐘を鳴らす", "rang")
+	await party.until(func() -> bool: return _lines(1).has("[x] 鐘を鳴らす"), "rang")
 	party.world(1).restart_island()
 	await party.until(
 		func() -> bool: return party.host().leave_vote.is_open(), "the host counts the vote"
@@ -184,7 +184,7 @@ func test_a_client_restart_is_a_vote_and_the_host_restarts_for_everyone() -> voi
 			return (
 				party.directors[1].stage_run_id != first_run
 				and party.directors[1].stage_id == ROLLING
-				and _lines(1)[1] == "[ ] 鐘を鳴らす"
+				and _lines(1).has("[ ] 鐘を鳴らす")
 			),
 		"both restarted the stage"
 	)

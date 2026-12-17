@@ -87,3 +87,20 @@ func test_fresh_and_old_runs_keep_separate_bests_but_share_progress() -> void:
 	for i in keys.size():
 		var best := progress.record(stage, PlayerProgress.AXIS_FASTEST, keys[i])
 		assert_eq(best["value"], 20.0 + i)
+
+
+func test_only_reworked_maps_reject_v054_layouts_and_use_a_new_record_key() -> void:
+	var seats := PackedInt32Array([1, 2])
+	for id: String in [StageCatalog.INTRO_ID, StageCatalog.RELAY_ID, "w7_summit_6"]:
+		var before := StageVariant.new(seats)
+		var today := StageCatalog.layout_for(id, seats)
+		var rebuilt := StageCatalog.by_id(id, today).variant
+		assert_eq(today.record_key(), rebuilt.record_key(), id)
+		assert_true(rebuilt.matches(id, today.identity(id)), id)
+		var changed := id == StageCatalog.RELAY_ID
+		assert_eq(rebuilt.matches(id, before.identity(id)), not changed, id)
+		assert_eq(StageCatalog.decode_layout(id, before.identity(id)) == null, changed, id)
+		assert_eq(today.record_key() != before.record_key(), changed, id)
+	assert_eq(
+		StageCatalog.decode_layout(StageCatalog.HUB_ID, StageVariant.new().identity("hub")), null
+	)

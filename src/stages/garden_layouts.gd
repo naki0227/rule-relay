@@ -5,7 +5,6 @@ extends RefCounted
 
 const J := RuleAction.Kind.JUMP
 const T := RuleAction.Kind.THROW
-const H := RuleAction.Kind.HEAVY
 
 
 ## 5-1: 札を外した後も預け先が残る。鐘は鳴りやんだ後も上の庭をつなぐ。
@@ -95,7 +94,7 @@ static func garden(stage: StageDef) -> void:
 		)
 		VariantKit.banks(stage, Vector3(11.5, 0, 3.5), Vector3(-8.5, 0, -1.5))
 		stage.loadouts = [VariantKit.moves([J, T]), VariantKit.moves([J]), VariantKit.moves()]
-		stage.world_items[0].position = Vector3(-10.5, 0, -0.5)
+		stage.world_items[1].position = Vector3(-10.5, 0, -0.5)
 		VariantKit.hint(stage, Vector3(6.5, 0, -1.5), "ban", "左クリック", "跳ねる台にジャンプ禁止を預けると足場になる")
 	else:
 		LayoutTerrain.shelf(stage, -12, -10, -10, -8, 3, "grass")
@@ -129,7 +128,7 @@ static func ice(stage: StageDef) -> void:
 
 ## 5-5: 島が軽くなると逆扉が開き、庭が重くなると最後の階段が開く。
 static func relay(stage: StageDef) -> void:
-	VariantKit.support(stage, ["mound_plate"], "小山に４人分の重さを残す")
+	VariantKit.support(stage, ["mound_plate"], "小山の板に重りを残す")
 	CampaignKit.stone(stage, "garden_post", Vector3i(-7, 0, 7))
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-7.5, 0, 8.5), Vector3(18.5, 0, 5.5))
@@ -143,7 +142,7 @@ static func relay(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(11.5, 0, 4.5), "ban", "左クリック", "禁止は中継石に預けると、向こうからも取れる")
 	else:
 		LayoutTerrain.shelf(stage, 12, 3, 13, 5, 0)
-		VariantKit.hint(stage, Vector3(11.5, 0, 4.5), "throw", "C", "重い禁止を島へ。自分で島から回収してもいい")
+		VariantKit.hint(stage, Vector3(11.5, 0, 4.5), "throw", "C", "東の石を板からどかすか、別の登り口を探そう")
 
 
 ## 5-6: 礎の3×3と要石の位置条件は変えない。行き過ぎても低い壁に当たる。

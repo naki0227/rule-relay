@@ -1,8 +1,6 @@
 extends "res://tests/integration/island_playthrough.gd"
-## はじまりの草原（W1）の教える順番（docs/w1-teaching.md）を確かめる。
-## - 新しいことは、それが出てくるステージで「要る」（無いと先へ進めない）か、そこで初めて使えるようになる
-## - 1 つずつ出る短い案内が、その場で出て、その操作をした後に消える
-## 操作はプレイヤーと同じ（歩く・段差で跳ぶ・渡す・F・乗る）。協力の道は test_world1_coop.gd。
+## 操作ガイドが出て、学習した入力の案内が消えることを確かめる。
+## 座標依存のUI見本には旧配置を使う。通常W1の通しは test_meadow_progression.gd。
 
 const RELAY := StageCatalog.RELAY_ID
 const BACK := RuleAction.Kind.BACK
@@ -64,36 +62,6 @@ func test_relay_the_jump_taken_from_the_post_is_selected() -> void:
 	assert_false(shown.has("Wを渡す"), str(shown))
 
 
-## ひとりの道 1: 台のジャンプを F で取り（すぐホットバーに入る）、段へ跳び、はねる台に乗って岩棚へ。
-func test_relay_take_the_post_jump_and_ride_the_bouncer() -> void:
-	director.classic_stages = false
-	await _enter(RELAY)
-	await _take_the_post_jump()
-	await _walk_to(Vector3(-0.5, 1.0, -3.5))
-	await _ride_the_bouncer()
-	await _lift_up("turn_lift", Vector3(1.5, 3, -7.5), Vector3(-0.7, 5, -8.5))
-	await _walk_into_goal()
-	assert_true(await _cleared(), "rode the bouncer up to the ledge")
-
-
-## ひとりの道 2（少し難しい使い方）: はねる台のジャンプも F で取り、ジャンプ ×2 で岩棚へ自分で跳ぶ。
-func test_relay_take_both_jumps_and_jump_twice() -> void:
-	director.classic_stages = false
-	await _enter(RELAY)
-	await _take_the_post_jump()
-	await _walk_to(Vector3(-0.5, 1.0, -3.5))
-	assert_false(
-		await _try_walk_to(Vector3(0.5, 3.0, -6.6), 0.4, 180), "one jump does not reach the ledge"
-	)
-	await _walk_to(Vector3(1.5, 1.0, -3.5), 0.4)
-	await _recall_all_from("bouncer")
-	assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 2, "jump x2")
-	await _walk_to(Vector3(1.5, 3.0, -6.6))
-	await _walk_to(Vector3(-1.5, 5, -7.5))
-	await _walk_into_goal()
-	assert_true(await _cleared(), "jumped up with jump x2")
-
-
 ## 案内: 台のそばで「台を見て取る」、狙うと「取る」。取ると数え、ジャンプを渡したブロックでは「取り戻す」。
 func test_relay_hints_teach_taking_back() -> void:
 	await _enter(RELAY)
@@ -123,45 +91,6 @@ func _take_the_post_jump() -> void:
 	assert_true(w.ledger.player_can(JUMP, _me().player_id), "took the jump with F")
 	assert_ne(_slot_of(JUMP), -1, "it went straight to the hotbar (no bag to open)")
 	assert_eq(w.selected_slot, _slot_of(JUMP), "the jump just taken is selected")
-
-
-## はねる台が下りているときに跳び乗り、上がりきったところで岩棚へ歩いて移る。
-func _ride_the_bouncer() -> void:
-	var bouncer := _block("bouncer")
-	var top := bouncer.global_position + Vector3(0.0, 0.5, 0.0)
-	await _walk_to(Vector3(top.x, 1.0, top.z + 1.3), 0.3)
-	for attempt in 6:
-		for i in 240:
-			if bouncer.is_grounded():
-				break
-			await tree.physics_frame
-		_face(top)
-		_me().move_intent = Vector2(0.0, 1.0)
-		w.press_action(JUMP)
-		for i in 50:
-			var flat := Vector2(
-				_me().global_position.x - bouncer.global_position.x,
-				_me().global_position.z - bouncer.global_position.z
-			)
-			if flat.length() < 0.35:
-				break
-			_face(bouncer.global_position)
-			await tree.physics_frame
-		_me().move_intent = Vector2.ZERO
-		await wait_physics_frames(20)
-		if _me().global_position.y > bouncer.global_position.y + 0.3:
-			break
-		await _walk_to(Vector3(top.x, 1.0, top.z + 1.3), 0.3)
-	var onto := Vector3(top.x, 3.0, -6.6)
-	for i in 600:
-		var flat := _face(onto)
-		if flat.length() < 0.4 and _me().global_position.y > onto.y - 0.2:
-			break
-		var high := _me().global_position.y > onto.y + 0.1
-		_me().move_intent = Vector2(0.0, 1.0) if high else Vector2.ZERO
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_gt(_me().global_position.y, onto.y - 0.3, "rode the bouncer onto the ledge")
 
 
 # --- 1-3 持ち上げ台の段々: ブロックの W/A/S/D --------------------------------------
@@ -204,7 +133,7 @@ func test_jump_then_move_hint_when_a_block_holds_both() -> void:
 ## 段のふちの下で「金縁のブロックを押そう」。地面に渡すと数える。投げるは、まだ持っていない。
 func test_push_path_spot_teaches_lending_to_the_ground() -> void:
 	await _enter("w1_push_path")
-	assert_eq(_slot_of(RuleAction.Kind.THROW), -1, "throw is taught later (1-5)")
+	assert_eq(_slot_of(RuleAction.Kind.THROW), -1, "throw is taught in chapter three")
 	await _attach_hud()
 	await _walk_to(Vector3(-2.5, 0.0, 1.0), 0.4)
 	assert_eq(_shown(), PackedStringArray(["金縁のブロックを押そう"]))
@@ -305,49 +234,6 @@ func test_quarry_banned_stone_stops_the_rider_until_the_ban_is_handed_off() -> v
 
 
 # --- 教える順番の全体 ---------------------------------------------------------------
-
-
-## 能力・仕掛けが、教える順番どおりに W1 のステージに現れる（前のステージで先に使わせない）。
-func test_w1_brings_each_new_thing_in_teaching_order() -> void:
-	var order: Array[String] = []
-	for s in CampaignPlan.built_slots(CampaignPlan.worlds()[0]):
-		order.append(s.stage_id)
-	assert_eq(
-		order,
-		(
-			[
-				StageCatalog.INTRO_ID,
-				RELAY,
-				"w1_lift_steps",
-				"w1_push_path",
-				StageCatalog.HILL_ID,
-				StageCatalog.QUARRY_ID
-			]
-			as Array[String]
-		)
-	)
-	# 投げるは 1-5 から（1-1〜1-4 のホットバーにも、落ちている物にも無い）
-	for i in order.size():
-		var def := StageCatalog.by_id(order[i])
-		var throws := def.loadout_for(0).has(RuleAction.Kind.THROW)
-		for item in def.world_items:
-			throws = throws or item.action == RuleAction.Kind.THROW
-		assert_eq(throws, i >= 4, "%s: throw only from 1-5" % order[i])
-		# 装備は 1-5 から、禁止は 1-6 から
-		var equipment := def.world_items.any(
-			func(p: StageDef.PlacementSpec) -> bool: return p.part != RuleVessel.Part.NONE
-		)
-		assert_eq(equipment, i >= 4, "%s: equipment only from 1-5" % order[i])
-		var bans := def.blocks.any(
-			func(b: StageDef.BlockSpec) -> bool:
-				return b.tokens.any(func(t: StageDef.TokenSpec) -> bool: return t.is_prohibition)
-		)
-		assert_eq(bans or not def.prohibitions.is_empty(), i == 5, "%s: bans in 1-6" % order[i])
-		# 生き物は 1-3 から
-		assert_eq(not def.creatures.is_empty(), i >= 2 and i != 5, "%s: animals" % order[i])
-	# 1-2 と 1-3 は、だれもジャンプを持たずに始まる（1-2 で F を、1-3 で生き物から借りることを使う）
-	for stage_id: String in [RELAY, "w1_lift_steps"]:
-		assert_false(StageCatalog.by_id(stage_id).loadout_for(0).has(JUMP), stage_id)
 
 
 ## 広場: 次に遊ぶステージの洞くつにだけ光の柱（はじめは W1。地図ではそのステージに「つぎはここ」）。

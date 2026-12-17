@@ -140,20 +140,19 @@ func test_hill_top_clears_only_when_both_players_gather_at_the_goal() -> void:
 		func() -> bool: return client.world.ledger.ability_count(RuleAction.Kind.FORWARD, B) == 1
 	)
 	await wait_physics_frames(10)
-	# 東の小島の動物は巣に着いたことにする（投げて渡す道は test_hill_weave。ここは「2 人がそろう」を見る）
-	var critter := host.world.creatures[int(host.world.entity_ids["islet_critter"])] as Creature
-	var nest := host.world.def.clear_condition.carry_area("islet_critter").get_center()
-	critter.restore_state(
-		{"position": Vector3(nest.x, floorf(nest.y), nest.z), "velocity": Vector3.ZERO}
-	)
+	# 支えを先に置く。橋の資材と実プレイは test_meadow_progression_coop で独立に検証。
+	var rock := host.world.blocks[int(host.world.entity_ids["west_load"])] as RuleBlock
+	rock.teleport(Vector3(-2.5, 4.05, -12.5), 0.0)
+	await wait_physics_frames(45)
+	assert_true(MechanismSet.of(host.world).is_source_active("west_socket"), "the bridge is up")
 	var goal := host.world.def.clear_condition.goal_area()
 	var center := goal.get_center()
 	# 頂上の南の縁（ゴールの外）に2人を置く
 	host.world.player.global_position = Vector3(
-		center.x + 0.6, goal.position.y + 1.2, goal.end.z + 1.5
+		center.x + 0.6, goal.position.y + 0.15, goal.end.z + 1.15
 	)
 	client.world.player.global_position = Vector3(
-		center.x - 0.6, goal.position.y + 1.2, goal.end.z + 1.5
+		center.x - 0.6, goal.position.y + 0.15, goal.end.z + 1.15
 	)
 	await wait_physics_frames(20)
 	assert_eq(host.last_clear_text, "", "nobody is in the goal yet")

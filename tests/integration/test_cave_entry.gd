@@ -238,11 +238,11 @@ func test_objectives_fill_as_the_bell_rings_the_animal_arrives_and_the_player_re
 	var w := director.world
 	assert_eq(
 		StageObjectives.describe_all(director.objectives),
-		PackedStringArray(["[ ] どうぶつを巣へ", "[ ] 鐘を鳴らす", "[ ] ゴールへ"])
+		PackedStringArray(["[ ] どうぶつを巣へ", "[ ] 鐘の島への橋を支える", "[ ] 鐘を鳴らす", "[ ] ゴールへ"])
 	)
 	w.bells_by_key["isle_bell"].ring()
 	await wait_physics_frames(3)
-	assert_eq(director.objectives[1].describe(), "[x] 鐘を鳴らす", "the bell rang")
+	assert_eq(director.objectives[2].describe(), "[x] 鐘を鳴らす", "the bell rang")
 	var kit: Creature = w.creatures[int(w.entity_ids["kit"])]
 	kit.global_position = OpenIslandsW2.ROLLING_NEST.get_center()
 	await wait_physics_frames(3)
@@ -254,5 +254,12 @@ func test_objectives_fill_as_the_bell_rings_the_animal_arrives_and_the_player_re
 	var goal := w.def.clear_condition.goal_area()
 	await _put(Vector3(goal.get_center().x, goal.position.y + 0.2, goal.get_center().z))
 	await wait_physics_frames(3)
-	assert_eq(director.objectives[2].describe(), "[x] ゴールへ", "at the goal")
+	assert_eq(director.objectives[3].describe(), "[x] ゴールへ", "at the goal")
+	assert_eq(director.objectives[1].describe(), "[ ] 鐘の島への橋を支える")
+	assert_eq(director.last_clear_text, "", "a bell and an animal do not replace the bridge")
+	# 表示だけを分離するテスト。橋への道は test_world2_basic_progression で実際に歩く。
+	var stone: RuleBlock = w.blocks[int(w.entity_ids["rolling_rock"])]
+	stone.teleport(Vector3(7.5, 0.05, -0.5), 0.0)
+	await wait_physics_frames(15)
+	assert_eq(director.objectives[1].describe(), "[x] 鐘の島への橋を支える")
 	assert_ne(director.last_clear_text, "", "and that clears the stage")

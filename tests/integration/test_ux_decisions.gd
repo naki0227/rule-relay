@@ -9,9 +9,9 @@ extends TestCase
 
 const PROFILE := "zz_test_ux_decisions"
 const BACK := RuleAction.Kind.BACK
-## 1-3 の頂の上の石 2（縁から押し落とす石）。頂は高さ 4、南の縁は z = -7。
+## 1-3 の頂の上の石 2（縁から押し落とす石）。頂は高さ 4、南の縁は z = -8。
 const SUMMIT_Y := 4.0
-const SUMMIT_EDGE_Z := -7.0
+const SUMMIT_EDGE_Z := -8.0
 
 var game: GameRoot
 
@@ -85,7 +85,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 ## 崖の縁（南の縁の 0.5 m 手前）で、貸した S を押して石を動かしても、自分は縁へ歩かない。
 func test_pushing_a_stone_at_the_cliff_edge_leaves_the_player_in_place() -> void:
-	await _stand(Vector3(-2.5, SUMMIT_Y, SUMMIT_EDGE_Z - 0.5))
+	await _stand(Vector3(-1.5, SUMMIT_Y, SUMMIT_EDGE_Z - 0.5))
 	await _lend_s_to_the_stone()
 	var start := _w().player.global_position
 	var stone_start := _stone().global_position

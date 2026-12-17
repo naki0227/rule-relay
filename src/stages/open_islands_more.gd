@@ -118,7 +118,6 @@ static func ruined_fort() -> StageDef:
 	_stone(def, "stair_stone", Vector3i(-17, 0, -12))
 	def.bells = [StageDef.BellSpec.new("keep_bell", Vector3(0.5, 4.0, -11.5))]
 	_item(def, RuleAction.Kind.HIGH_JUMP, Vector3(-17.5, 3.0, 1.5), RuleVessel.Part.FEET, "ジャンプブーツ")
-	_item(def, RuleAction.Kind.CLIMB, Vector3(0.5, 0.0, -20.5), RuleVessel.Part.HANDS, "クライミンググローブ")
 	def.spawn_points = _spawns(Vector3(0.0, 0.0, 9.5))
 	def.checkpoints = [Vector3(-6.5, 0.0, 0.5), Vector3(-8.5, 2.0, -9.5)]
 	def.clear_condition = (

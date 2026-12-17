@@ -24,15 +24,16 @@ func _top(def: StageDef, x: int, z: int) -> int:
 
 func test_worlds_have_the_planned_shape() -> void:
 	var mains := CampaignPlan.main_worlds()
-	assert_true(mains.size() >= 6 and mains.size() <= 8, "6〜8 main worlds: %d" % mains.size())
+	assert_eq(mains.size(), 8, "one of the eight chapters is a dedicated finale")
 	var optional := CampaignPlan.worlds().size() - mains.size()
 	assert_true(optional >= 2 and optional <= 3, "2〜3 optional worlds")
 	var seen := {}
 	for w in CampaignPlan.worlds():
 		if not w.optional:
-			assert_true(w.slots.size() >= 5 and w.slots.size() <= 8, "%s has 5〜8 stages" % w.id)
+			assert_true(w.slots.size() >= 3 and w.slots.size() <= 8, "%s has 3〜8 stages" % w.id)
 			var middle := w.slots[(w.slots.size() - 1) / 2]
-			assert_true(middle.hard, "%s: the middle stage is hard" % w.id)
+			var upper_middle := w.slots[w.slots.size() / 2]
+			assert_true(middle.hard or upper_middle.hard, "%s: a middle stage is hard" % w.id)
 			assert_true(w.slots[-1].hard, "%s: the last stage is hard" % w.id)
 		for s in w.slots:
 			assert_false(seen.has(s.stage_id), "%s is planned once" % s.stage_id)
@@ -86,9 +87,14 @@ func test_ability_schedule_unlocks_the_existing_abilities_in_order() -> void:
 		assert_true(granted.has(name), "%s is planned" % name)
 		assert_false(CampaignPlan.NEEDS_CODE.has(name), "%s is implemented" % name)
 		assert_true(CampaignPlan.GRANT_ACTIONS.has(name), "%s can be granted" % name)
-	var after := CampaignPlan.unlocked_actions(_cleared([StageCatalog.BELL_ID, "w6_warp_stones"]))
-	var throw_and_float: Array[RuleAction.Kind] = [RuleAction.Kind.THROW, RuleAction.Kind.FLOAT]
-	assert_eq(after, throw_and_float)
+	assert_eq(
+		granted,
+		PackedStringArray(["THROW", "DASH", "HIGH_JUMP", "CLIMB", "SWIM", "FLOAT", "HEAVY"])
+	)
+	assert_eq(CampaignPlan.unlocked_actions(_cleared([StageCatalog.BELL_ID])), [])
+	var after := CampaignPlan.unlocked_actions(_cleared(["w4_nut_toss", "w6_warp_stones"]))
+	var throw_and_climb: Array[RuleAction.Kind] = [RuleAction.Kind.THROW, RuleAction.Kind.CLIMB]
+	assert_eq(after, throw_and_climb)
 
 
 func test_regions_open_after_the_previous_worlds_last_stage() -> void:
@@ -171,9 +177,11 @@ func test_overworld_loadout_has_moves_jump_and_unlocked_abilities() -> void:
 	var base := Overworld.build(state)
 	assert_eq(base.loadout_for(0), RuleAction.BASIC)
 	assert_true(base.start_equipment.is_empty())
-	state.cleared = _cleared([StageCatalog.HILL_ID, StageCatalog.BELL_ID])
+	state.cleared = _cleared(["w4_nut_toss", StageCatalog.GARDEN_ID])
 	var def := Overworld.build(state)
-	assert_true(def.loadout_for(0).has(RuleAction.Kind.THROW), "throw after the bell valley")
+	assert_true(
+		def.loadout_for(0).has(RuleAction.Kind.THROW), "throw from the chapter-three nut toss"
+	)
 	var boots: Array[RuleAction.Kind] = [RuleAction.Kind.HIGH_JUMP]
 	assert_eq(def.start_equipment, boots)
 	var ledger := RuleLedger.new()

@@ -108,7 +108,7 @@ func test_stage_air_and_water_follow_the_world() -> void:
 	var water := garden.find_child("Water", false, false) as WaterVisual
 	assert_true(water != null)
 	assert_eq(water.water_color, Biome.style(Biome.Id.GREENHOUSE).water)
-	var sea := _world(StageCatalog.by_id("w3_dash_beach"))
+	var sea := _world(StageCatalog.by_id("w4_nut_toss"))
 	await tree.process_frame
 	assert_true(_scenery(sea).get_node_or_null("Sea") != null, "the sea islands sit in water")
 
@@ -141,7 +141,7 @@ func test_hub_sky_moves_to_the_region_you_stand_in() -> void:
 	await tree.process_frame
 	var look := WorldLook.of(world)
 	assert_eq(look.target_style.id, Biome.Id.MEADOW, "the spawn is in the meadow")
-	for region: String in ["w2", "o2", "w7"]:
+	for region: String in ["w2", "o2", "w7", "w8"]:
 		var r := HubPlan.region(region)
 		world.player.global_position = Vector3(r.plaza.x, float(r.height) + 0.2, r.plaza.y)
 		for i in 40:

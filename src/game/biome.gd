@@ -5,10 +5,22 @@ extends RefCounted
 ## 2026-12-02 本人「一目で違うワールドだなって分かるように。砂漠とか海とか雲とか虹とか」。
 ## 見た目だけで、ルール・当たり判定・通信には何も効かない（どの画面も同じ表から同じ色を作る）。
 ##
-## 10 のバイオームの地形・空・霧・日の光・水・まわりの景色の値を作り込んだ（2026-12-02 第 2 段階）。
+## 11 のバイオームの地形・空・霧・日の光・水・まわりの景色の値を作り込んだ（2026-12-02 第 2 段階）。
 ## 飾りの組は BiomeDecor、まわりの景色と空の飾りは BiomeScenery、空気（舞う粒）は WorldLook。
 
-enum Id { MEADOW, DESERT, SEA, FOREST, FLOWER, SNOW, CLOUD_RAINBOW, CLOCKWORK, NIGHT, GREENHOUSE }
+enum Id {
+	MEADOW,
+	DESERT,
+	SEA,
+	FOREST,
+	FLOWER,
+	SNOW,
+	CLOUD_RAINBOW,
+	CLOCKWORK,
+	NIGHT,
+	GREENHOUSE,
+	WATER_CLOUD
+}
 
 ## ワールドの id → バイオーム（CampaignPlan のワールド）。
 const WORLDS := {
@@ -18,7 +30,8 @@ const WORLDS := {
 	"w4": Id.FOREST,  # けものの森
 	"w5": Id.FLOWER,  # 札の庭（桃色と薄紫の花畑。赤と橙は禁止と選択の色なので使わない）
 	"w6": Id.SNOW,  # 霧の峰（雪と霧の山）
-	"w7": Id.CLOUD_RAINBOW,  # 空の頂（雲の上と虹）
+	"w7": Id.WATER_CLOUD,  # 雲と水の峰
+	"w8": Id.CLOUD_RAINBOW,  # 空の頂（雲海の上に続く峰）
 	"o1": Id.CLOCKWORK,  # からくり工房
 	"o2": Id.NIGHT,  # さかさ雲（星の夜の雲）
 	"o3": Id.GREENHOUSE,  # ひみつの温室
@@ -66,6 +79,20 @@ static func style_for_stage(stage_id: String) -> BiomeStyle:
 ## だいだいは使わない（禁止と選択の色。花と虹も桃色・薄紫・淡い色から）。メダル（はちみつ）・禁止（柔らかい赤）・
 ## 巣の光の柱（夕日）・鐘の光の柱（青緑）が、どの地面・空の上でも見分けられること（test_biome_styles）。
 static func _make(id: Id) -> BiomeStyle:
+	if id == Id.WATER_CLOUD:
+		var water_cloud := _make(Id.CLOUD_RAINBOW)
+		water_cloud.id = id
+		water_cloud.top_dark = Color("#a9c9cf")
+		water_cloud.top_light = Color("#ebf4f2")
+		water_cloud.soil = Color("#8eacb7")
+		water_cloud.sky_top = Color("#5a9bb8")
+		water_cloud.sky_horizon = Color("#deeef0")
+		water_cloud.fog_color = Color("#d6e9eb")
+		water_cloud.water = Color("#56b9c2")
+		water_cloud.water_deep = Color("#366a8a")
+		water_cloud.waterfalls = 3
+		water_cloud.decor_set = &"water_cloud"
+		return water_cloud
 	var s := BiomeStyle.new()  # 既定値が MEADOW
 	s.id = id
 	match id:

@@ -247,6 +247,9 @@ static func _bridges(m: IslandMap, state: OverworldState) -> void:
 	if state.is_region_open("w7"):
 		for i in 8:
 			m.fill(1, -56 - i, 3, -56 - i, mini(5 + i, 7))
+	if state.is_region_open("w8"):
+		for x in range(20, 34):
+			m.fill(x, -73, x, -71, mini(7 + maxi(x - 25, 0), 9))
 
 
 ## 庭の壁・門と扉のまぐさ・西の道をふさぐ岩（どれも地形の箱。岩は W4 が開くと消える）。
@@ -468,6 +471,7 @@ static func _signs(layout: OverworldLayout, state: OverworldState, room: HubClea
 		["w5", Vector3(-37.5, 0.0, -22.5)],
 		["w6", Vector3(5.5, 0.0, -15.5)],
 		["w7", Vector3(5.5, 4.0, -53.5)],
+		["w8", Vector3(16.5, 7.0, -68.5)],
 	]
 	for entry: Array in gates:
 		var w := CampaignPlan.world(String(entry[0]))

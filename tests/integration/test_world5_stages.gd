@@ -347,35 +347,11 @@ func _lamb_weighs_down_the_mound() -> void:
 	await _walk_to(lamb.global_position + Vector3(1.6, 0.0, 0.0), 0.4)
 	_lend(lamb, _slot_of(LEFT), TriggerMode.Kind.NONE)
 	_lend(lamb, _slot_of(JUMP), TriggerMode.Kind.NONE)
-	_lend(lamb, _heavy_slot(), TriggerMode.Kind.NONE)
 	assert_true(await _wait_creature_in("relay_lamb", World5Stages.RELAY_NEST), "on the mound")
 	await _walk_to(Vector3(-6.6, 0.0, 4.5), 0.3)
 	w.interact(lamb)
 	await wait_physics_frames(2)
-	_lend(lamb, _heavy_slot(), TriggerMode.Kind.NONE)
-	assert_true(await _door_open("stair_gate"), "the heavy lamb holds the stair gate open")
-
-
-## 重い（能力）のあるホットバーの枠。無ければ通常インベントリから空きへ移す。
-func _heavy_slot() -> int:
-	for hotbar in RuleLedger.HOTBAR_SIZE:
-		var v := w.ledger.hotbar_vessel(hotbar, _me().player_id)
-		var t := w.ledger.token(v.token_id) if v != null else null
-		if (
-			t != null
-			and t.action == RuleAction.Kind.HEAVY
-			and not t.is_prohibition
-			and not t.is_lent()
-		):
-			return hotbar
-	var slot := _free_slot()
-	for v in w.ledger.inventory_vessels(_me().player_id):
-		var t := w.ledger.token(v.token_id)
-		if t.action == RuleAction.Kind.HEAVY and not t.is_prohibition:
-			assert_true(w.ledger_actions.move_to_hotbar(v.id, slot), "heavy to the hotbar")
-			return slot
-	fail("no heavy at hand")
-	return -1
+	assert_true(await _door_open("stair_gate"), "the lamb holds the stair gate open")
 
 
 ## 生け垣の門を抜け、中の原を通って階段の扉から台地へ上がり、ゴールへ。
@@ -394,37 +370,34 @@ func _gates_to_the_goal() -> void:
 func test_sign_relay_throw_the_lambs_sign_onto_the_heavy_stone() -> void:
 	director.classic_stages = false
 	await _enter(World5Stages.RELAY_ID)
-	assert_false(_door("hedge_gate").is_open(), "the heavy stone keeps the hedge gate shut")
-	await _take_the_lambs_sign()
-	await _walk_to(Vector3(12.3, 0.0, 4.5), 0.3)
-	var slot := _free_slot()
-	for v in w.ledger.inventory_vessels(_me().player_id):
-		if w.ledger.token(v.token_id).is_prohibition:
-			assert_true(w.ledger_actions.move_to_hotbar(v.id, slot), "the sign to the hotbar")
-	await _lend_by_throwing(_block("heavy_stone"), slot)
-	assert_true(await _door_open("hedge_gate"), "the banned stone is light: the gate opens")
-	await _walk_to(Vector3(-4.5, 0.0, 8.5), 0.6)
-	w.interact(null)  # おもりを拾う（通常インベントリへ。_heavy_slot がホットバーへ移す）
-	await wait_physics_frames(2)
+	assert_false(_door("hedge_gate").is_open(), "the stone closes the hedge gate")
+	await _walk_to(Vector3(12.8, 0, 4.5), 0.25)
+	_face(_block("heavy_stone").global_position)
+	w.toggle_reach()
+	await _lend(_block("heavy_stone"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.toggle_reach()
+	w.press_action(RIGHT)
+	await wait_physics_frames(35)
+	assert_true(await _door_open("hedge_gate"), "pushing the stone opens the gate")
 	await _lamb_weighs_down_the_mound()
 	await _gates_to_the_goal()
-	assert_true(await _cleared(), "the sign went to the stone, the weight went to the lamb")
+	assert_true(await _cleared())
 
 
-## ひとりの道 2: ダッシュで小島へ渡り、石の重いを F で回収する。それをもこもこへ。
 func test_sign_relay_dash_over_and_take_the_weight() -> void:
+	director.classic_stages = false
 	await _enter(World5Stages.RELAY_ID)
-	var dash_slot := await _pick_to_hotbar(Vector3(8.5, 0.0, 9.5), RuleAction.Kind.DASH)
+	var dash_slot := await _pick_to_hotbar(Vector3(8.5, 0.0, 9.5), DASH)
 	await _dash_jump_across(Vector3(12.6, 0.0, 4.5), Vector3(18.6, 0.0, 4.5), dash_slot)
 	await _walk_to(Vector3(19.5, 0.0, 5.7), 0.3)
-	w.interact(_block("heavy_stone"))
-	await wait_physics_frames(2)
-	assert_true(await _door_open("hedge_gate"), "the stone is light without its weight")
+	_lend(_block("heavy_stone"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
+	await wait_physics_frames(35)
+	assert_true(await _door_open("hedge_gate"))
 	await _dash_jump_across(Vector3(18.3, 0.0, 4.5), Vector3(12.2, 0.0, 4.5), dash_slot)
-	await _take_the_lambs_sign()
 	await _lamb_weighs_down_the_mound()
 	await _gates_to_the_goal()
-	assert_true(await _cleared(), "carried the island's weight to the lamb")
+	assert_true(await _cleared())
 
 
 ## 協力の近道: 仲間の W で W×2 にすれば、ダッシュなしで幅 5 を走って跳べる。
@@ -433,20 +406,20 @@ func test_sign_relay_coop_double_speed_leap() -> void:
 	_gift_from_teammate(FORWARD)
 	assert_true(
 		await _run_and_jump(
-			Vector3(9.5, 0.0, 4.5), Vector3(12.9, 0.0, 4.5), Vector3(18.8, 0.0, 4.5)
+			Vector3(9.5, 0.0, 5.5), Vector3(12.9, 0.0, 5.5), Vector3(18.8, 0.0, 5.5)
 		),
 		"leapt to the island with W x2"
 	)
 	await _walk_to(Vector3(19.5, 0.0, 5.7), 0.3)
-	w.interact(_block("heavy_stone"))
+	_lend(_block("heavy_stone"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(RIGHT)
 	await wait_physics_frames(2)
 	assert_true(
 		await _run_and_jump(
-			Vector3(20.5, 0.0, 4.5), Vector3(18.1, 0.0, 4.5), Vector3(11.8, 0.0, 4.5)
+			Vector3(20.5, 0.0, 5.5), Vector3(18.1, 0.0, 5.5), Vector3(11.8, 0.0, 5.5)
 		),
 		"leapt back"
 	)
-	await _take_the_lambs_sign()
 	await _lamb_weighs_down_the_mound()
 	await _gates_to_the_goal()
 	assert_true(await _cleared(), "a teammate's W instead of the dash")
