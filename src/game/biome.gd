@@ -85,7 +85,7 @@ static func _make(id: Id) -> BiomeStyle:
 		water_cloud.top_dark = Color("#a9c9cf")
 		water_cloud.top_light = Color("#ebf4f2")
 		water_cloud.soil = Color("#8eacb7")
-		water_cloud.sky_top = Color("#5a9bb8")
+		water_cloud.sky_top = Color("#447ebc")
 		water_cloud.sky_horizon = Color("#deeef0")
 		water_cloud.fog_color = Color("#d6e9eb")
 		water_cloud.water = Color("#56b9c2")

@@ -57,13 +57,14 @@ func _shown(target: Node3D = null) -> PackedStringArray:
 # --- 順番 -------------------------------------------------------------------------
 
 
-## W2・W3 の新しいことは、計画の順で 1 つずつ初めて出る（発射台 2-1・信号 2-2・時の鐘 2-5・ダッシュ 3-1・
-## 往復足場 3-2・風 3-4・レバー 3-5）。W2 にはダッシュも風も無い（前は 2-3・2-6 にダッシュが落ちていた）。
+## 現行のW2〜W4冒頭。W2は手で鳴らす鐘、W3は離れた島への投げる、W4で初めてダッシュ。
+## 後半の旧座標のテストは、個別の道具の挙動を比較用配置で検証する。
 func test_w2_w3_bring_each_new_thing_in_teaching_order() -> void:
 	var order: Array[String] = []
 	for world_index: int in [1, 2]:
 		for s in CampaignPlan.built_slots(CampaignPlan.worlds()[world_index]):
 			order.append(s.stage_id)
+	order.append(CampaignPlan.built_slots(CampaignPlan.world("w4"))[0].stage_id)
 	assert_eq(
 		order,
 		[
@@ -73,18 +74,21 @@ func test_w2_w3_bring_each_new_thing_in_teaching_order() -> void:
 			"w2_rolling_shots",
 			"w2_timed_bells",
 			"windy_ridge",
-			"w3_dash_beach",
+			"w4_nut_toss",
 			"w3_shuttle_cove",
 			"floating_isles",
 			"w3_wind_path",
 			"w3_gap_relay",
 			"w3_cloud_corridor",
+			"w3_dash_beach",
 		]
 	)
 	var first := {}
 	for i in order.size():
-		var def := StageCatalog.by_id(order[i])
+		var def := StageCatalog.by_id(order[i], StageCatalog.layout_for(order[i], [1]))
 		var found := PackedStringArray()
+		if def.loadout_for(0).has(RuleAction.Kind.THROW):
+			found.append("throw")
 		for b in def.blocks:
 			if b.is_launcher():
 				found.append("launcher")
@@ -105,10 +109,11 @@ func test_w2_w3_bring_each_new_thing_in_teaching_order() -> void:
 		for key in found:
 			if not first.has(key):
 				first[key] = order[i]
-	assert_eq(first.get("launcher"), "bell_valley", "launchers from 2-1")
+	assert_eq(first.get("launcher"), "w4_nut_toss", "the remote launcher first appears in 3-1")
+	assert_eq(first.get("throw"), "w4_nut_toss", "no throwable ability in W2")
 	assert_eq(first.get("signal"), "w2_echo_bells", "signals from 2-2")
 	assert_eq(first.get("timed_bell"), "w2_timed_bells", "timed bells from 2-5")
-	assert_eq(first.get("dash"), DASH_BEACH, "the dash from 3-1 (none lies around in W2)")
+	assert_eq(first.get("dash"), DASH_BEACH, "the dash begins in 4-1")
 	assert_eq(first.get("shuttle"), World3Stages.SHUTTLE_COVE_ID, "shuttles from 3-2")
 	assert_eq(first.get("wind"), World3Stages.WIND_PATH_ID, "wind from 3-4")
 	assert_eq(first.get("lever"), World3Stages.GAP_RELAY_ID, "levers from 3-5")

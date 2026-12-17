@@ -52,7 +52,8 @@ static func relay(stage: StageDef) -> void:
 	if VariantKit.coop(stage):
 		# 先行役は最初から東棚。下の仲間が持つ唯一のJとは、向かい合う縁で交換できる。
 		# 東棚から南西へは段を降りられるので、役を入れ替えても詰まない。
-		VariantKit.banks(stage, Vector3(-4.5, 0, 3.5), Vector3(4.5, 2, -9.5))
+		# 4人目でも北の石 turn_lift の上から出現しないよう、隣の列に立つ。
+		VariantKit.banks(stage, Vector3(-4.5, 0, 3.5), Vector3(3.5, 2, -9.5))
 		VariantKit.hint(stage, Vector3(3.5, 2, -10.5), "lend", "左クリック", "北の石を寄せよう。登ったら下に跳ぶ力を返せる")
 	VariantKit.hint(stage, Vector3(-3.5, 0, -1.5), "recall", "F", "はねる台から一つだけの跳ぶ力を取れる")
 	VariantKit.hint(stage, Vector3(-3.5, 2, -4.5), "recall", "F", "台に残った跳ぶ力を、向こうの棚まで持っていこう")
