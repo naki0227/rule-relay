@@ -173,12 +173,16 @@ func _ride_warp(stone: Vector3, frames: int = 900) -> bool:
 func _lift_jump_toward(
 	cell: Vector3i, toward: Vector3, frames: int = 900, stop_over: bool = false, probe: bool = false
 ) -> Vector3:
-	var me := _me().player_id
 	_lend(
 		place_probe_pad(w, cell) if probe else w.terrain_target(cell),
 		_slot_of(JUMP),
 		TriggerMode.Kind.SINGLE_SHOT
 	)
+	return await _ride_lent_pad(cell, toward, frames, stop_over)
+
+
+func _ride_lent_pad(cell: Vector3i, toward: Vector3, frames: int, stop_over: bool) -> Vector3:
+	var me := _me().player_id
 	w.press_action(JUMP)
 	var pressed := false
 	var left_floor := false

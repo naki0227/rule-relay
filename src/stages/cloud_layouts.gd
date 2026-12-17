@@ -31,8 +31,18 @@ static func vane(stage: StageDef) -> void:
 
 ## O2-2: 箱から横風橋へ重いを渡して往復。箱へ返した後は段を人で支えなくてよい。
 static func raft(stage: StageDef) -> void:
-	VariantKit.support(stage, ["cloud_plate"], "雲の段を支える")
+	VariantKit.support(stage, ["cloud_plate"], "中継の橋を支える")
 	stage.inlays = [Vector3i(2, 5, -20)]
+	# 上の雲の段と別に、同じ板が下の乗り口を上げる。重さの判断は残し、速い押し直しは選択制。
+	var approach := CampaignKit.bridge(
+		stage, "cloud_approach", Vector2i(0, -52), Vector2i(5, 13), 2, ["cloud_plate"]
+	)
+	approach.cell.y = floori(Tuning.FALL_LIMIT_Y) - 1
+	approach.size.y = 2 - approach.cell.y
+	# Lower approach air, not a boost along the upper trajectory all the way to the goal.
+	stage.nature.add_wind(Vector3i(0, 2, -44), Vector3i(4, 5, -23), Vector3i(0, 0, -1), 2.5)
+	VariantKit.hint(stage, Vector3(2.5, 6, -19.0), "wind", "移動", "浮くを出して中央の追い風へ。下の中継橋はふつうに跳んで届く")
+	VariantKit.hint(stage, Vector3(2.5, 6, -17.5), "lend", "左クリック", "上へ直接飛びたいなら、金縁で跳ぶ力を重ねられる")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(0.5, 0, -3.5), Vector3(-5.5, 0, -1.5))
 		VariantKit.copies(stage, F, stage.world_items[0].position, Vector3.RIGHT, false)
