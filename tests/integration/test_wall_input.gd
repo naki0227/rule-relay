@@ -1,28 +1,39 @@
 extends TestCase
-## W1-5をGameRootから開き、キーの押し直し・スティックの中立をPlayerInputに通す。
+## 独立した長い岩壁で、キーの押し直し・スティックの中立を製品のPlayerInputに通す。
+## W1には手袋を置かない。実際の装備を取るW6の通しは test_world6_stages で検証する。
 ## 視点の向きと持ち物での装備だけ直接指定。位置・速度・move_intent・接触は操作しない。
 
-const PROFILE := "zz_test_wall_input"
 const HANDS := RuleVessel.Part.HANDS
 
-var game: GameRoot
+var fixture: Node
 var w: StageWorld
 var me: PlayerAvatar
 var pad: bool = false
 
 
 func before_each() -> void:
-	_clean()
-	game = GameRoot.new()
-	tree.root.add_child(game)
 	InputMap.load_from_project_settings()
-	game.start_solo(PROFILE)
-	await wait_physics_frames(10)
-	game.director.enter_stage(StageCatalog.HILL_ID)
-	await wait_physics_frames(15)
-	w = game.director.world
+	var stage := StageParts.base("wall_input_fixture", "入力測定の壁", 1)
+	stage.variant = StageVariant.new([1])
+	stage.spawn_points = StageParts.spawns(Vector3(0.0, 0.0, 5.5))
+	var m := IslandMap.blank(Vector2i(-12, -14), 24, 25)
+	m.fill(-10, 2, 10, 8, 0)
+	m.fill(-9, 0, -6, 1, 0)
+	m.fill(-10, -12, 4, -1, 7)
+	stage.terrain_boxes = m.boxes()
+	stage.terrain_boxes.append([Vector3i(-9, 5, 0), Vector3i(-6, 6, 1), "rock"])
+	StageParts.gloves(stage, Vector3(-6.5, 0.0, 3.5))
+	fixture = Node.new()
+	tree.root.add_child(fixture)
+	w = StageWorld.new()
+	w.setup(stage)
+	fixture.add_child(w)
+	StageLoadout.new(stage, w.entity_ids).apply(w.ledger, [1])
 	me = w.player
-	assert_eq(w.def.variant.mode(), StageVariant.Mode.SOLO)
+	var input := PlayerInput.new()
+	input.world = w
+	fixture.add_child(input)
+	await wait_physics_frames(15)
 
 
 func after_each() -> void:
@@ -30,18 +41,8 @@ func after_each() -> void:
 		_press(key, false)
 	InputMode.using_pad = false
 	InputMap.load_from_project_settings()
-	game.shutdown()
-	game.queue_free()
+	fixture.queue_free()
 	await tree.process_frame
-	_clean()
-
-
-func _clean() -> void:
-	ProgressStore.new().delete(PROFILE)
-	for suffix: String in [".json", ".json.tmp"]:
-		var path := "user://hints/" + PROFILE + suffix
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
 
 
 func _press(k: Key, down: bool) -> void:

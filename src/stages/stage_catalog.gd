@@ -220,7 +220,7 @@ static func by_id(stage_id: String, variant: StageVariant = null) -> StageDef:
 	var stage := _base(stage_id)
 	if stage == null or variant == null:
 		return stage
-	stage.variant = StageVariant.new(variant.seats, variant.classic)
+	stage.variant = StageVariant.for_stage(stage_id, variant.seats, variant.classic)
 	if variant.mode() == StageVariant.Mode.CLASSIC:
 		return stage
 	if not layouts.has(stage_id) or not StageVariant.valid_seats(variant.seats):
@@ -233,8 +233,8 @@ static func layout_for(
 	stage_id: String, players: PackedInt32Array, classic: bool = false
 ) -> StageVariant:
 	if classic:
-		return StageVariant.new([], true)
-	return StageVariant.new(players) if layouts.has(stage_id) else StageVariant.new()
+		return StageVariant.for_stage(stage_id, [], true)
+	return StageVariant.for_stage(stage_id, players if layouts.has(stage_id) else [])
 
 
 ## 参加者はローカルの人数から推測せず、ホストが指定した版・名簿を検査する。
@@ -246,7 +246,7 @@ static func decode_layout(stage_id: String, data: Dictionary) -> StageVariant:
 	var needs_seats := layouts.has(stage_id) and not classic
 	if not StageVariant.valid_seats(seats) or needs_seats == seats.is_empty():
 		return null
-	var variant := StageVariant.new(seats, classic)
+	var variant := StageVariant.for_stage(stage_id, seats, classic)
 	return variant if variant.matches(stage_id, data) and _base(stage_id) != null else null
 
 

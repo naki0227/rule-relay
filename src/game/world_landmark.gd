@@ -19,6 +19,7 @@ const NAMES := {
 	Biome.Id.FLOWER: "RoseArbor",
 	Biome.Id.SNOW: "Glacier",
 	Biome.Id.CLOUD_RAINBOW: "SkyHarp",
+	Biome.Id.WATER_CLOUD: "CloudAqueduct",
 	Biome.Id.CLOCKWORK: "Clocktower",
 	Biome.Id.NIGHT: "Orrery",
 	Biome.Id.GREENHOUSE: "LilyPavilion",
@@ -126,6 +127,8 @@ func _draw(id: int) -> void:
 			_glacier()
 		Biome.Id.CLOUD_RAINBOW:
 			_harp()
+		Biome.Id.WATER_CLOUD:
+			_aqueduct()
 		Biome.Id.CLOCKWORK:
 			_clock()
 		Biome.Id.NIGHT:
@@ -161,6 +164,16 @@ func _arc(p: Vector3, r: float, thick: float, c: Color, end: float = TAU, tilt: 
 		var overlap := (pt - prev).normalized() * thick * .08
 		BiomeSky.beam(_st, prev - overlap, pt + overlap, thick, c)
 		prev = pt
+
+
+## 青い水路の下を支える白い二連のアーチ。頂の虹の竪琴とは違う遠景。
+func _aqueduct() -> void:
+	for x: float in [-5.5, 0.0, 5.5]:
+		_tower(Vector3(x, 0.0, 0.0), [[0, 1.3, ICE], [5.2, 0.7, IVORY]], 10)
+	for x: float in [-2.75, 2.75]:
+		_arc(Vector3(x, 4.3, 0), 2.75, 0.85, IVORY, PI)
+	BiomeSky.beam(_st, Vector3(-6.0, 7.4, 0.0), Vector3(6.0, 7.4, 0.0), 0.65, TEAL)
+	BiomeSky.beam(_st, Vector3(6.0, 7.4, 0.0), Vector3(7.0, 0.0, 0.0), 0.42, ICE)
 
 
 func _mill() -> void:

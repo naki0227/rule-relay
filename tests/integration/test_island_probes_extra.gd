@@ -191,22 +191,14 @@ func test_gate_garden_ground_dash_with_the_rule_does_not_cross_the_east_gap() ->
 	assert_false(w.activated.has("east_bell"), "the east bell is still silent")
 
 
-## 決まりを持ったまま（グローブを外して）ゴールの窪みに降りると、自力では出られない。
-## ただし禁止を足もとへ渡せば跳んで出られるので、詰まない。
+## ゴールの窪みの脱出だけを分離する。元の出口条件を満たさず、禁止を床に貸して段を上がれる。
+## 確認用の開始地点を窪みにする。通常配置の社への道は test_world_depth で別に通す。
 func test_gate_garden_hollow_with_the_rule_is_escapable() -> void:
 	await _enter(StageCatalog.GARDEN_ID)
-	await _pick_and_wear(Vector3(-11.5, 0.0, 5.5), RuleVessel.Part.HANDS)
-	await _walk_route(
-		[
-			Vector3(-9.5, 0.0, -6.5),
-			Vector3(-9.5, 2.0, -8.8),
-			Vector3(-4.5, 2.0, -14.5),
-			Vector3(-4.5, 4.0, -17.0),
-		]
-	)
-	await _walk_into_goal()
-	var gloves := w.ledger.equipped_vessel(RuleVessel.Part.HANDS, _me().player_id)
-	assert_true(w.ledger_actions.unequip(gloves.id), "took the gloves off")
+	_me().global_position = Vector3(0.5, 3.02, -22.5)
+	_me().velocity = Vector3.ZERO
+	await wait_physics_frames(10)
+	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id))
 	var out := Vector3(-3.5, 4.0, -22.5)
 	assert_false(await _try_walk_to(out, 0.35, 180), "stuck in the hollow with the rule")
 	_hand_off_ban(JUMP, place_probe_pad(w, Vector3i(0, 2, -23)))

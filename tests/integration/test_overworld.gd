@@ -93,10 +93,15 @@ func test_a_rescued_creature_moves_into_the_town_after_the_clear() -> void:
 
 func test_overworld_loadout_has_unlocked_abilities() -> void:
 	await _enter(StageCatalog.HUB_ID)
-	assert_eq(_slot_of(THROW), -1, "no throw before the bell valley")
+	assert_eq(_slot_of(THROW), -1, "no throw before the chapter-three nut toss")
 	assert_false(w.ledger.player_can(RuleAction.Kind.HIGH_JUMP))
 	_clear(StageCatalog.BELL_ID)
 	_clear(StageCatalog.HILL_ID)
+	await _enter(StageCatalog.HUB_ID)
+	assert_eq(_slot_of(THROW), -1, "W1 and W2 clears unlock no gear")
+	assert_false(w.ledger.player_can(RuleAction.Kind.HIGH_JUMP))
+	_clear("w4_nut_toss")
+	_clear(StageCatalog.GARDEN_ID)
 	await _enter(StageCatalog.HUB_ID)
 	assert_ne(_slot_of(THROW), -1, "throw is on the hotbar")
 	assert_true(w.ledger.player_can(RuleAction.Kind.HIGH_JUMP), "boots are worn in the overworld")

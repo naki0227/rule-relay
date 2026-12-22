@@ -24,7 +24,7 @@ static func warp(stage: StageDef) -> void:
 	VariantKit.hint(stage, Vector3(19.5, 2, 1.5), "push", "D", "北の秤は２列。こちらから石を送り返してもいい")
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-5.5, 0, 6.5), Vector3(-5.5, 0, -11.5))
-		# 受け手は風船を空中で使う。送り手は石一段＋片道ワープでも東へ行ける。
+		# 送り手は石一段＋片道ワープでも東へ行ける。
 		for x in range(5):
 			LayoutTerrain.shelf(stage, x, -11, x, -10, x + 1)
 		LayoutTerrain.shelf(stage, 5, -11, 6, -10, 5)
@@ -34,7 +34,7 @@ static func warp(stage: StageDef) -> void:
 		)
 		VariantKit.hint(stage, Vector3(-5.5, 0, -11.5), "push", "D", "出口の箱を岩の足元へ。仲間の着地点を空けよう")
 	else:
-		LayoutTerrain.shelf(stage, 6, -3, 7, -2, 5)
+		LayoutTerrain.shelf(stage, 6, -3, 10, -2, 5)
 		VariantKit.hint(stage, Vector3(-6.5, 0, 5.5), "push", "D", "箱を先に送ろう。出口がふさがったら横から押そう")
 
 
@@ -75,7 +75,7 @@ static func peak(stage: StageDef) -> void:
 		VariantKit.latched_bridge(
 			stage, "spire_link", Vector2i(9, -11), Vector2i(8, 2), 4, ["spire_bell"]
 		)
-		VariantKit.hint(stage, Vector3(20.5, 0, 0.5), "signal", "F", "石を寄せたら近くの鐘。高台の風船を渡せるよ")
+		VariantKit.hint(stage, Vector3(20.5, 0, 0.5), "signal", "F", "石を寄せたら近くの鐘。高台のダッシュを渡せるよ")
 	else:
 		LayoutTerrain.shelf(stage, -15, -16, -15, -14, 1)
 		VariantKit.hint(stage, Vector3(5.5, 0, 10.5), "push", "D", "石を東へ送り、転送先の鐘で跳ねさせよう")

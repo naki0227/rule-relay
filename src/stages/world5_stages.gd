@@ -136,21 +136,10 @@ static func ice_garden() -> StageDef:
 	return def
 
 
-## 5-5 札の受け渡し（目安 12 分・仮）。南の庭（0）・生け垣（3）・中の原（0）・北の台地（2）。
-## 生け垣の門（扉 A）は、東の小島の「重い」石が板を押している間は閉じている（逆の扉）。台地への階段の
-## 扉 B は、南の庭の小山の板（4 人分の重さ）が押されている間だけ開く。
-## 新しいこと（組み合わせ）: 札を遠くの石・生き物へ渡す × 重い × 重さの板。
-## - 扉 A: 小島の石は谷（幅 5）の向こうで、F（触る距離）が届かない。
-##   (1) もこもこに付いた「重い禁止」の札を回収し、投げる届き方で石へ投げ渡す → 石が軽くなり門が開く
-##   (2) ダッシュを拾い、跳んでから空中でダッシュして小島へ渡り、石の「重い」を F で回収する
-## - 扉 B: もこもこに「重い」・移動・ジャンプを渡すと、願いどおり小山（いちばん高い所）へ跳び乗り、
-##   4 人分の重さで板を押す。重いは庭のおもり（拾える物）か、小島の石から回収したもの
-## 願いを持つ動物: 南の庭のもこもこ。願いは「高いところへ行きたい」（「重い禁止」の札を持っている）。
-##   小山の上にいることがクリアの条件。
-## 協力の近道: 仲間の W で W×2（速さ 2 倍）にすれば、ダッシュを拾わずに幅 5 を走って跳べる。
-## ゴール: 台地の奥（北）の窪み（高さ 1、5×2）。
+## 5-5: 対岸の石を板からどかし、生け垣を開く。投げて押すか、ダッシュで渡って近くから押せる。
+## ひつじは小山の板に残し、階段の扉を支えてもらう。重い能力を使わず、二つの板の意味を交換する。
 static func sign_relay() -> StageDef:
-	var def := StageParts.base(RELAY_ID, "札の受け渡し", 12)
+	var def := StageParts.base(RELAY_ID, "向こう岸の石", 12)
 	var m := IslandMap.blank(Vector2i(-16, -30), 38, 44)
 	m.fill(-12, -2, 12, 11, 0)
 	m.fill(-12, -4, 12, -3, 3)
@@ -162,19 +151,17 @@ static func sign_relay() -> StageDef:
 	# 東の小島（谷の幅 5）
 	m.fill(18, 3, 20, 6, 0)
 	var goal := OpenIslands.goal_hollow(m, -2, -27, 2, -26)
-	var heavy := StageParts.lift(def, m, Vector2i(19, 4), "heavy_stone", StageParts.STONE_COLOR)
-	heavy.tokens.append(StageDef.TokenSpec.new(RuleAction.Kind.HEAVY))
+	StageParts.stone(def, "heavy_stone", Vector3i(19, 0, 4))
 	def.terrain_boxes = m.boxes()
 	var lamb := StageParts.animal(def, "relay_lamb", Vector3(-9.5, 0.0, 6.5))
 	lamb.look = Creature.MODEL_KIT
-	StageParts.sign(lamb.tokens, RuleAction.Kind.HEAVY)
 	var mech := def.mechanisms
-	var island_plate := MechanismSpecs.PlateSpec.new("island_plate", Vector3i(19, -1, 4))
-	island_plate.required_weight = 2
+	var island_plate := MechanismSpecs.PlateSpec.new("island_plate", Vector3i(19, 0, 4))
+	island_plate.required_weight = 1
 	var mound_plate := MechanismSpecs.PlateSpec.new(
 		"mound_plate", Vector3i(RELAY_MOUND.x, 1, RELAY_MOUND.y)
 	)
-	mound_plate.required_weight = 4
+	mound_plate.required_weight = 1
 	mech.plates = [island_plate, mound_plate]
 	var hedge_gate := MechanismSpecs.DoorSpec.new(
 		"hedge_gate", Vector3i(-1, 0, -4), ["island_plate"]
@@ -186,7 +173,6 @@ static func sign_relay() -> StageDef:
 	)
 	stair_gate.size = Vector3i(3, 2, 1)
 	mech.doors = [hedge_gate, stair_gate]
-	StageParts.item(def, RuleAction.Kind.HEAVY, Vector3(-4.5, 0.0, 8.5))
 	StageParts.item(def, RuleAction.Kind.DASH, Vector3(8.5, 0.0, 9.5))
 	def.spawn_points = StageParts.spawns(Vector3(0.0, 0.0, 8.5))
 	def.checkpoints = [Vector3(3.5, 0.0, 8.5), Vector3(5.5, 0.0, -8.5)]

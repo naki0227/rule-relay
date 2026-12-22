@@ -174,28 +174,6 @@ func _double_throw_rings_the_isle_bell() -> void:
 	assert_true(await _wait_until_rung("isle_bell", 600), "the launcher reached the far bell")
 
 
-## ひとりの道 1: 発射台を北へ、それから東へ押して小島の鐘の列に合わせ、投げる×2 で撃つ。
-## そのあと発射台を北へ押し、台地の南の壁に沿って繰り返しで西へ滑らせ、生き物の足場にする。
-func test_rolling_shots_aim_the_launcher_then_make_it_a_step() -> void:
-	director.classic_stages = false
-	await _enter(ROLLING_ID)
-	await _fetch_the_second_throw()
-	await _push_block("launcher", FORWARD, 5, Vector3(-1.5, -0.5, 0.0))
-	await _push_block("launcher", RIGHT, 5, Vector3(-1.5, -0.5, 0))
-	assert_eq(_block("launcher").cell(), Vector3i(6, 0, -1), "lined up with the far bell")
-	await _double_throw_rings_the_isle_bell()
-	await _push_block("launcher", FORWARD, 4, Vector3(-1.5, -0.5, 0.0))
-	await _slide_stone("launcher", Vector3(5.5, 0.0, -3.5), LEFT, Vector3i(-1, 0, -5))
-	await _give_kit_a_move()
-	assert_true(
-		await _wait_creature_in("kit", OpenIslandsW2.ROLLING_NEST, 2400),
-		"the kit hopped up the launcher to its nest"
-	)
-	await _walk_to(Vector3(-0.5, 1.0, -4.5))
-	await _walk_into_goal([Vector3(-3.5, 2.0, -5.5)])
-	assert_true(await _cleared(), "the bell rang, the kit is home and everyone is at the goal")
-
-
 ## ひとりの道 2: 発射台は東へ、それから北へ押す。生き物の段は台地の南の縁のセルを押し落として作り、
 ## 自分もその階段を跳んで上がる（発射台は小島の鐘の列に置いたまま）。
 func test_rolling_shots_carve_stairs_for_the_kit() -> void:

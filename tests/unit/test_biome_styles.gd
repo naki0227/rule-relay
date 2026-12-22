@@ -1,5 +1,5 @@
 extends TestCase
-## ワールドごとの見た目の値（Biome・BiomeStyle・BiomeDecor。docs/adr/0026）: 10 のバイオームが作り込まれていて、
+## ワールドごとの見た目の値（Biome・BiomeStyle・BiomeDecor。docs/adr/0026）: 11 のバイオームが作り込まれていて、
 ## 大きな面に鮮やかな赤・だいだいを使わず、ルールの色（禁止・選択の夕日・はちみつ・鐘の光の柱）が地面と空の上で
 ## 見分けられ、ワールドどうしがはっきり違うこと。
 

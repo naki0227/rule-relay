@@ -12,8 +12,41 @@ const H := RuleAction.Kind.HEAVY
 
 static func foot(stage: StageDef) -> void:
 	_air(stage, 10)
+	_foot_leeward_bridge(stage)
 	CampaignKit.stone(stage, "foot_step", Vector3i(-4, 0, -23))
 	VariantKit.hint(stage, Vector3(1.5, 0, -22.5), "lend", "左クリック", "段か台を使って登り、木の実を鐘へ")
+
+
+## 風の向こうに着くことと、資材を風下の橋に届かせることは別。
+## 西は風下を読み、重いを外した箱を風筋に移す。東は岩の角を回し、同じ橋を支える。
+static func _foot_leeward_bridge(stage: StageDef) -> void:
+	var weights := PackedStringArray(["wind_weight", "lee_weight"])
+	if not VariantKit.coop(stage):
+		LayoutTerrain.cut(stage, -16, -20, 10, -17)
+		CampaignKit.stone(stage, "wind_box", Vector3i(-12, 0, -15))
+		VariantKit.plate(stage, "wind_weight", Vector3i(-7, 0, -14))
+		CampaignKit.bridge(stage, "waiting_path", Vector2i(-8, -20), Vector2i(3, 4), 0, weights)
+	else:
+		stage.block("wind_box").cell = Vector3i(-12, 0, -15)
+		for plate in stage.mechanisms.plates:
+			if plate.key == "wind_weight":
+				plate.cell = Vector3i(-7, 0, -14)
+				plate.required_weight = 1
+		for door in stage.mechanisms.doors:
+			if door.key == "waiting_path":
+				door.sources = weights
+				door.mode = MechanismSpecs.DoorMode.HELD
+	stage.block("wind_box").tokens.append(StageDef.TokenSpec.new(H))
+	stage.nature.add_wind(Vector3i(-12, 0, -14), Vector3i(-8, 3, -14), Vector3i(1, 0, 0))
+	CampaignKit.stone(stage, "lee_box", Vector3i(3, 0, -16))
+	VariantKit.plate(stage, "lee_weight", Vector3i(2, 0, -15))
+	LayoutTerrain.shelf(stage, 3, -15, 3, -15, 1)
+	VariantKit.support(stage, weights, "風下へ重りを送り、橋を支える")
+	stage.hint_spots = stage.hint_spots.filter(
+		func(h: StageDef.HintSpot) -> bool: return h.text.find("その場で取り戻せる") < 0
+	)
+	VariantKit.hint(stage, Vector3(-12.5, 0, -15.5), "recall", "F・S", "重いを外し、箱を風の筋へ。風の終点が橋の板")
+	VariantKit.hint(stage, Vector3(3.5, 0, -14.5), "push", "A・S", "東では岩を角から回して、空いている板へ")
 
 
 ## 7-1, 7-6: 滑空側が尾根、尾根側が次の広場を開く。
@@ -137,8 +170,40 @@ static func river(stage: StageDef) -> void:
 		)
 	_river(stage, 1, 0, 16)
 	_river_headwall(stage)
+	_river_mooring(stage)
 	CampaignKit.stone(stage, "terrace_step", Vector3i(4, 1, -19))
-	VariantKit.hint(stage, Vector3(4.5, 1, -17.5), "push", "W", "石を北へ寄せると、台を使わなくても登れる")
+	VariantKit.hint(stage, Vector3(4.5, 1, -19.5), "push", "W", "石を北へ寄せると、台を使わなくても登れる")
+
+
+## 水路の出口を支える二つの方法。泳ぐことではなく、資材を係留所か北岸の板に届ける。
+static func _river_mooring(stage: StageDef) -> void:
+	var moorings := PackedStringArray(["raft_moor", "dock_board"])
+	VariantKit.plate(stage, "raft_moor", Vector3i(15, 0, -3))
+	if VariantKit.coop(stage):
+		stage.block("dock_box").cell = Vector3i(14, 1, -13)
+		for plate in stage.mechanisms.plates:
+			if plate.key == "dock_board":
+				plate.cell = Vector3i(12, 1, -15)
+		for door in stage.mechanisms.doors:
+			if door.key == "shore_path":
+				door.sources = PackedStringArray(["river_bell", "raft_moor", "dock_board"])
+			elif door.key == "islet_link":
+				door.sources = moorings
+	else:
+		CampaignKit.stone(stage, "dock_box", Vector3i(14, 1, -13))
+		VariantKit.plate(stage, "dock_board", Vector3i(12, 1, -15))
+	LayoutTerrain.shelf(stage, 14, -14, 14, -14, 2)
+	LayoutTerrain.cut(stage, -10, -18, 19, -16)
+	var path := CampaignKit.bridge(
+		stage, "sluice_path", Vector2i(0, -18), Vector2i(5, 3), 1, moorings
+	)
+	path.cell.y = floori(Tuning.FALL_LIMIT_Y) - 1
+	path.size.y = 1 - path.cell.y
+	VariantKit.support(stage, moorings, "川の係留所か北岸の板に重りを残す")
+	stage.checkpoints[1] = Vector3(13.5, 1, -12.5)
+	VariantKit.hint(stage, Vector3(-6.5, 1, 1.0), "lend", "W", "岸から筏に貸し、後ろ向きに乗って押し出そう")
+	VariantKit.hint(stage, Vector3(16.5, 1, -2.5), "push", "W", "流れの先で岸に降り、筏を北の係留板へ")
+	VariantKit.hint(stage, Vector3(13.5, 1, -12.5), "push", "A・W", "泳いだら石を回して北岸の板へ。同じ橋がつながる")
 
 
 ## 川を渡ったら、右の水食洞を横切るか左の二段岩へ。祭りの川とは違う地形。
