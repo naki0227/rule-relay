@@ -33,6 +33,7 @@ func _initialize() -> void:
 			)
 			if n > 1:
 				_check(stage.spawn_points == reference.spawn_points, label + " co-op roles")
+				_check(stage.spatial_arrival_route.is_empty(), label + " no moved co-op approach")
 			elif stage.spawn_point(0) != reference.spawn_point(0):
 				arrivals += 1
 			for p: Vector3 in stage.spawn_points + stage.checkpoints:
@@ -44,6 +45,8 @@ func _initialize() -> void:
 				_check(not _solid(stage, cell), label + " arrival/recovery clearance " + str(cell))
 			for ramp in stage.spatial_ramps:
 				_check_ramp(stage, ramp, label)
+			if not stage.spatial_arrival_route.is_empty():
+				_check_approach(stage, label)
 			count += 1
 	for message in _failures:
 		push_error(message)
@@ -54,6 +57,27 @@ func _initialize() -> void:
 		)
 	)
 	quit(0 if _failures.is_empty() and count == 228 else 1)
+
+
+func _check_approach(stage: StageDef, label: String) -> void:
+	var from := stage.spawn_point(0)
+	for waypoint in stage.spatial_arrival_route:
+		_check(is_equal_approx(waypoint.y, from.y), label + " flat arrival corridor")
+		var steps := maxi(1, ceili(from.distance_to(waypoint) * 8.0))
+		for i in range(steps + 1):
+			var at := from.lerp(waypoint, float(i) / steps)
+			for side: Vector3 in [
+				Vector3.ZERO, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK
+			]:
+				var cell := Vector3i((at + side * PlayerAvatar.RADIUS).floor())
+				if (
+					not _solid(stage, cell + Vector3i.DOWN)
+					or _solid(stage, cell)
+					or _solid(stage, cell + Vector3i.UP)
+				):
+					_check(false, label + " obstructed arrival corridor " + str(cell))
+					break
+		from = waypoint
 
 
 func _check_ramp(stage: StageDef, ramp: Array, label: String) -> void:
