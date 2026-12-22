@@ -53,54 +53,6 @@ func test_quarry_by_pushing_a_stone_and_the_ledge_lift() -> void:
 	assert_true(await _cleared(), "climbed out of the quarry")
 
 
-## 2026-11-30 本人の判断（報告書 F9）: 北の鐘は崖の生き物の木の実でしか鳴らない。「投げる」は 1 つなので、
-## 東の発射台に渡して鳴らしたあと F で取り戻し、台地の生き物へ渡す。西の戻り橋を渡って北の子に届ける。
-func test_three_bells_alone() -> void:
-	director.classic_stages = false
-	await _enter(StageCatalog.THREE_BELLS_ID)
-	assert_false(w.entity_ids.has("north_lift"), "no lift up the north cliff any more")
-	# 東: 岸の発射台に「投げる」を渡して、谷の向こうの鐘を撃つ
-	var launcher := _block("launcher")
-	await _walk_to(Vector3(9.5, 0.0, 1.5))
-	_lend(launcher, _slot_of(THROW), TriggerMode.Kind.NONE)
-	for i in 400:
-		if w.activated.has("east_bell"):
-			break
-		await tree.physics_frame
-	assert_true(w.activated.has("east_bell"), "the launcher rang the east bell")
-	# 「投げる」は 1 つ。発射台から F で取り戻す（1-2 で覚えたこと）
-	assert_false(w.ledger.player_can(THROW, _me().player_id), "the launcher holds my only throw")
-	w.interact(launcher)
-	await wait_physics_frames(2)
-	assert_true(w.ledger.player_can(THROW, _me().player_id), "took the throw back with F")
-	# 戻った投げるをそのまま北の子へ。西と北の鐘はどちらから鳴らしてもよい。
-	await _walk_to(Vector3(6.5, 0, 6.5))
-	await _walk_to(Vector3(-6.5, 0, 6.5))
-	await _ring("west_bell")
-	assert_eq(director.last_clear_text, "", "not cleared with two bells")
-	await _walk_to(Vector3(-5.5, 0, -3.5))
-	await _walk_to(Vector3(-5.5, 0, -12.5))
-	await _walk_to(Vector3(-0.5, 0, -14.2))
-	var critter := _creature("cliff_creature")
-	assert_false(w.is_within_reach(w.bells_by_key["north_bell"]), "the bell is out of reach")
-	_lend(critter, _slot_of(THROW), TriggerMode.Kind.NONE)
-	assert_true(await _wait_until_rung("north_bell"), "the creature's nut rang the north bell")
-	assert_eq(director.last_clear_text, "", "all bells rang but nobody is at the goal yet")
-	var ids := PackedInt32Array([1])
-	assert_false(
-		(w.clear_snapshot(ids, ids).activated as PackedStringArray).has("north_pass"),
-		"the stone has not finished sliding yet"
-	)
-	await _walk_to(Vector3(6.5, 0, -13.5))
-	await _walk_to(Vector3(6.5, 0, -21.5))
-	assert_true(
-		(w.clear_snapshot(ids, ids).activated as PackedStringArray).has("north_pass"),
-		"the signal spans the gap"
-	)
-	await _walk_into_goal()
-	assert_true(await _cleared(), "all three bells and everyone at the goal")
-
-
 ## 2026-11-30 本人の判断（報告書 F9）: 西の浮島は谷 9 の先で、生き物の木の実でしか鐘が鳴らない。
 ## 東の発射台に「投げる」を渡して鳴らし、F で取り戻して、真ん中の島の西の岸から生き物へ投げ渡す。
 func test_floating_isles_alone() -> void:

@@ -13,7 +13,7 @@ func before_each() -> void:
 ## 鐘の雲で、願いの動物にグローブと D を渡して高い岩へ登らせる。
 func _climber(extra: Array[int] = []) -> void:
 	await _walk_to(Vector3(-5.5, 1.0, -12.4), 0.4)
-	var slots: Array[int] = [_slot_of(CLIMB), _slot_of(RIGHT)]
+	var slots: Array[int] = [_slot_of(JUMP), _slot_of(RIGHT)]
 	slots.append_array(extra)
 	await _give_creature("cloud_wish", slots)
 	assert_true(await _wait_wish("cloud_wish"), "it climbed its tall rock")
@@ -41,7 +41,7 @@ func test_cloud_corridor_signal_shuttles_and_the_nut() -> void:
 	)
 	assert_true(await _wait_shuttle_at("harbor_north", Vector3i(-3, 0, 0)), "carried to the cloud")
 	await _walk_to(Vector3(-2.5, 1.0, -1.5), 0.35, 120)
-	await _pick(Vector3(-4.5, 1.0, -3.5), CLIMB)
+	await _pick(Vector3(-4.5, 1.0, -3.5), JUMP)
 	await _ride(
 		"cloud_shuttle",
 		Vector3(3.5, 1.0, -5.4),
@@ -61,19 +61,24 @@ func test_cloud_corridor_signal_shuttles_and_the_nut() -> void:
 ## 発射台を S で 1 マス押して「投げる」→ 東の小島の鐘を撃ち続け、橋が架かったまま → 動物にグローブと D。
 func test_cloud_corridor_dash_hops_and_the_launcher() -> void:
 	await _enter(ID)
-	await _pick(Vector3(3.5, 1.0, 6.5), DASH)
-	assert_true(
-		await _ground_dash_across(Vector3(6.6, 1.0, 6.5), Vector3(9.5, 1.0, 6.5)),
-		"to the east cloud"
+	assert_eq(_slot_of(JUMP), -1, "no jump on the clouds")
+	await _ring("harbor_bell")
+	await _ride(
+		"harbor_south",
+		Vector3(-2.5, 1.0, 4.4),
+		Vector3i(-3, 0, 3),
+		Vector3i(-3, 0, 2),
+		Vector3(-2.5, 1.0, 1.5)
 	)
-	await _walk_to(Vector3(9.4, 1.0, -2.5), 0.2)
-	assert_true(
-		await _ground_dash_across(Vector3(9.3, 1.0, -2.5), Vector3(5.5, 1.0, -2.5)), "to the cloud"
-	)
-	await _pick(Vector3(-4.5, 1.0, -3.5), CLIMB)
-	assert_true(
-		await _ground_dash_across(Vector3(-0.5, 1.0, -5.7), Vector3(-0.5, 1.0, -9.5)),
-		"to the bell cloud"
+	assert_true(await _wait_shuttle_at("harbor_north", Vector3i(-3, 0, 0)), "carried to the cloud")
+	await _walk_to(Vector3(-2.5, 1.0, -1.5), 0.35, 120)
+	await _pick(Vector3(-4.5, 1.0, -3.5), JUMP)
+	await _ride(
+		"cloud_shuttle",
+		Vector3(3.5, 1.0, -5.4),
+		Vector3i(3, 0, -7),
+		Vector3i(3, 0, -8),
+		Vector3(3.5, 1.0, -9.5)
 	)
 	var launcher := _block("launcher")
 	await _walk_to(Vector3(4.5, 1.0, -10.6), 0.3)

@@ -9,7 +9,14 @@ func test_every_layout_has_a_stable_identity_and_a_valid_start_for_each_party() 
 		var original := StageCatalog.by_id(key)
 		var solo := StageCatalog.by_id(key, StageCatalog.layout_for(key, [1]))
 		var multi := StageCatalog.by_id(key, StageCatalog.layout_for(key, [1, 2]))
-		assert_true(solo.terrain_boxes != multi.terrain_boxes, key + " has two maps")
+		# 一部は壁を増やすのでなく、同じ谷を挟んで別の作業から始める。鏡写しの同じ役割にはしない。
+		if solo.terrain_boxes == multi.terrain_boxes:
+			assert_ne(solo.spawn_point(0), multi.spawn_point(1), key + " starts apart in co-op")
+			assert_gt(
+				multi.spawn_point(0).distance_to(multi.spawn_point(1)),
+				3.0,
+				key + " has distinct starting positions for the two roles"
+			)
 		for n in range(1, StageDef.MAX_PLAYERS + 1):
 			var ids := PackedInt32Array([1, 2, 3, 4]).slice(0, n)
 			var layout := StageCatalog.layout_for(key, ids)

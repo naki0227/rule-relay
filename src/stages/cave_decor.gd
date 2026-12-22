@@ -70,6 +70,12 @@ const SETS := {
 		["decor_rainbow_crystal", -1.4, -4.6, true, 0.8, 1.1],
 		["decor_cloud_puff", 1.8, -4.6, true, 1.6, 1.2],
 	],
+	# 頂の入口には虹の結晶と星を並べ、手前の雲の口と見分ける。
+	"w8":
+	[
+		["decor_rainbow_crystal", 2.9, 0.8, false, 0.25, 1.0],
+		["decor_star_crystal", -1.6, -4.2, true, 0.7, 1.0],
+	],
 	# 管の付いた洞くつ: 口の両わきに真鍮の管、上に歯車
 	"o1":
 	[

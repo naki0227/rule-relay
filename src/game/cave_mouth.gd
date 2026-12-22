@@ -26,7 +26,8 @@ const GLOW := {
 	"w4": Color("#c8f08a"),
 	"w5": Color("#ffc4e6"),
 	"w6": Color("#a9e4ff"),
-	"w7": Color("#fff2ff"),
+	"w7": Color("#a4ffe3"),
+	"w8": Color("#fff2ff"),
 	"o1": Color("#ffd27a"),
 	"o2": Color("#b9b4ff"),
 	"o3": Color("#b4f2a0"),
@@ -224,6 +225,8 @@ func _trim_mesh() -> ArrayMesh:
 		"w6":
 			_icicles(st, Color("#dff3ff"), rng)
 		"w7":
+			_icicles(st, Color("#a4ffe3"), rng)
+		"w8":
 			_rainbow(st)
 		"o1":
 			_pipes(st, Color("#c9a24a"))

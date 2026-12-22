@@ -24,6 +24,7 @@ const REGIONS := {
 	Biome.Id.FLOWER: ["花畑", Color("ffc5df")],
 	Biome.Id.SNOW: ["雪原", Color("d5ecff")],
 	Biome.Id.CLOUD_RAINBOW: ["虹", Color("ffe6f8")],
+	Biome.Id.WATER_CLOUD: ["水雲", Color("cceef3")],
 	Biome.Id.CLOCKWORK: ["工房", Color("eac399")],
 	Biome.Id.NIGHT: ["星夜", Color("cdc3ff")],
 	Biome.Id.GREENHOUSE: ["温室", Color("b1f1d3")],

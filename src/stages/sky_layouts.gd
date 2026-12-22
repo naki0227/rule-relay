@@ -71,9 +71,6 @@ static func floating(stage: StageDef) -> void:
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(4.5, 0, 2.5), Vector3(-4.5, 0, 2.5))
 		stage.loadouts = [VariantKit.moves([J, T]), VariantKit.moves([T]), VariantKit.moves()]
-		stage.world_items[0].position = Vector3(4.5, 0, 4.5)
-		stage.world_items[1].position = Vector3(2.5, 0, 4.5)
-		stage.world_items[2].position = Vector3(-2.5, 0, 4.5)
 		stage.terrain_boxes.append([Vector3i(-1, -1, 7), Vector3i(1, -1, 8), "rock"])
 		VariantKit.plate(stage, "summit_call", Vector3i(-4, 2, -7))
 		VariantKit.latched_bridge(
@@ -139,10 +136,13 @@ static func corridor(stage: StageDef) -> void:
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-3.5, 1, 6.5), Vector3(2.5, 1, 5.5))
 		stage.loadouts = [VariantKit.moves([T]), VariantKit.moves([T]), VariantKit.moves()]
-		stage.world_items[1].position = Vector3(0.5, 1, -4.5)
+		stage.world_items[0].position = Vector3(0.5, 1, -4.5)
 		stage.block("launcher").cell = Vector3i(5, 1, -14)
-		stage.bells.append(StageDef.BellSpec.new("harbor_return", Vector3(-2.5, 1, -1.5)))
+		stage.bells.append(StageDef.BellSpec.new("harbor_return", Vector3(-2.5, 1, -2.5)))
+		VariantKit.latched_bridge(
+			stage, "friend_walk", Vector2i(-5, 0), Vector2i(2, 4), 1, ["harbor_return"]
+		)
 		LayoutTerrain.shelf(stage, -5, -9, -4, -6, 1)
 		VariantKit.hint(stage, Vector3(4.5, 1, -13.5), "push", "S", "二つ手前に寄せて鐘と一直線に")
 	else:
-		VariantKit.hint(stage, Vector3(-4.5, 1, -3.5), "equip", "F", "グローブを雲の子に貸そう")
+		VariantKit.hint(stage, Vector3(-4.5, 1, -3.5), "equip", "F", "ジャンプを雲の子に貸そう")

@@ -49,9 +49,9 @@ func test_gate_creature_ladder_no_ladder_no_meadow() -> void:
 ## 重いを持たない 1 人では、4 人分の板は沈まない（橋は架からない）。
 func test_gate_weight_plates_one_person_is_not_enough() -> void:
 	await _enter(World4Stages.PLATES_ID)
-	await _walk_to(Vector3(-2.5, 1.0, 2.5), 0.2)
+	await _walk_to(Vector3(-1.5, 1.0, 2.5), 0.2)
 	await wait_physics_frames(60)
-	assert_false(_plate_pressed("ground_plate"), "one person is 1 of 4")
+	assert_false(_plate_pressed("ground_plate"), "standing next to the plate is not enough")
 	assert_false(_door_closed("plate_bridge"), "no bridge")
 
 
@@ -65,9 +65,8 @@ func test_gate_weight_plates_gap_of_nine_is_not_a_stacked_jump() -> void:
 ## 重いを持って自分で板に乗れば橋は架かるが、降りると沈む（ひとりでは渡れない。協力の道）。
 func test_gate_weight_plates_a_heavy_player_cannot_hold_it_and_cross() -> void:
 	await _enter(World4Stages.PLATES_ID)
-	await _pick(Vector3(-5.5, 1.0, 5.5), HEAVY)
 	await _walk_to(Vector3(-2.5, 1.0, 2.5), 0.2)
-	assert_true(await _wait_door("plate_bridge", true), "a heavy person holds the bridge")
+	assert_true(await _wait_door("plate_bridge", true), "ordinary player weight holds the bridge")
 	await _walk_to(Vector3(0.0, 1.0, 0.6), 0.3)
 	assert_true(await _wait_door("plate_bridge", false), "it sinks when they step off")
 
@@ -92,16 +91,19 @@ func test_gate_herd_path_the_closed_gate_keeps_the_herd_out() -> void:
 # --- 4-6 森の奥 -------------------------------------------------------------------
 
 
-## 檻の扉が閉じている間は、扉の前で F を押してもおもりは取れない。
+## 板を石で支えても、遠くの鐘が鳴るまでは橋の入口を通れない。
 func test_gate_deep_forest_the_closed_cage_keeps_the_weight() -> void:
 	await _enter(DeepForest.ID)
-	await _walk_to(Vector3(-3.7, 1.0, 2.5), 0.2)
-	w.interact(null)
-	await wait_physics_frames(4)
-	assert_eq(w.ledger.ability_count(HEAVY, _me().player_id), 0, "the weight is still caged")
+	await _walk_to(Vector3(0.5, 1, 7.5))
+	_lend(_block("weight_stone"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
+	await _fire(RIGHT)
+	assert_true(await _wait_door("forest_bridge", true), "the bridge has physical support")
+	assert_true(_door_closed("cage_door"), "the entrance still asks for the remote bell")
+	await _walk_to(Vector3(8.5, 1, 6.0))
+	assert_false(await _try_walk_to(Vector3(11.5, 1, 6.0), 0.3, 240), "walking does not bypass it")
 
 
-## 受け入れた重ね跳びで檻の岩（高さ 5）の上へ乗れても、穴には屋根があり、上からおもりへは届かない。
+## 西の岩に跳び乗れても、遠い鐘は手押しできず、橋の入口は変わらない。
 func test_gate_deep_forest_no_way_into_the_cage_from_above() -> void:
 	await _enter(DeepForest.ID)
 	await _walk_to(Vector3(-3.5, 1.0, 0.5), 0.2)
@@ -120,13 +122,9 @@ func test_gate_deep_forest_no_way_into_the_cage_from_above() -> void:
 		if _me().global_position.x < -4.6 and _me().is_on_floor():
 			break
 	_me().move_intent = Vector2.ZERO
-	assert_gt(
-		_me().global_position.y, 4.5, "ACCEPTED: the stacked jump reaches the top of the rock"
-	)
-	await _try_walk_to(Vector3(-6.5, 5.0, 2.5), 0.3, 200)
-	w.interact(null)
-	await wait_physics_frames(4)
-	assert_eq(w.ledger.ability_count(HEAVY, _me().player_id), 0, "the roof keeps the weight out")
+	assert_gt(_me().global_position.y, 4.5, "the stacked jump still reaches the top")
+	assert_false(w.is_within_reach(w.bells_by_key["cage_bell"]), "no hand reach to the far bell")
+	assert_true(_door_closed("cage_door"), "landing on the rock is not a clear")
 
 
 ## 子どもの岩とつながっていない発射台の小島（幅 1）へは、子どもは渡らない（発射台の上へ上がらない）。

@@ -68,13 +68,19 @@ func test_creature_ladder_slide_the_stone_into_a_step() -> void:
 ## 道 2（グローブ）: 窪みのブロックで東の段へ上がってグローブを取り、うさぎにグローブと D。
 func test_creature_ladder_gloves_from_the_ledge() -> void:
 	await _enter(World4Stages.LADDER_ID)
-	await _lift_up("ledge_lift", Vector3(4.5, 0.0, -1.5), Vector3(5.5, 2.0, -3.5))
-	await _pick(Vector3(7.5, 2.0, -3.5), CLIMB)
-	await _walk_to(Vector3(3.5, 0.0, -1.5))
-	await _walk_to(Vector3(-4.0, 0.0, -1.0), 0.4)
-	await _give_creature("bunny", [_slot_of(CLIMB), _slot_of(RIGHT)])
-	assert_true(await _wait_wish("bunny"), "the bunny climbed the cliff with the gloves")
-	assert_eq(_block("ladder_stone").cell(), Vector3i(-2, 0, -3), "the stone never moved")
+	await _walk_to(Vector3(-0.4, 0, -2.5), 0.3)
+	var stone := _block("ladder_stone")
+	for _i in 4:
+		_lend(stone, _slot_of(LEFT), TriggerMode.Kind.SINGLE_SHOT)
+		await _fire(LEFT)
+		if stone.cell().x > -6:
+			await _walk_to(stone.global_position + Vector3(1.6, 0, 1), 0.3)
+	assert_eq(stone.cell().x, -6, "four directed nudges make the same step")
+	await _walk_to(Vector3(-4.0, 0, -1.0), 0.4)
+	await _give_creature("bunny", [_slot_of(JUMP), _slot_of(RIGHT)])
+	assert_true(await _wait_wish("bunny"))
+	await _walk_to(Vector3(-4.5, 0, -2.5), 0.3)
+	await _recall_creature("bunny")
 	await _ladder_goal()
 
 
@@ -92,11 +98,10 @@ func _plates_cross_and_goal() -> void:
 ## 道 1: ひつじに重い・ジャンプ・A を渡す → 台の上の板を 1 匹で押す（4 人分）。ジャンプなしで渡る。
 func test_weight_plates_the_heavy_lamb_holds_the_bridge() -> void:
 	await _enter(World4Stages.PLATES_ID)
-	var heavy := await _pick(Vector3(-5.5, 1.0, 5.5), HEAVY)
 	await _walk_to(Vector3(7.5, 1.0, 3.0), 0.4)
-	await _give_creature("lamb", [heavy, _slot_of(JUMP), _slot_of(LEFT)])
+	await _give_creature("lamb", [_slot_of(JUMP), _slot_of(LEFT)])
 	assert_true(await _wait_wish("lamb"), "the lamb hopped onto its dais")
-	assert_true(await _wait_door("plate_bridge", true), "one heavy lamb is 4 people's weight")
+	assert_true(await _wait_door("plate_bridge", true), "one lamb supports the dais")
 	assert_true(_plate_pressed("dais_plate"), "the dais plate is down")
 	await _plates_cross_and_goal()
 
@@ -104,14 +109,12 @@ func test_weight_plates_the_heavy_lamb_holds_the_bridge() -> void:
 ## 道 2: 石に重いを渡して D の単発で板へ押す。ひつじにはジャンプと A だけ渡して台へ上げ、取り戻して渡る。
 func test_weight_plates_a_heavy_stone_on_the_ground_plate() -> void:
 	await _enter(World4Stages.PLATES_ID)
-	var heavy := await _pick(Vector3(-5.5, 1.0, 5.5), HEAVY)
 	var stone := _block("weight_stone")
 	await _walk_to(Vector3(-5.5, 1.0, 2.5), 0.3)
-	_lend(stone, heavy, TriggerMode.Kind.NONE)
 	_lend(stone, _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
 	await _fire(RIGHT)
 	assert_eq(stone.cell(), Vector3i(-3, 1, 2), "the heavy stone sits on the plate")
-	assert_true(_plate_pressed("ground_plate"), "the stone is 4 people's weight")
+	assert_true(_plate_pressed("ground_plate"), "the ordinary stone supports the plate")
 	await _walk_to(Vector3(7.5, 1.0, 3.0), 0.4)
 	await _give_creature("lamb", [_slot_of(JUMP), _slot_of(LEFT)])
 	assert_true(await _wait_wish("lamb"), "the lamb hopped onto its dais")

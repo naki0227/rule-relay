@@ -101,6 +101,7 @@ const PLOTS: Array = [
 	["w5", -11.5, 6.5, -1.0],
 	["w6", 6.5, 18.0, 270.0],
 	["w7", -2.0, 19.0, 0.0],
+	["w8", -16.0, 9.5, 0.0],
 	["o1", 21.5, -24.5, -1.0],
 	["o3", -11.5, 19.5, 180.0],
 ]
@@ -361,6 +362,15 @@ static func paths() -> Array[PackedVector2Array]:
 		PackedVector2Array(
 			[region("w6").plaza, Vector2(2.5, -55.0), Vector2(2.5, -64.0), region("w7").plaza]
 		),
+		PackedVector2Array(
+			[
+				region("w7").plaza,
+				Vector2(12.5, -71.5),
+				Vector2(19.5, -72.0),
+				Vector2(33.5, -72.0),
+				region("w8").plaza
+			]
+		),
 		# 鐘の扉: 北の通りから分かれて鐘の前へ、扉をくぐって庭（O1）へ
 		PackedVector2Array(
 			[
@@ -462,6 +472,11 @@ static func _build() -> Array[Region]:
 	w7.center = Vector2(2.0, -73.0)
 	w7.radius = Vector2(18.0, 10.0)
 	result.append(w7)
+	# W8 空の頂。W7の東の切れ目に橋ができるまで、離れた峰。
+	var w8 := _region("w8", 9, Vector2(40.0, -72.0))
+	w8.center = Vector2(46.0, -72.0)
+	w8.radius = Vector2(11.5, 7.0)
+	result.append(w8)
 	# O1 からくり工房（鐘の扉の庭。北東）。西の扉から入り、東の崖に管の付いた洞くつ
 	var o1 := _region("o1", 0, Vector2(29.0, -18.5))
 	o1.rect = Rect2i(18, -27, 26, 18)
@@ -561,6 +576,16 @@ static func _build_caves() -> Array[Cave]:
 			[
 				[Vector2(2.0, -79.0), Vector2(6.0, 3.5), MOUNTAIN_MIN],
 				[Vector2(2.0, -80.0), Vector2(3.0, 2.0), 6]
+			]
+		),
+		# W8 頂の東にある祭りの洞くつ。W7の洞くつをそのまま分けて残す。
+		_cave(
+			"w8",
+			Vector2i(48, -72),
+			w,
+			[
+				[Vector2(52.0, -71.5), Vector2(4.4, 4.5), MOUNTAIN_MIN],
+				[Vector2(53.0, -71.5), Vector2(2.6, 2.2), 6]
 			]
 		),
 		# O1 管の付いた洞くつ（庭の東の崖。口は西）

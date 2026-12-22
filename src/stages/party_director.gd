@@ -265,7 +265,7 @@ func overworld_state() -> OverworldState:
 func _def_for(new_stage_id: String, variant: StageVariant) -> StageDef:
 	if new_stage_id == StageCatalog.HUB_ID:
 		var hub := Overworld.build(overworld_state())
-		hub.variant = StageVariant.new([], classic_stages)
+		hub.variant = StageVariant.for_stage(StageCatalog.HUB_ID, [], classic_stages)
 		return hub
 	return StageCatalog.by_id(new_stage_id, variant)
 

@@ -168,6 +168,16 @@ static func is_region_open(
 ) -> bool:
 	if w.optional and not found.has(w.id):
 		return false
+	# 章を移った面のクリア・再訪を旧セーブから守る。新しい面の開放は進行条件を別に見る。
+	if _has_prerequisite(w, cleared):
+		return true
+	for s in w.slots:
+		if cleared.has(s.stage_id):
+			return true
+	return false
+
+
+static func _has_prerequisite(w: World, cleared: PackedStringArray) -> bool:
 	var needed := required_stage(w)
 	return needed == "" or cleared.has(needed)
 
@@ -181,6 +191,10 @@ static func is_stage_open(
 		return true  # 計画に無いステージ（試作など）は閉じない
 	var w := world(s.world_id)
 	if not is_region_open(w, cleared, found):
+		return false
+	if cleared.has(stage_id):
+		return true
+	if not _has_prerequisite(w, cleared):
 		return false
 	var before := previous_built(stage_id)
 	return before == null or cleared.has(before.stage_id)
@@ -206,7 +220,7 @@ static func lock_reason(
 	var w := world(s.world_id)
 	if w.optional and not found.has(w.id):
 		return "寄り道のワールド「%s」の秘密の入口を、広場で見つけると開きます" % w.display_name
-	if not is_region_open(w, cleared, found):
+	if not _has_prerequisite(w, cleared):
 		var needed := stage_name(required_stage(w))
 		return "「%s」をクリアすると、%s への道が開きます" % [needed, w.display_name]
 	return "「%s」をクリアすると開きます" % stage_name(previous_built(stage_id).stage_id)
@@ -243,6 +257,7 @@ static func _build() -> Array[World]:
 	result.append(_forest())
 	result.append(_garden())
 	result.append(_peaks())
+	result.append(_waters())
 	result.append(_summit())
 	# 寄り道のワールド（ステージの題・開き方は OptionalWorldPlan。docs/campaign-plan.md）
 	for id: String in OptionalWorldPlan.IDS:
@@ -281,7 +296,7 @@ static func _meadow() -> World:
 		w,
 		StageCatalog.RELAY_ID,
 		"みんなで回す",
-		"F でブロックの能力を取る・繰り返しのはねる台・仲間へ回す（受け渡し）",
+		"一つの跳ぶ力を回収し、石を寄せるか跳ね台に変える",
 		{"species": "lamb", "building": "ow_house"}
 	)
 	# 2026-11-21: 真ん中（1-3）を難しい新しいステージにし、丘の上の旗を 1-5 へ移した（docs/campaign-plan.md）
@@ -289,29 +304,29 @@ static func _meadow() -> World:
 		w,
 		"w1_lift_steps",
 		"持ち上げ台の段々",
-		"ブロックの W/A/S/D（石を単発で押す）→ 動物に移動とジャンプをあげて巣へ（ジャンプの数のやりくり）",
+		"どうぶつの跳ぶ力を借り、曲がる二段の道を作って返す",
 		{"hard": true, "species": "wish", "building": "ow_fountain"}
 	)
 	_slot(
 		w,
 		"w1_push_path",
 		"押し石の小道",
-		"金縁のブロックを押そう・まとめて渡す・生き物の道を作る",
+		"東西の溝と金縁の石。借りるか、ひなに跳ぶ力を残すか",
 		{"species": "kit", "tint": Color("#f3d9b8"), "building": "ow_stall"}
 	)
 	_slot(
 		w,
 		StageCatalog.HILL_ID,
 		"丘の上の旗",
-		"投げる（小島の動物へ S を投げ渡す）→ 装備（ブーツ・グローブ）と何通りもの道",
-		{"grants": "HIGH_JUMP", "species": "wish", "building": "ow_windmill"}
+		"二つの登り口。旗へ続く橋をどちらの側からでも支える",
+		{"species": "wish", "building": "ow_windmill"}
 	)
 	_slot(
 		w,
 		StageCatalog.QUARRY_ID,
 		"採石場",
-		"禁止（石のジャンプ禁止は上に立つ人にも効く・F で取って手放す）・禁止付きの持ち上げ台",
-		{"hard": true, "grants": "CLIMB", "species": "kit", "building": "ow_lookout"}
+		"低い作業場と高い棚で、橋の二つの区間を組み直す",
+		{"hard": true, "species": "kit", "building": "ow_lookout"}
 	)
 	return w
 
@@ -322,8 +337,8 @@ static func _bell_vale() -> World:
 		w,
 		StageCatalog.BELL_ID,
 		"鐘の谷",
-		"発射台に「投げる」を渡して鐘を鳴らす（禁止の初出）",
-		{"grants": "THROW", "species": "wish", "building": "ow_house"}
+		"手で鳴らす鐘と石の板で、別々の橋をつなぐ",
+		{"species": "wish", "building": "ow_house"}
 	)
 	_slot(
 		w,
@@ -336,14 +351,14 @@ static func _bell_vale() -> World:
 		w,
 		StageCatalog.THREE_BELLS_ID,
 		"三つの鐘の島",
-		"鐘 3 つを手分け・北の鐘は崖の生き物の木の実だけ（1 つの「投げる」を発射台と取り合う）",
+		"左右の鐘の向こうに続く道。板と石で北の鐘に近づく",
 		{"hard": true, "species": "wish", "building": "ow_fountain"}
 	)
 	_slot(
 		w,
 		"w2_rolling_shots",
 		"転がる玉",
-		"発射台そのものを押して狙いを合わせる・投げる×2 で遠くへ・発射台を生き物の段に",
+		"石を段と角のどちらから運ぶか。板が支える橋と鐘",
 		{"species": "kit", "building": "ow_stall"}
 	)
 	_slot(
@@ -357,7 +372,7 @@ static func _bell_vale() -> World:
 		w,
 		StageCatalog.WINDY_ID,
 		"風の尾根",
-		"札を取って繰り返し・風鈴の信号・装備（段の縁は押し出せない岩）",
+		"鐘の合図と一つずつ進む持ち上げ台。鞍部には橋を残す",
 		{"hard": true, "species": "wish", "building": "ow_windmill"}
 	)
 	return w
@@ -367,10 +382,10 @@ static func _floating() -> World:
 	var w := World.new("w3", "ふわふわ浮島", StageCatalog.WINDY_ID)
 	_slot(
 		w,
-		"w3_dash_beach",
-		"ダッシュの浜",
-		"ダッシュの初出: 谷を跳んでから空中でダッシュ",
-		{"grants": "DASH", "species": "bunny", "building": "ow_house"}
+		"w4_nut_toss",
+		"木の実投げ",
+		"投げるの初出。触れない向こう岸のどうぶつに、移動や投げる力を届かせる",
+		{"grants": "THROW", "species": "kit", "building": "ow_garden"}
 	)
 	_slot(
 		w,
@@ -383,7 +398,7 @@ static func _floating() -> World:
 		w,
 		StageCatalog.FLOATING_ID,
 		"浮島めぐり",
-		"谷の幅で跳ぶ・ダッシュ・ブーツ・発射台を使い分け・西の鐘は谷 9 越しに生き物へ「投げる」",
+		"橋を残しながら、発射台と対岸のどうぶつで三つの鐘を鳴らす",
 		{"hard": true, "species": "wish", "building": "ow_lookout"}
 	)
 	_slot(
@@ -404,7 +419,7 @@ static func _floating() -> World:
 		w,
 		"w3_cloud_corridor",
 		"雲の回廊",
-		"ダッシュ×往復足場×信号の長い組み合わせ",
+		"往復足場・信号・木の実と発射台で、離れた空の島をつなぐ",
 		{"hard": true, "species": "wish", "building": "ow_fountain"}
 	)
 	return w
@@ -414,16 +429,16 @@ static func _forest() -> World:
 	var w := World.new("w4", "けものの森", "w3_cloud_corridor")
 	_slot(
 		w,
-		"w4_nut_toss",
-		"木の実投げ",
-		"生き物に「投げる」を渡して木の実で鐘を鳴らす",
-		{"species": "kit", "building": "ow_garden"}
+		"w3_dash_beach",
+		"ダッシュの浜",
+		"ダッシュの初出。跳んでから空中で谷を越え、次の人へ回す",
+		{"grants": "DASH", "species": "bunny", "building": "ow_house"}
 	)
 	_slot(
 		w,
 		"w4_creature_ladder",
 		"生き物のはしご",
-		"生き物に移動と上がる手段を渡して導く",
+		"生き物の階段を用意してから、尾根を越える",
 		{"species": "bunny", "building": "ow_house"}
 	)
 	_slot(
@@ -437,8 +452,8 @@ static func _forest() -> World:
 		w,
 		"w4_weight_plates",
 		"重さの板",
-		"乗ると沈む板と「重い」（重い ×1 で 4 人分）",
-		{"grants": "HEAVY", "species": "lamb", "building": "ow_stall"}
+		"低い板と高い板を、石やどうぶつで支える",
+		{"species": "lamb", "building": "ow_stall"}
 	)
 	_slot(
 		w,
@@ -477,8 +492,8 @@ static func _garden() -> World:
 		w,
 		StageCatalog.GARDEN_ID,
 		"札の庭",
-		"全員ジャンプ禁止の庭で、持ったまま行くか手放すか",
-		{"hard": true, "species": "kit", "building": "ow_fountain"}
+		"ジャンプブーツの初出。跳ぶ力と札を置き換え、社へ帰り橋を残す",
+		{"hard": true, "grants": "HIGH_JUMP", "species": "kit", "building": "ow_fountain"}
 	)
 	_slot(
 		w,
@@ -490,8 +505,8 @@ static func _garden() -> World:
 	_slot(
 		w,
 		"w5_sign_relay",
-		"札の受け渡し",
-		"札を遠くの石・生き物へ渡す×重い×重さの板",
+		"向こう岸の石",
+		"向こう岸の石を板から外し、庭の板はどうぶつか身近な重さで支える",
 		{"species": "lamb", "building": "ow_garden"}
 	)
 	_slot(
@@ -510,8 +525,8 @@ static func _peaks() -> World:
 		w,
 		"w6_warp_stones",
 		"ワープの石",
-		"ワープの石（ブロックも移る）と、浮くの初出（風船）",
-		{"grants": "FLOAT", "species": "bunny", "building": "ow_house"}
+		"クライミンググローブの初出。ワープで箱を送るか、崖を登って受け入れ口を探す",
+		{"grants": "CLIMB", "species": "bunny", "building": "ow_house"}
 	)
 	_slot(
 		w,
@@ -524,22 +539,8 @@ static func _peaks() -> World:
 		w,
 		"w6_peak_bells",
 		"峰の鐘",
-		"ワープの石×信号（こだま石）×浮くの組み合わせ",
+		"ワープと鐘の合図。異なる高さの鐘に向かう道を開く",
 		{"hard": true, "species": "wish", "building": "ow_windmill"}
-	)
-	_slot(
-		w,
-		"w6_river_run",
-		"流れる川",
-		"流れの川を泳いで渡る・筏を押して流れに乗る",
-		{"grants": "SWIM", "species": "kit", "building": "ow_fountain"}
-	)
-	_slot(
-		w,
-		"w6_long_ridge",
-		"長い尾根",
-		"重い×風×水×浮くの持ち回り（長い道のり）",
-		{"species": "lamb", "building": "ow_stall"}
 	)
 	_slot(
 		w,
@@ -551,30 +552,70 @@ static func _peaks() -> World:
 	return w
 
 
+static func _waters() -> World:
+	var w := World.new("w7", "雲と水の峰", StageCatalog.EXPEDITION_ID)
+	_slot(
+		w,
+		"w6_river_run",
+		"流れる川",
+		"流れの川を泳いで渡る・筏を押して流れに乗る",
+		{"grants": "SWIM", "species": "kit", "building": "ow_fountain"}
+	)
+	_slot(
+		w,
+		"w6_long_ridge",
+		"長い尾根",
+		"泳ぎから滑空へ。浮く・重いを必要な区間で持ち替える",
+		{"grants": "FLOAT", "species": "lamb", "building": "ow_stall"}
+	)
+
+	_slot(
+		w,
+		"w7_summit_1",
+		"頂のふもと",
+		"空では浮き、尾根の風には重さ。別々の役割に使う",
+		{"hard": true, "grants": "HEAVY", "species": "bunny", "building": "ow_house"}
+	)
+	_slot(
+		w,
+		"w7_summit_2",
+		"雲の階段",
+		"空中ダッシュから滑空へ。浮く力と道を仲間に残す",
+		{"species": "lamb", "building": "ow_garden"}
+	)
+	_slot(
+		w,
+		"w7_summit_4",
+		"流れの上の鐘",
+		"泳ぐ・筏・滑空から川に合う道を選び、鐘から崖の上へ",
+		{"hard": true, "species": "kit", "building": "ow_stall"}
+	)
+	return w
+
+
 static func _summit() -> World:
-	var w := World.new("w7", "空の頂", StageCatalog.EXPEDITION_ID)
-	var titles: PackedStringArray = ["頂のふもと", "雲の階段", "風と札の塔", "流れの上の鐘", "みんなの橋", "頂の祭り"]
-	# 2026-11-21 ステージを作るときに詰めた（World7Stages / World7Finale。docs/campaign-plan.md の W7）
-	var gimmicks: PackedStringArray = [
-		"浮く×風（追い風に乗って空の谷を渡る）・突風の尾根と重い",
-		"浮く×ダッシュ（空中ダッシュから浮いて降りる）・生き物の重さで開く扉とワープの石",
-		"風で運ぶ木箱と 4 人分の板・突風の棚と重い・札・時の鐘と生き物",
-		"流れる川×浮く／泳ぐ×筏・小島の鐘を生き物の木の実で",
-		"重さの板 2 枚×範囲で渡す×生き物×ワープの石",
-		"すべての組み合わせの長い登り（最終ステージ・頂のお祝い）"
-	]
-	var kinds: PackedStringArray = ["bunny", "lamb", "wish", "kit", "lamb", "wish"]
-	var buildings: PackedStringArray = [
-		"ow_house", "ow_garden", "ow_windmill", "ow_stall", "ow_fountain", "ow_lookout"
-	]
-	for i in titles.size():
-		_slot(
-			w,
-			"w7_summit_%d" % (i + 1),
-			titles[i],
-			gimmicks[i],
-			{"hard": i == 2 or i == 5, "species": kinds[i], "building": buildings[i]}
-		)
+	var w := World.new("w8", "空の頂", "w7_summit_4")
+	_slot(
+		w,
+		"w7_summit_3",
+		"風と札の塔",
+		"風で運ぶ箱・重さの板・札・時の鐘を組み合わせる",
+		{"hard": true, "species": "wish", "building": "ow_windmill"}
+	)
+	_slot(
+		w,
+		"w7_summit_5",
+		"みんなの橋",
+		"二枚の板を支えたまま、動物・貸し渡し・ワープで合流",
+		{"hard": true, "species": "bunny", "building": "ow_house"}
+	)
+	_slot(
+		w,
+		"w7_summit_6",
+		"頂の祭り",
+		"風・水・札・足場の組み合わせ。最後は全員で頂へ",
+		{"hard": true, "species": "wish", "building": "ow_lookout"}
+	)
 	return w
 
 

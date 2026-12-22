@@ -37,13 +37,9 @@ static func title(id: String) -> String:
 	return "ひみつの温室"
 
 
-static func opened_by(id: String) -> String:
-	match id:
-		"o1":
-			return StageCatalog.WINDY_ID
-		"o2":
-			return "w3_cloud_corridor"
-	return StageCatalog.FORT_ID
+static func opened_by(_id: String) -> String:
+	# 従来の秘密入口はそのまま。泳ぐ・浮く・重いを本編で知ってから寄り道へ。
+	return "w7_summit_1"
 
 
 static func secret(id: String) -> String:

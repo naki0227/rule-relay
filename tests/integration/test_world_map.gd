@@ -113,11 +113,17 @@ func test_a_vote_in_progress_shows_on_the_map() -> void:
 func test_a_later_world_uses_its_own_theme_and_stages() -> void:
 	var entries := WorldMap.entries_for(OverworldState.everything(true), "w6")
 	_map.open("w6", "霧の峰", entries)
-	assert_eq(entries.size(), 6)
+	assert_eq(entries.size(), 4)
 	assert_true(entries.all(func(e: WorldMap.Entry) -> bool: return e.cleared), "all cleared")
 	assert_eq(_map._style, Biome.style(Biome.Id.SNOW), "the snow theme")
 	assert_eq(_map._title_label.text, "霧の峰")
-	assert_eq(_map._progress.text, "クリア　6 / 6")
+	assert_eq(_map._progress.text, "クリア　4 / 4")
+	var final_entries := WorldMap.entries_for(OverworldState.everything(true), "w8")
+	_map.open("w8", "空の頂", final_entries)
+	assert_eq(final_entries.size(), 3)
+	assert_eq(final_entries[-1].stage_id, "w7_summit_6")
+	assert_eq(_map._style, Biome.style(Biome.Id.CLOUD_RAINBOW))
+	assert_eq(_map._progress.text, "クリア　3 / 3")
 
 
 ## 箱庭（MapIsland）: どのワールドでも、台が画面の丸の真下にあり、選んだ台まで旅人が歩く。

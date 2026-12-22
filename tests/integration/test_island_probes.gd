@@ -476,19 +476,8 @@ func test_gate_no_way_to_walk_cannot_be_saved_and_restart_recovers() -> void:
 ## （F6）。いまはダッシュは地上でも空中でも、床に着くまで1回だけ。
 func test_gate_ground_dash_does_not_allow_a_second_air_dash() -> void:
 	await _enter(StageCatalog.FLOATING_ID)
-	await _walk_to(Vector3(0.5, 0.0, 5.7), 0.3)
-	_face(Vector3(0.5, 0.0, 10.0))
-	_me().move_intent = Vector2(0.0, 1.0)
-	await wait_physics_frames(6)
-	w.press_action(JUMP)
-	await _walk_to(Vector3(0.5, 0.0, 10.0), 0.6, 240)
-	await _pick_dash(Vector3(-2.5, 0.0, 14.0))
-	await _walk_to(Vector3(0.5, 0.0, 9.3), 0.3)
-	_face(Vector3(0.5, 0.0, 4.0))
-	_me().move_intent = Vector2(0.0, 1.0)
-	await wait_physics_frames(6)
-	w.press_action(JUMP)
-	await _walk_to(Vector3(0.5, 0.0, 4.0), 0.6, 240)
+	# この測定はダッシュの空中回数だけを見る。通常の W3 に早いダッシュを置かない。
+	w.ledger.give_player_item(DASH, false, DASH_SLOT, _me().player_id)
 	# 東の谷（幅 5）の縁の手前まで歩き、跳ばずにダッシュ → 谷の上でもう一度ダッシュを試す
 	await _walk_to(Vector3(6.6, 0.0, -2.5), 0.2)
 	_me().view_yaw = atan2(-1.0, 0.0)

@@ -30,40 +30,20 @@ func _lifts_to_the_plateau() -> void:
 func test_creature_nest_gloves_for_the_kit_and_lifts_for_me() -> void:
 	director.classic_stages = false
 	await _enter(StageCatalog.NEST_ID)
-	var climb_slot := await _pick_to_hotbar(Vector3(6.5, 0.0, 1.5), CLIMB)
-	await _give_kit([climb_slot, _slot_of(RIGHT)])
-	assert_true(
-		await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit climbed to its nest"
-	)
-	assert_eq(director.last_clear_text, "", "the kit alone does not clear")
+	await _slide_stone("step_stone", Vector3(-4.4, 0, -2.5), LEFT, Vector3i(-10, 0, -3))
+	var spare_jump := await _pick_to_hotbar(Vector3(6.5, 0, 1.5), JUMP)
+	await _walk_to(Vector3(-8.5, 0, -2.5))
+	await _give_kit([spare_jump, _slot_of(RIGHT)])
 	await _lifts_to_the_plateau()
-	await _walk_into_goal()
-	assert_true(await _cleared(), "the kit is in its nest and everyone is at the goal")
-
-
-## 下の石で子を中段まで上げたら、手袋で先回り。上から二個目を落として子の道をつなぐ。
-func test_creature_nest_stone_steps_for_the_kit_and_gloves_for_me() -> void:
-	director.classic_stages = false
-	await _enter(StageCatalog.NEST_ID)
-	await _slide_stone("step_stone", Vector3(-4.4, 0.0, -2.5), LEFT, Vector3i(-10, 0, -3))
-	await _give_kit([_slot_of(JUMP), _slot_of(RIGHT)])
-	assert_false(w.ledger.player_can(JUMP, _me().player_id), "the kit took my jump")
-	await _pick_and_wear(Vector3(6.5, 0.0, 1.5), RuleVessel.Part.HANDS)
-	await _walk_to(Vector3(7.5, 0.0, -4.5))
-	await _walk_to(Vector3(7.5, 2.0, -7.0))
-	await _walk_to(Vector3(7.5, 2.0, -9.5))
-	await _walk_to(Vector3(7.5, 4.0, -12.0))
 	await _walk_to(Vector3(-5.5, 4, -12.5))
 	assert_false(_creature("kit").is_wish_met(), "the second step is still missing")
-	assert_false(_me().can(JUMP))
 	_lend(_block("second_stone"), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(BACK)
 	await wait_physics_frames(60)
 	assert_eq(_block("second_stone").cell(), Vector3i(-7, 2, -10))
-	assert_true(_me().can(BACK))
 	assert_true(await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit uses the new step")
 	await _walk_into_goal()
-	assert_true(await _cleared(), "climbed up after the kit without a jump")
+	assert_true(await _cleared())
 
 
 ## 協力の近道: 仲間のジャンプがもう 1 つあれば、1 個を生き物に渡しても、もう 1 個で自分も
@@ -122,17 +102,18 @@ func test_ban_garden_keep_the_rule_with_gloves_and_the_launcher() -> void:
 	await _enter(StageCatalog.GARDEN_ID)
 	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the garden rule: no jumping")
 	await _launcher_rings_the_east_bell()
-	await _pick_and_wear(Vector3(-11.5, 0.0, 5.5), RuleVessel.Part.HANDS)
-	await _walk_to(Vector3(-9.5, 0.0, -6.5))
-	await _walk_to(Vector3(-9.5, 3.0, -8.8))
+	await _pick_and_wear(Vector3(-11.5, 0.0, 5.5), RuleVessel.Part.FEET)
+	await _walk_to(Vector3(2.5, 0.0, 4.5))
+	_hand_off_ban(JUMP, w.terrain_target(Vector3i(2, -1, 3)))
+	await _walk_to(Vector3(-2.5, 0.0, -6.5))
+	await _walk_to(Vector3(-2.5, 3.0, -8.8))
 	await _put_weight_on_near_plate()
 	await _walk_to(Vector3(0.5, 2.0, -10.5))
 	await _walk_to(Vector3(0.5, 2.0, -14.5))
 	await _walk_to(Vector3(0.5, 4.0, -17.0))
 	await _ring("shrine_bell")
-	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "never dropped the rule")
 	await _walk_into_goal()
-	assert_true(await _cleared(), "both bells and the goal without ever jumping")
+	assert_true(await _cleared(), "the launcher and boots clear without the dash")
 
 
 ## ひとりの道 2（庭の決まりを手放す）: ダッシュで小島へ渡って鐘を鳴らし、窪みのブロックと
@@ -303,9 +284,9 @@ func test_ban_garden_missing_bridge_fall_restarts_at_the_near_bank() -> void:
 	director.classic_stages = false
 	await _enter(StageCatalog.GARDEN_ID)
 	await _launcher_rings_the_east_bell()
-	await _pick_and_wear(Vector3(-11.5, 0, 5.5), RuleVessel.Part.HANDS)
-	await _walk_to(Vector3(-9.5, 0, -6.5))
-	await _walk_to(Vector3(-9.5, 3, -8.8))
+	await _walk_to(Vector3(2.5, 0, 4.5))
+	_hand_off_ban(JUMP, w.terrain_target(Vector3i(2, -1, 3)))
+	await _lift_up("garden_lift", Vector3(-2.5, 0, -5.5), Vector3(-3.5, 2, -9.5))
 	await _walk_to(Vector3(0.5, 2, -10.5), 0.27)
 	await wait_physics_frames(20)
 	assert_false((_shrine_state().activated as PackedStringArray).has("shrine_walkway"))

@@ -63,3 +63,39 @@ func test_a_building_is_solid() -> void:
 	var gap := Vector2(_me().global_position.x - house.position.x, 0.0)
 	gap.y = _me().global_position.z - house.position.z
 	assert_gt(gap.length(), 1.0, "stopped outside its walls")
+
+
+func test_the_eighth_cave_is_a_walk_from_the_w7_bridge_after_the_river() -> void:
+	director.all_regions_open = false
+	director.all_stages_open = false
+	for world in CampaignPlan.main_worlds():
+		if world.id == "w8":
+			break
+		for stage in world.slots:
+			_clear(stage.stage_id)
+	await _enter(StageCatalog.HUB_ID)
+	var opened: PackedStringArray = []
+	w.cave_entered.connect(func(id: String) -> void: opened.append(id))
+	for point: Vector3 in [
+		Vector3(2.0, 0, 8.3),
+		Vector3(4.8, 0, 1.5),
+		Vector3(3.1, 0, -11.5),
+		Vector3(2.5, 0, -16.0),
+		Vector3(2.5, 4, -24.0),
+		Vector3(2.5, 4, -41.0),
+		Vector3(2.5, 4, -53.0),
+		Vector3(2.5, 7, -66.0),
+		Vector3(12.5, 7, -71.5),
+		Vector3(18.5, 7, -72.0),
+		Vector3(25.5, 7, -72.0),
+		Vector3(34.5, 9, -72.0),
+	]:
+		assert_true(await _walk_to(point, 0.5, 480), "walk to the new cave via %s" % point)
+	var cave := w.def.overworld.cave("w8")
+	assert_true(cave.open)
+	var ahead := Basis(Vector3.UP, cave.facing) * Vector3.FORWARD
+	await _walk_to(cave.position + ahead * 2.0)
+	assert_true(await _walk_to(cave.trigger.get_center() - Vector3(0, 1.2, 0), 0.4))
+	assert_eq(
+		opened, PackedStringArray(["w8"]), "the campaign opens the eighth map, not the seventh"
+	)

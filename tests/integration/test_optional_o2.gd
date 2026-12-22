@@ -51,7 +51,7 @@ func test_o2_1_vane_steps_by_the_tailwind() -> void:
 
 
 ## 重いを持って横風の橋を渡り、風船はかばんに入れて戻る。重いを板の上の箱に渡して雲の段を上げ、2 回滑空する。
-func test_o2_2_cloud_raft_heavy_then_float() -> void:
+func _prepare_o2_2_bridge() -> void:
 	await _enter("o2_2")
 	var anchor := _block("anchor")
 	await _walk_to(Vector3(0.5, 0.0, -4.5), 0.3)
@@ -88,9 +88,44 @@ func test_o2_2_cloud_raft_heavy_then_float() -> void:
 	assert_true(await _creature_home("lamb", OptionalWorldsO2.RAFT_NEST), "the lamb went home")
 	await _recall_creature("lamb")
 	_bag_to_hotbar(FLOAT)
-	await _walk_to(Vector3(2.5, 6.0, -19.5), 0.2)
-	var on_step := await _lift_jump_toward(Vector3i(2, 5, -20), Vector3(2.5, 3.0, -53.5), 900, true)
-	assert_almost(on_step.y, 3.0, 0.3, "landed on the cloud step (%s)" % on_step)
+
+
+func test_o2_2_cloud_raft_heavy_then_float() -> void:
+	await _prepare_o2_2_bridge()
+	# 同じ支持板を使う。金縁の貸与も、2回目の特殊ジャンプも不要。
+	var first := await _run_jump_glide(
+		Vector3(2.5, 6.0, -17.5), Vector3(2.5, 6.0, -19.55), Vector3(2.5, 2.0, -50)
+	)
+	assert_almost(first.y, 2.0, 0.25, "the ordinary jump reached the lower relay bridge")
+	await _walk_to(Vector3(2.5, 3.0, -53.5))
+	await _finish_o2_2_from_the_north_lip()
+
+
+## 手前・横からの通常ジャンプでも橋の下段に着く。上段の即返却とは別の入口。
+func test_o2_2_plain_glide_can_leave_an_early_side_edge() -> void:
+	await _prepare_o2_2_bridge()
+	assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 1, "one ordinary jump")
+	var first := await _run_jump_glide(
+		Vector3(1.5, 6.0, -17.2), Vector3(1.5, 6.0, -18.65), Vector3(1.5, 2.0, -49)
+	)
+	assert_almost(first.y, 2.0, 0.25, "early jump still lands at the relay")
+	await _walk_to(Vector3(2.5, 3.0, -53.5))
+	await _finish_o2_2_from_the_north_lip()
+
+
+func test_o2_2_optional_returned_jump_reaches_the_upper_bridge() -> void:
+	await _prepare_o2_2_bridge()
+	var gold := Vector3i(2, 5, -20)
+	# Aim at the gold rim from the adjacent square rather than attempting to click underfoot.
+	await _walk_to(Vector3(2.5, 6, -18.4), 0.2)
+	_lend(w.terrain_target(gold), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
+	await _walk_to(Vector3(2.5, 6, -19.5), 0.2)
+	var on_step := await _ride_lent_pad(gold, Vector3(2.5, 3.0, -53.5), 900, true)
+	assert_almost(on_step.y, 3.0, 0.3, "landed on the upper relay bridge (%s)" % on_step)
+	await _finish_o2_2_from_the_north_lip()
+
+
+func _finish_o2_2_from_the_north_lip() -> void:
 	var landed := await _run_jump_glide(
 		Vector3(2.5, 3.0, -53.5), Vector3(2.5, 3.0, -54.8), Vector3(2.5, 0.0, -73.0)
 	)

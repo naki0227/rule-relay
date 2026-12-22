@@ -35,7 +35,7 @@ func test_summit_1_pair_double_speed_glide_and_pooled_jumps() -> void:
 	await _finish_foot_pair()
 
 
-## 新7-1: 一人目は追い風を滑空し、尾根を戻す。二人目は西から重いを運び、合流路を残す。
+## 頂のふもと: 先行者が滑空して尾根を戻し、後続が箱の重りを外して風下の合流橋を支える。
 func test_summit_1_split_wind_ridge_and_weight_return() -> void:
 	await _start_pair(World7Stages.SUMMIT_1, 48100, false)
 	await _split_sky(false)
@@ -63,12 +63,19 @@ func _split_sky(festival: bool) -> void:
 		]
 	)
 	await _settle_me()
-	_lend(_block("wind_box"), _slot_of(HEAVY), TriggerMode.Kind.NONE)
+	if festival:
+		_lend(_block("wind_box"), _slot_of(HEAVY), TriggerMode.Kind.NONE)
+	else:
+		await _walk_to(Vector3(-12.5, 0, -15.4))
+		await _recall_all_from_remote("wind_box")
+		_lend(_block("wind_box"), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
+		w.press_action(BACK)
+		assert_true(
+			await _wait_block_at("wind_box", Vector3i(-7, 0, -14)), "wind moved the ballast"
+		)
 	await party.until(
 		func() -> bool: return _door_open_amount("waiting_path") == 0.0, "guarded bridge rises"
 	)
-	if not festival:
-		await _recall_all_from_remote("wind_box")
 	await _walk_route([Vector3(-13.5, 0, -15.5), Vector3(-7.5, 0, -15.5), Vector3(-7.5, 0, -21.5)])
 	_as(0)
 	await _walk_route([Vector3(-6.5, 0, -15.5), Vector3(-6.5, 0, -21.5)])
@@ -250,9 +257,12 @@ func test_summit_4_pair_throws_the_fins_back() -> void:
 	await _hand_to(1, SWIM, true)
 	_as(1)
 	assert_true(await _swim_to(Vector3(-4.5, 1.0, -12.5)), "the partner swam across")
-	await _walk_to(Vector3(-2.5, 1.0, -19.6))
 	_as(0)
-	await _walk_to(Vector3(-3.5, 1.0, -19.6))
+	await _work_the_dock_mooring()
+	await _cross_sluice(Vector3(-3.5, 1.0, -19.6))
+	_as(1)
+	await _cross_sluice(Vector3(-2.5, 1.0, -19.6))
+	_as(0)
 	await _hand_to(1, JUMP)
 	_as(1)
 	await _walk_to(Vector3(-2.5, 3.0, -21.8))
@@ -279,6 +289,33 @@ func test_summit_4_pair_throws_the_fins_back() -> void:
 	await _river_overhang()
 	await _walk_into_goal_at(1.0)
 	assert_true(await _pair_cleared(), "both at the goal with the river bell rung")
+
+
+func _work_the_dock_mooring() -> void:
+	await party.until(
+		func() -> bool: return _door_open_amount("shore_path") == 0.0, "bell raised shore approach"
+	)
+	await _walk_route([Vector3(6.5, 1, -13.5), Vector3(13.5, 1, -13.5), Vector3(15.5, 1, -13.5)])
+	for step: Array in [
+		[LEFT, Vector3i(13, 1, -13)],
+		[LEFT, Vector3i(12, 1, -13)],
+		[FORWARD, Vector3i(12, 1, -14)],
+		[FORWARD, Vector3i(12, 1, -15)],
+	]:
+		await _settle_me()
+		_lend(_block("dock_box"), _slot_of(step[0]), TriggerMode.Kind.SINGLE_SHOT)
+		w.press_action(step[0])
+		assert_true(await _wait_block_at("dock_box", step[1]))
+		if step[0] == LEFT:
+			await _walk_to(Vector3(14.6, 1, -12.6))
+	await party.until(
+		func() -> bool: return _door_open_amount("sluice_path") == 0.0, "secured the dock ballast"
+	)
+	await _walk_route([Vector3(13.5, 1, -13.5), Vector3(6.5, 1, -13.5), Vector3(1.5, 1, -13.5)])
+
+
+func _cross_sluice(to: Vector3) -> void:
+	await _walk_route([Vector3(1.5, 1, -14.8), Vector3(1.5, 1, -19.5), to])
 
 
 ## 7-5: 1 人が東の石を東の板へすべらせ、もう 1 人が西の板に立つ（二つ板の扉）。先に入った人が囲いの中の板に

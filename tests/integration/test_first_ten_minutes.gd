@@ -158,7 +158,7 @@ func test_token_names_match_the_hotbar() -> void:
 
 
 ## 落ちている器を拾うと、ホットバーに空きがあればそこへ入り、その枠が選ばれる（2026-11-23 本人の判断
-## 「ホットバーに入れる」。1-3 の頂のジャンプ）。知らせは「ホットバー」で、かばんの案内は出ない。
+## 「ホットバーに入れる」。比較用配置の頂のジャンプ）。知らせは「ホットバー」で、かばんの案内は出ない。
 func test_a_picked_up_jump_lands_on_the_hotbar_and_is_selected() -> void:
 	var game := await _solo_game_at_the_summit()
 	var w := game.director.world
@@ -203,12 +203,13 @@ func test_a_picked_up_jump_goes_to_the_bag_only_when_the_hotbar_is_full() -> voi
 	await _close(game)
 
 
-## 1-3 の頂（落ちているジャンプの横）に立った、ひとりのゲーム。
+## 落ちている能力の隣に立ち、拾う UI を分離する。通常の W1 に予備のジャンプは置かない。
 func _solo_game_at_the_summit() -> GameRoot:
 	var game := GameRoot.new()
 	tree.root.add_child(game)
 	game.start_solo(PROFILE)
 	await wait_physics_frames(5)
+	game.director.classic_stages = true
 	game.director.enter_stage("w1_lift_steps")
 	await wait_physics_frames(5)
 	var w := game.director.world

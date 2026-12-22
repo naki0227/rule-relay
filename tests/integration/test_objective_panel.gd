@@ -46,7 +46,7 @@ func test_entering_a_stage_shows_the_objectives_big_then_in_the_corner() -> void
 	var panel := _panel()
 	assert_true(panel.visible)
 	assert_true(panel.is_big(), "big right after entering")
-	assert_eq(panel.lines().size(), 3, str(panel.lines()))
+	assert_eq(panel.lines().size(), 4, str(panel.lines()))
 	await _wait_seconds(ObjectivePanel.BIG_SECONDS + 1.2)
 	assert_false(panel.is_big(), "shrunk after a few seconds")
 	assert_true(panel.is_corner_shown(), "kept small in the corner")

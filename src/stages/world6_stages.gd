@@ -56,7 +56,9 @@ static func warp_stones() -> StageDef:
 	]
 	StageParts.animal(def, "warp_bunny", Vector3(17.5, 2.0, -3.5), "木の実")
 	def.bells = [StageDef.BellSpec.new("terrace_bell", Vector3(17.5, 2.0, -6.5))]
-	StageParts.item(def, RuleAction.Kind.FLOAT, Vector3(5.5, 5.0, -1.5), RuleVessel.Part.NONE, "風船")
+	StageParts.item(
+		def, RuleAction.Kind.CLIMB, Vector3(5.5, 0.0, 0.5), RuleVessel.Part.HANDS, "クライミンググローブ"
+	)
 	def.spawn_points = StageParts.spawns(Vector3(-1.0, 0.0, 7.5))
 	def.checkpoints = [Vector3(-6.5, 0.0, 4.5), Vector3(-1.5, 0.0, -10.5)]
 	def.clear_condition = StageParts.bells_and_goal(def, goal)
@@ -150,9 +152,7 @@ static func peak_bells() -> StageDef:
 		StageDef.BellSpec.new("peak_bell", Vector3(0.5, 4.0, -14.5)),
 	]
 	StageParts.boots(def, Vector3(21.5, 0.0, -3.5))
-	StageParts.item(
-		def, RuleAction.Kind.FLOAT, Vector3(28.5, 2.0, -8.5), RuleVessel.Part.NONE, "風船"
-	)
+	StageParts.item(def, RuleAction.Kind.DASH, Vector3(28.5, 2.0, -8.5))
 	def.spawn_points = StageParts.spawns(Vector3(0.0, 0.0, 11.5))
 	def.checkpoints = [Vector3(-6.5, 0.0, 9.5), Vector3(28.5, 2.0, 4.5), Vector3(4.5, 4.0, -10.5)]
 	def.clear_condition = StageParts.bells_and_goal(def, goal)

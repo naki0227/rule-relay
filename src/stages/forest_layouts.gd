@@ -4,7 +4,6 @@ extends RefCounted
 
 const J := RuleAction.Kind.JUMP
 const T := RuleAction.Kind.THROW
-const H := RuleAction.Kind.HEAVY
 
 
 ## 4-1: 届くのは投げるだけ。対岸の子が切り株に着くことは、発射台を選んでも必要。
@@ -26,47 +25,43 @@ static func nut(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(-2.5, 0, -1.5), "throw", "C", "切り株へ登るため、まず移動を投げよう")
 
 
-## 4-2: グローブを取りにいく道と、石を寄せる道はどちらも残す。
+## 4-2: 石と貸したジャンプでうさぎの登り口を作る。
 static func ladder(stage: StageDef) -> void:
 	stage.block("ladder_stone").cell = Vector3i(-3, 0, -3)
 	LayoutTerrain.shelf(stage, -8, -4, -8, -2, 1)
 	_ladder_crown(stage)
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(-3.5, 0, 3.5), Vector3(6.5, 2, -3.5))
-		stage.loadouts = [VariantKit.moves([J]), VariantKit.moves([T]), VariantKit.moves()]
+		stage.set_loadout_for_all(VariantKit.moves([J, T]))
 		CampaignKit.stone(stage, "bench", Vector3i(4, 2, -4))
-		# 追加席は登る手を持たず、東の1個を頂上から投げ戻すこともできない。
-		for n in range(3, 5):
-			stage.helpers[n] = []
-			for i in range(2, n):
-				var glove := StageDef.PlacementSpec.in_world(
-					RuleAction.Kind.CLIMB, stage.spawn_points[i] + Vector3.RIGHT
-				)
-				glove.part = RuleVessel.Part.HANDS
-				glove.item_name = StageLoadout.equipment_name(glove.action)
-				stage.helpers[n].append(glove)
 		LayoutTerrain.shelf(stage, 2, -5, 2, -3, 1)
 		# 草原の板の上でなく、橋を渡った先の平場。4人の復帰点が重ならない。
 		stage.checkpoints.append(Vector3(-6.0, 5, -13.0))
 		VariantKit.hint(stage, Vector3(5.5, 2, -4.5), "push", "A", "西へ落とせば仲間の登り口になる")
 	else:
 		CampaignKit.stone(stage, "summit_spare", Vector3i(-4, 3, -6))
-		VariantKit.hint(stage, Vector3(-4.5, 0, -1.5), "recall", "F", "段を作るか、手袋を貸して先回りしよう")
+		VariantKit.hint(stage, Vector3(-4.5, 0, -1.5), "recall", "F", "石を段にして、うさぎにはジャンプを貸そう")
 
 
-## 東の岩庇をくぐり左へ渡るか、うさぎが西の棚を出したら回り込む。
-## グローブを使うのが自分か相手かで、登り口も、まだ手に残る力も違う。
+## 西はうさぎが開ける道。東は細い棚を折り返して台で上がる。
 static func _ladder_crown(stage: StageDef) -> void:
 	var meadow := stage.clear_condition.carry_area("bunny")
 	LayoutTerrain.shelf(stage, 4, -6, 8, -3, 2)
 	LayoutTerrain.cut(stage, 0, -6, 3, -3)
 	LayoutTerrain.cut(stage, 0, -8, 8, -7)
-	var top := IslandMap.blank(Vector2i(-9, -16), 19, 11)
+	var top := IslandMap.blank(Vector2i(-9, -16), 19, 13)
 	top.fill(0, -15, 8, -7, 9)
 	top.fill(-7, -9, -5, -9, 4)
 	top.fill(-7, -14, -5, -13, 5)
 	top.fill(-4, -14, -3, -12, 6)
 	top.fill(-2, -14, -1, -12, 7)
+	# 東側は手袋ではなく、細い棚で折り返してから二段分を台に貸す。
+	top.fill(8, -5, 8, -5, 3)
+	top.fill(9, -6, 9, -5, 4)
+	top.fill(9, -7, 9, -7, 5)
+	top.fill(9, -8, 9, -8, 6)
+	top.fill(9, -10, 9, -9, 7)
+	CampaignKit.lift(stage, top, Vector2i(9, -10), "east_crown_lift")
 	CampaignKit.lift(stage, top, Vector2i(-1, -13), "crown_lift")
 	var goal := OpenIslands.goal_hollow(top, 4, -14, 7, -12)
 	stage.clear_condition = CampaignKit.clear_with(goal, {"bunny": meadow})
@@ -74,7 +69,7 @@ static func _ladder_crown(stage: StageDef) -> void:
 	stage.terrain_boxes.append([Vector3i(4, 7, -6), Vector3i(8, 8, -5), "rock"])
 	VariantKit.plate(stage, "meadow", Vector3i(-8, 3, -8), 1, Vector2i(5, 4))
 	VariantKit.latched_bridge(stage, "crown_walk", Vector2i(-7, -12), Vector2i(3, 3), 4, ["meadow"])
-	VariantKit.hint(stage, Vector3(6.5, 2, -3.5), "equip", "移動", "ひさしの下から左へ。手袋を貸すなら西の草原へ")
+	VariantKit.hint(stage, Vector3(6.5, 2, -3.5), "equip", "移動", "西の草原から橋が開く。高い棚へ段をつなごう")
 
 
 ## 4-3: 二段の溝にはどちらも受け床がある。中央を動物に空けて、両脇から押す。
@@ -90,12 +85,12 @@ static func nest(stage: StageDef) -> void:
 		stage.checkpoints.append(Vector3(-5.5, 2, -8.5))
 		VariantKit.hint(stage, Vector3(-6.5, 2, -6.5), "push", "S", "上から南へ。溝に足場を落とそう")
 	else:
-		stage.world_items[0].position = Vector3(6.5, 0, 1.5)
 		LayoutTerrain.shelf(stage, -11, -10, -11, -9, 3)
+		CampaignKit.item(stage, J, Vector3(6.5, 0, 1.5))
 		VariantKit.hint(stage, Vector3(-6.5, 2, -8.5), "recall", "F", "踊り場でジャンプを借り直せる")
 
 
-## 4-4: 重いは常に一つ。ひつじの台から中継島まで、回収の届く短い橋にする。
+## 4-4: ひつじは短い橋を支え、石は中継島から奥の橋を支える。
 static func weight(stage: StageDef) -> void:
 	stage.set_loadout_for_all(VariantKit.moves([T]))
 	stage.creatures[0].tokens.append(StageDef.TokenSpec.new(J))
@@ -111,10 +106,9 @@ static func weight(stage: StageDef) -> void:
 		LayoutTerrain.shelf(stage, 8, -4, 9, -2, 1)
 		VariantKit.plate(stage, "relay_plate", Vector3i(7, 1, -2))
 		first.append("relay_plate")
-		stage.world_items[0].position = Vector3(4.5, 1, 3.5)
-		VariantKit.hint(stage, Vector3(6.5, 1, -2.5), "plate", "移動", "板で重いを受け取り、空き枠から石へ")
+		VariantKit.hint(stage, Vector3(6.5, 1, -2.5), "plate", "移動", "草原の板と中継島の板を、別々の重りで支えよう")
 	else:
-		VariantKit.hint(stage, Vector3(5.5, 1, -1.5), "recall", "F", "中継島からひつじの重いを回収")
+		VariantKit.hint(stage, Vector3(5.5, 1, -1.5), "recall", "F", "中継島へ着いたら、石を板に寄せて奥の橋を支えよう")
 	CampaignKit.bridge(stage, "plate_bridge", Vector2i(4, -1), Vector2i(3, 1), 1, first)
 	CampaignKit.bridge(
 		stage, "long_bridge", Vector2i(4, -9), Vector2i(2, 4), 1, ["ground_plate", "far_plate"]
@@ -159,4 +153,4 @@ static func deep(stage: StageDef) -> void:
 	else:
 		LayoutTerrain.shelf(stage, 9, 2, 10, 3, 1)
 		stage.block("weight_stone").cell = Vector3i(0, 1, 6)
-		VariantKit.hint(stage, Vector3(-3.5, 1, 2.5), "throw", "C", "檻の鐘は8秒。発射台を合わせておこう")
+		VariantKit.hint(stage, Vector3(-3.5, 1, 2.5), "throw", "C", "遠い鐘で橋の入口が開く。発射台を合わせておこう")

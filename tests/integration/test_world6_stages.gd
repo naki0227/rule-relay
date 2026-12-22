@@ -40,12 +40,11 @@ func test_warp_stones_send_the_crate_through_the_warp() -> void:
 func test_warp_stones_float_from_the_tower() -> void:
 	director.classic_stages = false
 	await _enter(World6Stages.WARP_ID)
-	for i in 4:
-		await _walk_to(Vector3(1.5 + i, 1.0 + i, -0.5))
+	await _pick_and_wear(Vector3(5.5, 0.0, 0.5), RuleVessel.Part.HANDS)
 	await _walk_to(Vector3(5.5, 5.0, -1.5))
-	await _pick_to_hotbar(Vector3(5.5, 5.0, -1.5), FLOAT)
+	await _walk_to(Vector3(10.5, 5.0, -1.5))
 	assert_true(
-		await _leap_to(Vector3(6.6, 5.0, -1.5), Vector3(15.5, 2.0, -1.5)), "floated over the gap"
+		await _leap_to(Vector3(10.5, 5.0, -1.5), Vector3(15.5, 2.0, -1.5)), "jumped after the climb"
 	)
 	assert_true(_door_is_open("terrace_link"))
 	assert_true(
@@ -142,11 +141,23 @@ func _up_to_the_peak() -> void:
 
 
 ## 峰の西の縁から尖塔へ渡り（浮く・W×2）、尖塔の鐘を鳴らして、片道の石で峰へ戻り、ゴールへ。
+func _dash_for_spire(edge: Vector3, land: Vector3) -> bool:
+	await _walk_to(edge, 0.25)
+	_face(land)
+	_me().move_intent = Vector2(0, 1)
+	await wait_physics_frames(4)
+	w.press_action(JUMP)
+	await wait_physics_frames(18)
+	w.press_action(DASH)
+	return await _try_walk_to(land, 0.6, 240)
+
+
 func _spire_and_home() -> void:
 	# 峰の鐘（0.5, 4, -14.5）の北を回る。東から鳴らしたあと西へまっすぐ歩くと、鐘に当たって止まる
 	await _walk_to(Vector3(0.5, 4.0, -12.5))
 	assert_true(
-		await _leap_to(Vector3(-7.6, 4.0, -14.5), Vector3(-15.5, 1.0, -14.5)), "reached the spire"
+		await _dash_for_spire(Vector3(-7.6, 4.0, -14.5), Vector3(-15.5, 1.0, -14.5)),
+		"reached the spire"
 	)
 	await _ring("spire_bell")
 	assert_true(await _step_on_warp(Vector3(-17.5, 1.0, -15.5)), "the spire's stone took me back")
@@ -174,7 +185,7 @@ func test_peak_bells_echo_stone_and_the_balloon() -> void:
 	_me().move_intent = Vector2.ZERO
 	assert_true(w.activated.has("echo_bell"), "the bunny rang the echo bell")
 	assert_gt(_me().global_position.y, 1.8, "the echo stone bounced me up")
-	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), FLOAT)
+	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), DASH)
 	await _up_to_the_peak()
 	await _spire_and_home()
 	assert_true(await _cleared(), "three bells with the echo stone and the balloon")
@@ -188,7 +199,7 @@ func test_peak_bells_boots_on_the_isle() -> void:
 	await _pick_and_wear(Vector3(21.5, 0.0, -3.5), RuleVessel.Part.FEET)
 	await _walk_to(Vector3(24.0, 2.0, -2.5))
 	await _ring("echo_bell")
-	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), FLOAT)
+	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), DASH)
 	await _up_to_the_peak()
 	await _spire_and_home()
 	assert_true(await _cleared(), "three bells with the boots and the balloon")

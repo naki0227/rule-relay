@@ -225,9 +225,6 @@ static func floating_isles() -> StageDef:
 		StageDef.BellSpec.new("east_bell", Vector3(12.5, 0.0, 0.5)),
 	]
 	_nut_creature(def, "isle_creature", Vector3(-20.5, 0.0, 4.5))
-	_item(def, RuleAction.Kind.DASH, Vector3(-2.5, 0.0, 14.5))
-	_item(def, RuleAction.Kind.HIGH_JUMP, Vector3(2.5, 0.0, 14.5), RuleVessel.Part.FEET, "ジャンプブーツ")
-	_item(def, RuleAction.Kind.CLIMB, Vector3(0.5, 0.0, 16.5), RuleVessel.Part.HANDS, "クライミンググローブ")
 	def.spawn_points = _spawns(Vector3(0.0, 0.0, 3.5))
 	def.checkpoints = [Vector3(-4.5, 0.0, 4.5), Vector3(0.5, 0.0, 12.5)]
 	def.clear_condition = _bells_and_goal(def, goal)
@@ -242,6 +239,8 @@ static func floating_isles() -> StageDef:
 ## 1 マスだとカメラが縁越しに下を見る。docs/reports/2026-11-20-goal-probes.md G1）の縁が残るように置く。
 ## 返り値はゴールの箱（ClearCondition.all_at_goal に渡す。床の少し下から高さ 3。数える範囲は
 ## all_at_goal が水平に 0.3 内側へ縮めるので、縁の角に乗った人は数えない。G3）。
+
+
 static func goal_hollow(m: IslandMap, x0: int, z0: int, x1: int, z1: int) -> AABB:
 	var floor_y := m.height(x0, z0) - 1
 	m.fill(x0, z0, x1, z1, floor_y)
