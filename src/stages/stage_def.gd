@@ -23,6 +23,10 @@ var variant := StageVariant.new()
 var inlays: Array[Vector3i] = []
 ## 地形の箱: [Vector3i 最小, Vector3i 最大, String 種類]（PrototypeIsland.terrain_boxes() と同じ）。
 var terrain_boxes: Array = []
+## Stage-specific non-colliding props: [model key, Transform3D].
+var spatial_landmarks: Array[Array] = []
+## Optional two-cell escape ramps: [low cell, horizontal direction].
+var spatial_ramps: Array[Array] = []
 ## 能力を渡せない（動かせない）地形のセル。岩の見た目になる（TerrainGrid.fixed。2-6 の段の縁）。
 var fixed_cells: Array[Vector3i] = []
 ## プレイヤーの出現位置（参加順に 0〜3）。

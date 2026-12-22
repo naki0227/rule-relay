@@ -8,10 +8,22 @@ const R := TriggerMode.Kind.REPEAT
 
 ## 1-1: 最初の地形・案内は残し、二枚目の同高台で単発の自動返却を利用する。
 static func intro(stage: StageDef) -> void:
-	var m := IslandMap.blank(Vector2i(-6, -16), 13, 24)
+	var m := IslandMap.blank(Vector2i(-11, -20), 23, 34)
 	m.fill(-5, -5, 5, 6, 0)
 	m.fill(-5, -10, 5, -6, 2)
 	m.fill(-5, -16, 5, -11, 4)
+	# Low field wings never reach either climb or join the co-op split.
+	m.fill(-9, 0, -6, 8, 0)
+	m.fill(6, 1, 9, 7, 0)
+	m.fill(-8, 7, -1, 10, 0)
+	m.fill(1, 7, 8, 10, 0)
+	m.fill(-9, 1, -9, 7, 1)
+	m.fill(9, 2, 9, 6, 1)
+	m.fill(-5, -18, 5, -17, 4)
+	m.fill(-5, -19, -3, -18, 5)
+	m.fill(3, -19, 5, -18, 5)
+	SpatialLandmarks.corn_row(stage, Vector3(-8.5, 1, 2.5), Vector3.BACK, 5)
+	SpatialLandmarks.corn_row(stage, Vector3(9.5, 1, 2.5), Vector3.BACK, 5)
 	stage.blocks.clear()
 	if VariantKit.coop(stage):
 		m.fill(0, -5, 0, 6, -1)
@@ -38,16 +50,29 @@ static func intro(stage: StageDef) -> void:
 ## 先に取って単発に替えてもいい。一番上は最初の台の重ね跳びから離している。
 static func relay(stage: StageDef) -> void:
 	_plain(stage)
-	var m := IslandMap.blank(Vector2i(-8, -23), 17, 31)
+	var m := IslandMap.blank(Vector2i(-15, -23), 30, 40)
 	m.fill(-7, -2, 7, 7, 0)
 	m.fill(-7, -7, 1, -3, 2)
 	m.fill(-7, -11, 7, -8, 2)
 	m.fill(0, -19, 7, -13, 4)
 	m.fill(2, -12, 6, -12, 2)
+	# Farm floor below; the raised western apron belongs to the first J relay height.
+	m.fill(-12, 1, -8, 10, 0)
+	m.fill(-11, 8, 5, 13, 0)
+	m.fill(-9, 14, 1, 15, 0)
+	m.fill(-10, 8, -9, 12, 1)
+	m.fill(-7, 8, -6, 12, 1)
+	m.fill(-12, -7, -8, -4, 2)
+	m.fill(-11, -9, -8, -8, 2)
+	m.fill(-12, -9, -12, -8, 3)
+	SpatialLandmarks.corn_row(stage, Vector3(-9.5, 1, 8.5), Vector3.BACK, 5)
+	SpatialLandmarks.corn_row(stage, Vector3(-6.5, 1, 8.5), Vector3.BACK, 5)
 	var first := CampaignKit.lift(stage, m, Vector2i(-4, -2), "bouncer")
 	first.tokens.append(StageDef.TokenSpec.new(J, false, R))
 	CampaignKit.stone(stage, "turn_lift", Vector3i(4, 2, -9))
 	stage.spawn_points = CampaignKit.spawns(Vector3(-3.5, 0, 5.5))
+	if not VariantKit.coop(stage):
+		stage.spawn_points[0] = Vector3(-2.5, 0, 10.5)
 	stage.checkpoints = [Vector3(-4.5, 0, 1.5), Vector3(1.5, 2, -9.5)]
 	if VariantKit.coop(stage):
 		# 先行役は最初から東棚。下の仲間が持つ唯一のJとは、向かい合う縁で交換できる。
@@ -67,7 +92,7 @@ static func relay(stage: StageDef) -> void:
 ## 寄せてから南向き。人が先に登っても二段の崖のままではどうぶつは動けない。
 static func steps(stage: StageDef) -> void:
 	_plain(stage, false)
-	var m := IslandMap.blank(Vector2i(-10, -19), 21, 28)
+	var m := IslandMap.blank(Vector2i(-15, -20), 31, 36)
 	m.fill(-8, 0, 8, 8, 0)
 	m.fill(-8, -6, 8, -1, 2)
 	m.fill(-6, -15, 6, -9, 4)
@@ -76,6 +101,17 @@ static func steps(stage: StageDef) -> void:
 	m.fill(-7, -9, -4, -7, 2)
 	m.fill(-6, -9, -6, -9, 4)
 	m.fill(-5, -14, -4, -13, 5)
+	# Working court on the shore, a separate turnout at each of the original clinches.
+	m.fill(-12, 1, -9, 10, 0)
+	m.fill(-10, 9, 5, 13, 0)
+	m.fill(-8, 14, 2, 14, 0)
+	m.fill(-12, 5, -12, 10, 1)
+	m.fill(9, -5, 12, -2, 2)
+	m.fill(11, -5, 12, -3, 3)
+	m.fill(7, -15, 11, -11, 4)
+	m.fill(10, -15, 11, -14, 5)
+	SpatialLandmarks.corn_row(stage, Vector3(-11.5, 1, 5.5), Vector3.BACK, 6)
+	SpatialLandmarks.model(stage, "decor_bloom", Vector3(10.5, 5, -14.5))
 	CampaignKit.lift(stage, m, Vector2i(4, 0), "shore_lift")
 	CampaignKit.lift(stage, m, Vector2i(4, -8), "terrace_lift")
 	CampaignKit.stone(stage, "stone_low", Vector3i(-4, 2, -1))
@@ -85,6 +121,8 @@ static func steps(stage: StageDef) -> void:
 	stage.creatures[0].position = Vector3(-3.5, 0, 3.5)
 	stage.creatures[0].wish_text = "谷の向こうの巣まで、ひと段ずつ登りたい"
 	stage.spawn_points = CampaignKit.spawns(Vector3(-1, 0, 5.5))
+	if not VariantKit.coop(stage):
+		stage.spawn_points[0] = Vector3(-1.5, 0, 11.5)
 	stage.checkpoints = [Vector3(4.5, 0, 3.5), Vector3(5.5, 2, -5.5)]
 	if VariantKit.coop(stage):
 		# 上組は石を落とす担当。下組はJを借りてから必要に応じて上の組へ渡す。
@@ -101,7 +139,7 @@ static func steps(stage: StageDef) -> void:
 ## 東は両岸のどちらの金縁からでも、西は両岸から一つずつ削ってつなげる。
 static func path(stage: StageDef) -> void:
 	_plain(stage, false)
-	var m := IslandMap.blank(Vector2i(-10, -17), 21, 25)
+	var m := IslandMap.blank(Vector2i(-15, -19), 31, 33)
 	m.fill(-8, 0, 8, 7, 0)
 	m.fill(-7, -6, 7, -1, 2)
 	m.fill(-7, -8, 7, -7, 1)
@@ -110,6 +148,17 @@ static func path(stage: StageDef) -> void:
 	m.fill(-1, -14, 0, -13, 4)
 	m.fill(-1, -8, 2, -5, -1)  # 真ん中に直進線を作れない。東と西が見分けられる。
 	m.fill(8, -11, 9, 2, 0)  # 借りずに東から作業する低い足場。
+	# Long east-side trench bench and a separate elevated orchard on the north bank.
+	m.fill(10, -8, 13, 4, 0)
+	m.fill(9, 2, 11, 6, 0)
+	m.fill(13, -7, 13, 3, 1)
+	m.fill(-11, 1, -9, 9, 0)
+	m.fill(-10, 8, 2, 11, 0)
+	m.fill(-8, 10, -7, 11, 1)
+	m.fill(-12, -15, -8, -11, 3)
+	m.fill(-12, -15, -11, -13, 4)
+	SpatialLandmarks.corn_row(stage, Vector3(13.5, 1, -6.5), Vector3.BACK, 9)
+	SpatialLandmarks.model(stage, "tree_round", Vector3(-11.5, 4, -13.5))
 	CampaignKit.lift(stage, m, Vector2i(-5, 0), "meadow_lift")
 	stage.inlays = [
 		Vector3i(-4, 1, -1),
@@ -124,6 +173,8 @@ static func path(stage: StageDef) -> void:
 	stage.creatures[0].position = Vector3(-0.5, 0, 3.5)
 	stage.creatures[0].wish_text = "金色の石で、溝をひと段ずつ渡らせて"
 	stage.spawn_points = CampaignKit.spawns(Vector3(0, 0, 5.5))
+	if not VariantKit.coop(stage):
+		stage.spawn_points[0] = Vector3(-3.5, 0, 10.5)
 	stage.checkpoints = [Vector3(-3.5, 0, 3.5), Vector3(5.5, 2, -3.5)]
 	if VariantKit.coop(stage):
 		# 向こう組は最初から花畑。手前組が最初の足場とひな、向こう組が溝の落とし口を担当できる。
@@ -140,7 +191,7 @@ static func path(stage: StageDef) -> void:
 ## 旗までの谷には橋を残す。東西のどちらの板にも同じ橋を上げられる。
 static func hill(stage: StageDef) -> void:
 	_plain(stage)
-	var m := IslandMap.blank(Vector2i(-12, -27), 24, 36)
+	var m := IslandMap.blank(Vector2i(-16, -28), 33, 44)
 	m.fill(-10, -2, 10, 8, 0)
 	m.fill(-9, -7, -3, -3, 2)
 	m.fill(-9, -15, -3, -8, 4)
@@ -154,6 +205,19 @@ static func hill(stage: StageDef) -> void:
 	m.fill(5, -16, 10, -12, 5)
 	m.fill(5, -16, 5, -11, 4)  # 橋からは貸したJなしでも、この下段で旗へ歩ける。
 	m.fill(7, -11, 8, -11, 3)
+	# Southern saddle fans into the existing east and west faces without adding a stair.
+	m.fill(-13, 1, -11, 8, 0)
+	m.fill(-13, 9, 12, 12, 0)
+	m.fill(-9, 13, 10, 14, 0)
+	m.fill(11, 1, 13, 8, 0)
+	m.fill(-13, -14, -10, -9, 4)
+	m.fill(-13, -14, -12, -12, 5)
+	m.fill(11, -15, 13, -13, 5)
+	m.fill(13, -15, 14, -14, 6)
+	m.fill(-13, 3, -13, 7, 1)
+	m.fill(13, 3, 13, 7, 1)
+	SpatialLandmarks.corn_row(stage, Vector3(-12.5, 1, 3.5), Vector3.BACK, 5)
+	SpatialLandmarks.corn_row(stage, Vector3(13.5, 1, 3.5), Vector3.BACK, 5)
 	CampaignKit.lift(stage, m, Vector2i(-6, -2), "hill_lower")
 	CampaignKit.lift(stage, m, Vector2i(-6, -7), "hill_upper")
 	CampaignKit.lift(stage, m, Vector2i(7, -11), "east_lift")
@@ -172,6 +236,8 @@ static func hill(stage: StageDef) -> void:
 	)
 	stage.loadouts = [VariantKit.moves([J]), VariantKit.moves()]
 	stage.spawn_points = CampaignKit.spawns(Vector3(0, 0, 4.5))
+	if not VariantKit.coop(stage):
+		stage.spawn_points[0] = Vector3(-0.5, 0, 10.5)
 	stage.checkpoints = [Vector3(-5.5, 0, 2.5), Vector3(-6.5, 4, -10.5)]
 	if VariantKit.coop(stage):
 		# 尾根側にはJなし。その人は橋を上げ、下の人の到着やJの回収を助けられる。
@@ -188,13 +254,25 @@ static func hill(stage: StageDef) -> void:
 ## 下の板は南橋、上の板は北橋を物理的に支え、片方だけでは渡り板が切れたまま。
 static func quarry(stage: StageDef) -> void:
 	_plain(stage)
-	var m := IslandMap.blank(Vector2i(-11, -29), 22, 39)
+	var m := IslandMap.blank(Vector2i(-16, -30), 34, 46)
 	m.fill(-9, -5, 9, 7, 0)
 	m.fill(-9, -12, -2, -6, 2)
 	m.fill(0, -10, 9, -6, 2)
 	m.fill(-7, -16, 7, -11, 4)
 	m.fill(-9, -11, -5, -10, 2)
 	m.fill(-6, -27, 5, -23, 4)
+	# Three working levels; no ledge projects into the two supported spans.
+	m.fill(-13, -2, -10, 8, 0)
+	m.fill(-11, 8, 7, 11, 0)
+	m.fill(-13, 0, -13, 4, 1)
+	m.fill(10, -9, 14, -6, 2)
+	m.fill(13, -9, 14, -7, 3)
+	m.fill(-12, -16, -8, -13, 4)
+	m.fill(-12, -16, -11, -14, 5)
+	m.fill(-12, -16, -12, -15, 6)
+	m.fill(-6, -29, 5, -28, 4)
+	m.fill(-6, -29, -5, -28, 5)
+	m.fill(4, -29, 5, -28, 5)
 	# 手前の岩の壁を避けて押す。向こうの金縁なら、同じ仕事を一手で済ませられるが上から回る。
 	m.fill(-8, -3, -8, -2, 2)
 	CampaignKit.stone(stage, "low_load", Vector3i(-8, 0, -1))
@@ -211,6 +289,8 @@ static func quarry(stage: StageDef) -> void:
 	_safe_bridge(stage, "south_span", Vector2i(-2, -19), Vector2i(4, 3), 4, ["lower_socket"])
 	_safe_bridge(stage, "north_span", Vector2i(-2, -22), Vector2i(4, 3), 4, ["upper_socket"])
 	stage.spawn_points = CampaignKit.spawns(Vector3(1, 0, 5.5))
+	if not VariantKit.coop(stage):
+		stage.spawn_points[0] = Vector3(0.5, 0, 9.5)
 	stage.checkpoints = [Vector3(3.5, 0, 2.5), Vector3(3.5, 4, -15.5)]
 	if VariantKit.coop(stage):
 		VariantKit.banks(stage, Vector3(1.5, 0, 4.5), Vector3(4.5, 4, -14.5), Vector3.RIGHT)
