@@ -147,6 +147,11 @@ func _ready() -> void:
 	if def.festival:
 		SummitFestival.build(self, goal)  # 最終ステージのお祝い（見た目と知らせだけ）
 	spawn_player(def.spawn_point(0))
+	if not def.spatial_arrival_route.is_empty():
+		# 横向き・奥向きの到着場でも、初めは明かりのある出入口を正面にする。
+		var inward := def.spatial_arrival_route[0] - def.spawn_point(0)
+		camera_rig.yaw = atan2(-inward.x, -inward.z)
+		player.view_yaw = camera_rig.yaw
 	if def.stage_id == StageCatalog.INTRO_ID:
 		IntroMeadow.new().plant(self)
 

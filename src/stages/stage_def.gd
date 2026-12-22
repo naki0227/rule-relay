@@ -27,6 +27,8 @@ var terrain_boxes: Array = []
 var spatial_landmarks: Array[Array] = []
 ## Optional two-cell escape ramps: [low cell, horizontal direction].
 var spatial_ramps: Array[Array] = []
+## 広がった到着地点から従来の作業場所へ。ソロの入口と視線のための平らな経路。
+var spatial_arrival_route := PackedVector3Array()
 ## 能力を渡せない（動かせない）地形のセル。岩の見た目になる（TerrainGrid.fixed。2-6 の段の縁）。
 var fixed_cells: Array[Vector3i] = []
 ## プレイヤーの出現位置（参加順に 0〜3）。

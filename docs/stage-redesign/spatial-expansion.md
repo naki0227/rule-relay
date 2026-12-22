@@ -132,6 +132,10 @@ The additions below use the original ground as their destination. Dual openings 
 | O3-4 `o3_4` | 氷床の外側に長い畝と低い履替え所。真上と水側で止め石の見え方が違う。 | (-2, 1, 13) / (-9, 1, -15); 1/2 with second doorway | +147 m²; solo approach moved |
 | O3-5 `o3_5` | 温室前庭から高床栽培の通路へ。氷、筏、最後の庭が高さ別の入口で見え、必要な板と全員集合を保つ。 | (-2, 1, 13) / (-9, 1, -23); 1/2 with second doorway | +197 m²; solo approach moved |
 
+## The new arrival paths
+
+Changed solo starts face the way into the original working bank; annex doorways have two small lights. The arrival route preserves the new spawn and uses only level, unobstructed ground. The existing coordinate-driven regression helper follows this real corridor on foot before its original puzzle waypoints. In the first CI run some fixtures aimed diagonally at an old object and hit an annex wall or walked over its edge; their original pickup, ability, clear and geometry assertions have not been removed or loosened.
+
 ## Verification and limits
 
 - Godot 4.6.3 editor import and `godot --headless --path . --script res://tools/check_spatial_expansion.gd`: 228 definitions (57 × 1/2/3/4 seats), 0 issues, no playable scenes or input simulation.
