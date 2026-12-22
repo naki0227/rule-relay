@@ -5,6 +5,8 @@ extends SceneTree
 ##   --campaign           全ステージの代表ルートだけを実行（単独プロセス用）
 ##   --coarse             共通歩行の補正を10 Hz・方向を2度ずらし、共通の谷越えを3フレーム遅らせる
 ##   --filter=<部分一致>     「ファイル名::メソッド名」に含まれるテストだけ流す
+##   --files=<a>,<b>       挙げたテストファイル（tests/unit/test_x.gd）だけ流す。--shard・--alone と組める
+##                           （PR の CI で使う。選ぶのは tools/select_tests.py）
 ##   --shard=<i>/<n>         テストファイルを n 個に分けた i 番目（1 始まり）だけ流す。分け方は
 ##                           res://tests/test_timings.json の実測（ファイルごとの ms）で、重い順に
 ##                           いちばん空いている組へ入れる（どのプロセスでも同じ分け方になる）
@@ -60,6 +62,12 @@ func _run_all() -> void:
 	if not _user_dir_is_isolated():
 		quit(1)
 		return
+	var chosen := _read_arg("--files=")
+	if chosen != "":
+		files = _chosen_files(files, chosen.split(",", false))
+		if files.is_empty():
+			quit(1)
+			return
 	if _read_flag("--alone"):
 		files = _only(files, RUN_ALONE_FILES, true)
 		print("alone: %d files" % files.size())
@@ -104,7 +112,9 @@ func _run_all() -> void:
 		_write_timing(timing_out, passed, failed, elapsed)
 	print("\n%d passed, %d failed (%d ms)" % [passed, failed, elapsed])
 	await _release_everything()
-	quit(1 if failed > 0 or passed == 0 else 0)
+	# 選んだファイルが、この組には 1 つも来ないことはある（全部の組を合わせた確認は test_shards.py）
+	var nothing_here := chosen != "" and files.is_empty()
+	quit(1 if failed > 0 or (passed == 0 and not nothing_here) else 0)
 
 
 ## 終了前に、テストが残したノードと鳴っている音を片付ける。queue_free の直後に quit すると、
@@ -168,6 +178,19 @@ func _test_methods(script: GDScript) -> PackedStringArray:
 		if method_name.begins_with("test_") and not names.has(method_name):
 			names.append(method_name)
 	return names
+
+
+## --files で挙げたもの。1 つでも見つからなければ空（打ち間違いで流し漏れない）。
+func _chosen_files(files: PackedStringArray, names: PackedStringArray) -> PackedStringArray:
+	var picked := PackedStringArray()
+	for file_name in names:
+		var path := "res://" + file_name
+		if not files.has(path):
+			printerr("--files: no such test file: ", file_name)
+			return PackedStringArray()
+		picked.append(path)
+	picked.sort()
+	return picked
 
 
 ## files のうち、listed に入っている（keep = true）か入っていない（keep = false）もの。

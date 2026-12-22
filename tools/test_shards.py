@@ -45,7 +45,7 @@ def top(durations: dict[str, int]) -> list[tuple[int, str]]:
     return sorted(((int(ms), name) for name, ms in durations.items()), key=lambda e: (-e[0], e[1]))[:TOP]
 
 
-def summary(paths: list[Path], write_timings: bool) -> int:
+def summary(paths: list[Path], write_timings: bool, only: list[str]) -> int:
     results = load(paths)
     ok = True
     passed = failed = 0
@@ -66,7 +66,7 @@ def summary(paths: list[Path], write_timings: bool) -> int:
         tests.update({k: int(v) for k, v in r.get("tests", {}).items()})
         print(f"  {p.parent.name}: {r['passed']} passed, {r['failed']} failed ({int(r['elapsed_ms']) / 1000:.1f} s)")
 
-    expected = discover()
+    expected = only or discover()
     missing = [f for f in expected if f not in seen and not any(f in t for t in failed_tests)]
     twice = sorted(f for f, n in seen.items() if n > 1)
     if missing or twice:
@@ -90,7 +90,7 @@ def summary(paths: list[Path], write_timings: bool) -> int:
             print(f"  FAIL {name}", file=sys.stderr)
 
     if write_timings:
-        if not ok or set(files) != set(expected):
+        if not ok or set(files) != set(discover()):
             print("not writing timings: the run did not cover every test file", file=sys.stderr)
         else:
             data = {
@@ -109,9 +109,10 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     s = sub.add_parser("summary")
     s.add_argument("--write-timings", action="store_true")
+    s.add_argument("--files", default="", help="選んで流したテスト（, 区切り）。空なら全部流れたはず")
     s.add_argument("results", nargs="+", type=Path)
     args = parser.parse_args()
-    return summary(args.results, args.write_timings)
+    return summary(args.results, args.write_timings, [f for f in args.files.split(",") if f])
 
 
 if __name__ == "__main__":
