@@ -255,6 +255,11 @@ func _ground_lift(cell: Vector3i, onto: Vector3) -> void:
 func test_ruined_fort_alone() -> void:
 	director.classic_stages = false
 	await _enter(StageCatalog.FORT_ID)
+	# このファイルは独自の入場処理を使う。砦の新しい門を歩いてから、郭の攻略へ進む。
+	for waypoint in w.def.spatial_arrival_route:
+		if not await _walk_to(waypoint, 0.20, 600):
+			return
+	await wait_physics_frames(4)
 	await _walk_to(Vector3(5.5, 0, 0.5))
 	await _lift_up("court_lift", Vector3(5.5, 0, -5.5), Vector3(6.5, 2, -7.5))
 	# 鐘: 櫓の縁の発射台へ、東の郭から「投げる」を渡す

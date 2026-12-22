@@ -148,16 +148,16 @@ static func path(stage: StageDef) -> void:
 	m.fill(-1, -14, 0, -13, 4)
 	m.fill(-1, -8, 2, -5, -1)  # 真ん中に直進線を作れない。東と西が見分けられる。
 	m.fill(8, -11, 9, 2, 0)  # 借りずに東から作業する低い足場。
-	# Long east-side trench bench and a separate elevated orchard on the north bank.
+	# Keep the southern beds and eastern work lane flush. The chick will try an
+	# accessible high perch before its nest route opens; neither bank should draw it away.
 	m.fill(10, -8, 13, 4, 0)
 	m.fill(9, 2, 11, 6, 0)
-	m.fill(13, -7, 13, 3, 1)
 	m.fill(-11, 1, -9, 9, 0)
 	m.fill(-10, 8, 2, 11, 0)
-	m.fill(-8, 10, -7, 11, 1)
 	m.fill(-12, -15, -8, -11, 3)
 	m.fill(-12, -15, -11, -13, 4)
-	SpatialLandmarks.corn_row(stage, Vector3(13.5, 1, -6.5), Vector3.BACK, 9)
+	SpatialLandmarks.corn_row(stage, Vector3(13.5, 0, -6.5), Vector3.BACK, 9)
+	SpatialLandmarks.corn_row(stage, Vector3(-7.5, 0, 10.5), Vector3.RIGHT, 2)
 	SpatialLandmarks.model(stage, "tree_round", Vector3(-11.5, 4, -13.5))
 	CampaignKit.lift(stage, m, Vector2i(-5, 0), "meadow_lift")
 	stage.inlays = [
