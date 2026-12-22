@@ -121,7 +121,14 @@ func test_repeat_cycles_move_the_square_together() -> void:
 
 
 func test_signal_cycles_move_the_square_together() -> void:
-	lend_square(D_SLOT, TriggerMode.Kind.SIGNAL)
+	# 旧チェックポイントでは、範囲内のブロックが1個の貸出中の信号トークンを共有していた。
+	lend_square(D_SLOT, TriggerMode.Kind.REPEAT)
+	var legacy := island.ledger.snapshot()
+	var id := island.ledger.hotbar_vessel(D_SLOT).token_id
+	for token: Dictionary in legacy["tokens"]:
+		if token["id"] == id:
+			token["mode"] = TriggerMode.Kind.SIGNAL
+	island.ledger.restore(legacy)
 	# 鐘の音波は距離 6 まで。2×2 のすぐ南へ鐘を寄せて鳴らす
 	island.bell.global_position = Vector3(-3.0, 0.0, 3.5)
 	island.bell.ring()

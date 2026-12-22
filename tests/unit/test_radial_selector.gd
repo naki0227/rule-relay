@@ -2,11 +2,16 @@ extends TestCase
 ## 円形 UI の方向判定。
 
 
-func test_directions_pick_options_clockwise_from_top() -> void:
-	var n := RadialSelector.MODES.size()
-	assert_eq(RadialSelector.pick(Vector2(0, -100), n), 0, "up = single shot")
-	assert_eq(RadialSelector.pick(Vector2(87, 50), n), 1, "lower right = repeat")
-	assert_eq(RadialSelector.pick(Vector2(-87, 50), n), 2, "lower left = signal")
+func test_directions_pick_top_single_and_bottom_repeat() -> void:
+	var count := RadialSelector.MODES.size()
+	assert_eq(count, 2)
+	assert_eq(
+		RadialSelector.MODES[RadialSelector.pick(Vector2(0, -90), count)],
+		TriggerMode.Kind.SINGLE_SHOT
+	)
+	assert_eq(
+		RadialSelector.MODES[RadialSelector.pick(Vector2(0, 90), count)], TriggerMode.Kind.REPEAT
+	)
 
 
 func test_short_drag_selects_nothing() -> void:

@@ -445,7 +445,7 @@ func test_gate_no_way_to_walk_cannot_be_saved_and_restart_recovers() -> void:
 		Vector3i(0, -1, -4), Vector3i(1, -1, -4), Vector3i(2, -1, -4), Vector3i(3, -1, -4)
 	]
 	for i in MOVES.size():
-		await _lend(place_probe_pad(w, cells[i]), _slot_of(MOVES[i]), TriggerMode.Kind.SIGNAL)
+		await _lend(place_probe_pad(w, cells[i]), _slot_of(MOVES[i]), TriggerMode.Kind.SINGLE_SHOT)
 	w.toggle_reach()
 	_me().move_intent = Vector2(0.0, 1.0)
 	w.press_action(DASH)

@@ -79,15 +79,15 @@ func test_preview_explains_why_it_cannot_lend() -> void:
 	assert_gt((ban["ids"] as PackedInt32Array).size(), 2)
 
 
-func test_all_three_modes_can_be_selected() -> void:
-	assert_true(island.set_lend_mode(TriggerMode.Kind.SIGNAL))
-	assert_eq(island.lend_mode, TriggerMode.Kind.SIGNAL)
+func test_only_two_player_modes_can_be_selected() -> void:
+	assert_false(island.set_lend_mode(TriggerMode.Kind.SIGNAL))
+	assert_eq(island.lend_mode, TriggerMode.Kind.SINGLE_SHOT)
 	assert_true(island.set_lend_mode(TriggerMode.Kind.REPEAT))
 	assert_eq(island.lend_mode, TriggerMode.Kind.REPEAT)
 	island.cycle_mode()
-	assert_eq(island.lend_mode, TriggerMode.Kind.SIGNAL, "Q: repeat -> signal")
+	assert_eq(island.lend_mode, TriggerMode.Kind.SINGLE_SHOT, "Q: repeat -> single shot")
 	island.cycle_mode()
-	assert_eq(island.lend_mode, TriggerMode.Kind.SINGLE_SHOT, "Q: signal -> single shot")
+	assert_eq(island.lend_mode, TriggerMode.Kind.REPEAT, "Q: single shot -> repeat")
 
 
 func test_radial_menu_drag_selects_mode() -> void:

@@ -30,7 +30,9 @@ var terrain: TerrainGrid
 ## 地形から動くブロックにしたセル → ブロックの ID
 var promoted: Dictionary[Vector3i, int] = {}
 var selected_slot: int = 0
-var lend_mode: TriggerMode.Kind = TriggerMode.Kind.SINGLE_SHOT
+var lend_mode: TriggerMode.Kind = TriggerMode.Kind.SINGLE_SHOT:
+	set(value):
+		lend_mode = TriggerMode.player_selection(value)
 var throw_mode: bool = false
 var goal_cleared: bool = false
 ## F でチェックポイントを保存できる場所（中心と半径）。
@@ -286,10 +288,9 @@ func select_slot(slot: int) -> void:
 	state_changed.emit()
 
 
-## 円形 UI で選んだ発動方式にする。まだ使えない方式（信号）は選ばず false を返す。
+## 円形 UI で選んだ発動方式にする。仕掛け専用の信号は選ばず false を返す。
 func set_lend_mode(mode: TriggerMode.Kind) -> bool:
-	if not TriggerMode.is_supported(mode):
-		_post("%s は音波と一緒に実装予定です（P1）" % TriggerMode.label(mode))
+	if not TriggerMode.is_player_selectable(mode):
 		return false
 	lend_mode = mode
 	_post("渡し方: %s" % TriggerMode.label(lend_mode))
@@ -297,15 +298,15 @@ func set_lend_mode(mode: TriggerMode.Kind) -> bool:
 	return true
 
 
-## 単発 → 繰り返し → 信号 → 単発。円形 UI の代わりに使える代替キー（Q）。
+## 円形 UI を開かずに単発と繰り返しを切り替える（Q）。
 func cycle_mode() -> void:
-	match lend_mode:
-		TriggerMode.Kind.SINGLE_SHOT:
-			set_lend_mode(TriggerMode.Kind.REPEAT)
-		TriggerMode.Kind.REPEAT:
-			set_lend_mode(TriggerMode.Kind.SIGNAL)
-		_:
-			set_lend_mode(TriggerMode.Kind.SINGLE_SHOT)
+	set_lend_mode(
+		(
+			TriggerMode.Kind.REPEAT
+			if lend_mode == TriggerMode.Kind.SINGLE_SHOT
+			else TriggerMode.Kind.SINGLE_SHOT
+		)
+	)
 
 
 ## C: 触る ↔ 投げる（企画書 5.1）。「投げる」は能力なので、ホットバーにあって貸出中・禁止で

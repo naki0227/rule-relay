@@ -426,6 +426,10 @@ func lend_token(
 	mode: TriggerMode.Kind,
 	range_spec: Dictionary = {}
 ) -> LendResult:
+	# 新規の信号付与は、付与先や能力・禁止の種類に関係なくできない。
+	# レベルの固定トークンは、この操作ではなく place_on_entity で初期配置する。
+	if mode == TriggerMode.Kind.SIGNAL:
+		return LendResult.MODE_NOT_SUPPORTED
 	var t := token(token_id)
 	if t == null:
 		return LendResult.NO_SUCH_VESSEL
@@ -745,7 +749,7 @@ func _validate_known_targets(target_ids: PackedInt32Array) -> LendResult:
 func _validate_block_mode(mode: TriggerMode.Kind) -> LendResult:
 	if mode == TriggerMode.Kind.NONE:
 		return LendResult.MODE_REQUIRED_FOR_BLOCK
-	if not TriggerMode.is_supported(mode):
+	if not TriggerMode.is_player_selectable(mode):
 		return LendResult.MODE_NOT_SUPPORTED
 	return LendResult.OK
 

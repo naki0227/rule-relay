@@ -132,14 +132,16 @@ func test_4_single_shot_returns_repeat_and_signal_do_not() -> void:
 	island.ledger.recall(t.id)
 	await wait_physics_frames(80)
 
-	island.set_lend_mode(TriggerMode.Kind.SIGNAL)
-	island.lend_to(block, false)
+	var authored := island.ledger.place_on_entity(
+		JUMP, false, block.entity_id, TriggerMode.Kind.SIGNAL
+	)
 	island.bell.ring()
 	await wait_physics_frames(int(60 * Tuning.REPEAT_PERIOD * 2.0))
-	assert_true(t.is_lent(), "signal keeps it while sounding")
+	assert_true(authored.is_lent(), "signal keeps it while sounding")
 	await wait_physics_frames(int(60 * Tuning.BELL_RING_TIME))
 	assert_false(island.is_receiving_signal(block.entity_id))
-	assert_true(t.is_lent(), "the sound stopped, the signal token stays")
+	assert_true(authored.is_lent(), "the sound stopped, the signal token stays")
+	assert_false(island.ledger.recall(authored.id), "level-authored signal cannot be taken")
 
 
 ## 4 の補足（2026-11-19 本人の判断）: 発動できない単発（ジャンプ禁止のブロックに渡した）も、

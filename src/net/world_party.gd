@@ -34,7 +34,7 @@ static func act_as(
 	var saved := [w.player, w.selected_slot, w.lend_mode, w.throw_mode, w.post_sink]
 	w.player = avatar
 	w.selected_slot = clampi(int(choice.get("slot", 0)), 0, RuleLedger.HOTBAR_SIZE - 1)
-	w.lend_mode = int(choice.get("mode", TriggerMode.Kind.SINGLE_SHOT)) as TriggerMode.Kind
+	w.lend_mode = TriggerMode.player_selection(choice.get("mode"))
 	w.throw_mode = bool(choice.get("throw", false)) and w.can_throw()
 	w.post_sink = sink
 	action.call()
@@ -43,6 +43,15 @@ static func act_as(
 	w.lend_mode = saved[2]
 	w.throw_mode = saved[3]
 	w.post_sink = saved[4]
+
+
+## 信号を選べた版からの新規付与も、ホストが実行する前に断る。
+## モード未指定の旧依頼は今までどおり単発として扱う。
+static func allows_lend_choice(choice: Dictionary) -> bool:
+	var mode: Variant = choice.get("mode", TriggerMode.Kind.SINGLE_SHOT)
+	return (
+		typeof(mode) == TYPE_INT and TriggerMode.is_player_selectable(int(mode) as TriggerMode.Kind)
+	)
 
 
 ## 参加者が依頼に添える「いまの選択」。

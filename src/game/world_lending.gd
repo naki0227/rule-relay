@@ -90,6 +90,11 @@ static func lend_token(
 	use_range: bool,
 	chosen: TriggerMode.Kind
 ) -> RuleLedger.LendResult:
+	# 先に断る。着弾時にも、信号付与で地形を昇格させたり手持ちを動かしたりしない。
+	if chosen == TriggerMode.Kind.SIGNAL:
+		w._post("信号はステージの仕掛け専用です")
+		w._ui_sound(&"ui_error")
+		return RuleLedger.LendResult.MODE_NOT_SUPPORTED
 	var t := w.ledger.token(token_id)
 	var mode := TriggerMode.Kind.NONE if t.is_prohibition else chosen
 	var result := refuse_target(w, target, use_range)
@@ -138,9 +143,7 @@ static func lend_token(
 	w._sound(WorldQueries.receive_sound(target), target.global_position)
 	for holder in t.holder_ids:
 		# 付与してすぐ動き出すように、最初の周期を短くする
-		if mode == TriggerMode.Kind.SIGNAL:
-			w._signal_timers[holder] = Tuning.REPEAT_PERIOD - 0.25
-		elif mode == TriggerMode.Kind.REPEAT:
+		if mode == TriggerMode.Kind.REPEAT:
 			w._repeat_timers[holder] = Tuning.REPEAT_PERIOD - 0.25
 	return result
 
