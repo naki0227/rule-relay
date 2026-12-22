@@ -131,6 +131,11 @@ static func steps(stage: StageDef) -> void:
 	VariantKit.hint(stage, Vector3(-2.5, 0, 0.5), "push", "左クリック", "石を手前に落とせば、どうぶつにも登れる一段になる")
 	VariantKit.hint(stage, Vector3(-3.5, 4, -10.5), "push", "左クリック", "次の石は西へ寄せてから手前へ。真下は谷だよ")
 	var goal := AABB(Vector3(2, -0.1, 3), Vector3(5, 3, 3))
+	# 広げた畑の小山は、動物の行き先にしない
+	stage.terrain_boxes = []
+	stage.annex(
+		[[Vector3i(-12, 0, 5), Vector3i(-12, 0, 10)], [Vector3i(10, 0, -15), Vector3i(12, 0, -3)]]
+	)
 	stage.terrain_boxes = m.boxes()
 	stage.clear_condition = CampaignKit.clear_with(goal, {"critter": OpenIslandsW1.STEPS_NEST})
 
@@ -183,6 +188,15 @@ static func path(stage: StageDef) -> void:
 	VariantKit.hint(stage, Vector3(4.5, 2, -5.5), "push", "左クリック", "東は一列。こちらか奥の金縁を溝へ")
 	VariantKit.hint(stage, Vector3(-4.5, 2, -5.5), "push", "左クリック", "西は二列。遠い列にも石が必要")
 	var goal := AABB(Vector3(3, -0.1, 3), Vector3(5, 3, 3))
+	# 広げた畑の小山は、動物の行き先にしない
+	stage.terrain_boxes = []
+	stage.annex(
+		[
+			[Vector3i(13, 0, -7), Vector3i(13, 0, 3)],
+			[Vector3i(-8, 0, 10), Vector3i(-7, 0, 11)],
+			[Vector3i(-12, 0, -15), Vector3i(-8, 0, -11)]
+		]
+	)
 	stage.terrain_boxes = m.boxes()
 	stage.clear_condition = CampaignKit.clear_with(goal, {"kit": OpenIslandsW1.PATH_NEST})
 

@@ -22,6 +22,7 @@ static func apply(stage: StageDef) -> void:
 		if not world.has(stage.stage_id):
 			continue
 		for sector: Array in world[stage.stage_id]:
+			stage.annex(sector[0])
 			stage.terrain_boxes.append_array(sector[0])
 			for mark: Array in sector[1]:
 				SpatialLandmarks.model(stage, mark[0], mark[1], Vector3.ONE * float(mark[2]))

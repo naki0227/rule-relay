@@ -142,3 +142,11 @@ Changed solo starts face the way into the original working bank; annex doorways 
 - Baseline-to-expansion comparison of solo and four-seat definitions: all original occupied terrain and material samples preserved; checkpoint, co-op spawn, goal, block, animal, bell, mechanism and wind/water specs unchanged. Horizontal footprint grows by 96–274 m² per solo stage. The 55 moved arrivals are supported on authored approach ground. W1-1 keeps the concise teaching route and W3-3 keeps its split arrival.
 - Repository-pinned `gdformat` and `gdlint` on the changed scripts. Existing CI and releases were not modified or manually dispatched.
 - This is a geometry/route expansion, not a replacement of 57 puzzle logic sequences. Exact camera readability, the balance between direct and high routes, the subjective scale, and full solution reachability require human testing. No AI playthrough was done.
+
+## 動物は広げた地形を行き先にしない（2026-12-22）
+
+動物は、巣への道ができるまで「歩いて行ける中でいちばん高い所」へ向かう（8 マス以内）。広げた畑の小山や段が
+おとりになり、7 ステージでジャンプを持つ動物が元の場所を離れていた。押し石の小道では、小山に乗ったひなから
+巣が見えなくなり、戻れなくなった。広げた地形を `StageDef.annex` に覚え、動物が見る高さから除く
+（`creature_heights`）。人はこれまでどおり歩ける。`SpatialSections` の地形は自動で入る。1 章のように
+`MeadowLayouts` へ直接足すときは、高い所を `stage.annex([...])` に書く。確認は `test_creature_annex.gd`。

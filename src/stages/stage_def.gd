@@ -25,6 +25,8 @@ var inlays: Array[Vector3i] = []
 var terrain_boxes: Array = []
 ## Stage-specific non-colliding props: [model key, Transform3D].
 var spatial_landmarks: Array[Array] = []
+## 遊ぶ場所を広げるために足した地形のマス（x, z）。動物は行き先に選ばない（annex）。
+var annex_cells: Dictionary[Vector2i, bool] = {}
 ## Optional two-cell escape ramps: [low cell, horizontal direction].
 var spatial_ramps: Array[Array] = []
 ## 広がった到着地点から従来の作業場所へ。ソロの入口と視線のための平らな経路。
@@ -192,6 +194,39 @@ class HintSpot:
 
 ## ハブのステージ入口。area に入るとそのステージへ入れる（入り方の UI は実行時の層が決める）。
 ## 参加順 index のプレイヤーのホットバー（スロット順の行動）。
+## 広げた地形の箱を覚える。元の地形があるマスは含めない（地形に足す前に呼ぶ）。
+## 動物は「歩いて行ける中でいちばん高い所」へ向かうので、広げた所の小山がおとりになると、
+## 巣が見える範囲から離れて戻れなくなる。人は自由に使えて、動物は元の範囲で考える。
+func annex(boxes: Array) -> void:
+	for box: Array in boxes:
+		var low := box[0] as Vector3i
+		var high := box[1] as Vector3i
+		for x in range(low.x, high.x + 1):
+			for z in range(low.z, high.z + 1):
+				if not _has_terrain_column(x, z):
+					annex_cells[Vector2i(x, z)] = true
+
+
+func _has_terrain_column(x: int, z: int) -> bool:
+	for box: Array in terrain_boxes:
+		var low := box[0] as Vector3i
+		var high := box[1] as Vector3i
+		if x >= low.x and x <= high.x and z >= low.z and z <= high.z:
+			return true
+	return false
+
+
+## 動物が見る高さ。広げた所を除く（もうそこに立っているなら、戻れるように除かない）。
+func creature_heights(heights: Dictionary, from: Vector2i) -> Dictionary:
+	if annex_cells.is_empty() or annex_cells.has(from):
+		return heights
+	var kept := {}
+	for at: Vector2i in heights:
+		if not annex_cells.has(at):
+			kept[at] = heights[at]
+	return kept
+
+
 func loadout_for(index: int) -> Array[RuleAction.Kind]:
 	var result: Array[RuleAction.Kind] = []
 	if loadouts.is_empty():
