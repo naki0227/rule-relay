@@ -53,6 +53,13 @@ func test_gate_summit_1_plateau_and_bell_from_below() -> void:
 	await _walk_route(
 		[Vector3(-8.5, 1.0, 2.5), Vector3(-13.5, 1.0, 2.5), Vector3(-13.5, 1.0, -11.5)]
 	)
+	await _walk_to(Vector3(-12.5, 0, -15.4))
+	await _recall_all_from("wind_box")
+	_lend(_block("wind_box"), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
+	w.press_action(BACK)
+	assert_true(await _wait_block_at("wind_box", Vector3i(-7, 0, -14)))
+	await wait_physics_frames(40)
+	await _walk_route([Vector3(-7.5, 0, -15.5), Vector3(-7.5, 0, -21.6)])
 	var best := await _jump_against(Vector3(-1.5, 0.0, -23.3), Vector3(-1.5, 2.0, -26.5))
 	assert_lt(best, 1.5, "terrace (0) to the plateau (2)")
 	assert_false(await _try_ring_from("foot_bell", Vector3(-1.5, 0.0, -23.3)), "bell from below")

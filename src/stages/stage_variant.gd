@@ -33,6 +33,9 @@ const REWORKED := [
 	"ruined_fort",
 	"w6_warp_stones",
 	"w6_peak_bells",
+	"w7_summit_1",
+	"w7_summit_4",
+	"o2_2",
 ]
 
 var seats: PackedInt32Array

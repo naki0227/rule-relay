@@ -16,7 +16,7 @@ signal state_changed(generation: int)
 signal result_received(seq: int, result: Dictionary)
 
 ## 新旧で別の地形・entity順を同じ部屋に持ち込まない。旧版は引数なし（0）で拒否。
-const PROTOCOL := 5  # ８章の広場・配置を旧プレイテストのゲストと混ぜない
+const PROTOCOL := 6  # 風・水・中継の橋を組み替えた版は同じ版同士で遊ぶ
 
 var ledger: RuleLedger
 ## 自分のプレイヤー ID（参加前は -1）。
