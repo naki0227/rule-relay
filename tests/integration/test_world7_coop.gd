@@ -347,17 +347,22 @@ func test_summit_5_pair_a_stone_and_the_inner_plate() -> void:
 	await _finish_bridge_pair()
 
 
-## 新7-5: 分岐を挟み、東で二つの石を滑らせ、西で小山の子に板を任せる。
+## 新7-5: 分岐を挟み、東で二つの石を順に滑らせ、西で小山の子に板を任せる。
 func test_summit_5_split_plates_creature_and_exit_stone() -> void:
 	await _start_pair(World7Finale.SUMMIT_5, 48300, false)
-	await _walk_to(Vector3(0.5, 1, 7.8), 0.3)
-	w.select_slot(_slot_of(FORWARD))
-	w.set_lend_mode(TriggerMode.Kind.REPEAT)
-	assert_eq(w.lend_to(_block("west_stone"), true), RuleLedger.LendResult.OK, "range lend")
-	assert_true(await _wait_block_at("west_stone", World7Finale.WEST_PLATE), "west stone slid")
-	assert_true(await _wait_block_at("east_stone", World7Finale.EAST_PLATE), "east stone slid")
-	await _back_to(Vector3(0.5, 1, 3.6))
-	await _recall_all_from_remote("west_stone")
+	for spec: Array in [
+		["west_stone", Vector3(-1.5, 1, 7.8), World7Finale.WEST_PLATE],
+		["east_stone", Vector3(2.5, 1, 7.8), World7Finale.EAST_PLATE]
+	]:
+		var key := String(spec[0])
+		var stone := _block(key)
+		await _walk_to(spec[1] as Vector3, 0.3)
+		_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.REPEAT)
+		assert_true(await _wait_block_at(key, spec[2] as Vector3i), "%s slid" % key)
+		await _back_to(stone.global_position + Vector3(0, -0.5, 1.6))
+		await _recall_all_from_remote(key)
+		assert_ne(_slot_of(FORWARD), -1, "reused the same forward rule")
+	await _walk_to(Vector3(0.5, 1, 3.6), 0.3)
 	_as(1)
 	await _walk_to(Vector3(-6.5, 1, 3.5))
 	await _settle_me()
