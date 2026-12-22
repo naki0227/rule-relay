@@ -433,10 +433,14 @@ func test_garden_route_crosses_the_two_stone_bridge_and_brings_the_jump_back() -
 	director.classic_stages = false
 	await _enter(World5Stages.RANGE_ID)
 	assert_false(not _door("animal_path").is_open())
-	await _walk_to(Vector3(1.5, 0, 1.1), 0.25)
-	_lend_range(_block("stone_east"), _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(FORWARD)
-	await wait_physics_frames(60)
+	for key: String in ["stone_west", "stone_east"]:
+		var stone := _block(key)
+		await _walk_to(stone.global_position + Vector3(0.0, -0.5, 1.6), 0.25)
+		_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+		w.press_action(FORWARD)
+		await wait_physics_frames(60)
+		assert_eq(stone.cell().z, -2, "%s on its plate" % key)
+		assert_ne(_slot_of(FORWARD), -1, "the single shot came back")
 	assert_true(not _door("animal_path").is_open())
 	assert_false(_door("stair_gate").is_open())
 	await _walk_to(Vector3(-3.5, 0, 0.5))
