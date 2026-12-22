@@ -226,6 +226,7 @@ static func by_id(stage_id: String, variant: StageVariant = null) -> StageDef:
 	if not layouts.has(stage_id) or not StageVariant.valid_seats(variant.seats):
 		return null
 	layouts[stage_id].call(stage)
+	SpatialSections.apply(stage)
 	return stage
 
 
