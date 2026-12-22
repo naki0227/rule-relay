@@ -5,6 +5,10 @@
 - 企画書・設計判断の正本: Private Vault `naki0227/personal-knowledge` の `02-Projects/rule-items-world-game-proposal.md` / `rule-items-world-game-concept.md`
 - 提出期限: 2027-03-15 23:59（Windows 11 実行ファイル）
 
+## 能力を貸す
+
+能力や禁止は一つの対象に渡します。Q または円形メニューで単発と繰り返しを切り替えられます。鐘で動く「信号」はステージに置かれた仕掛け専用で、付け直しや回収はできません。以前のチェックポイントに保存された貸し出しは、そのまま復元して回収できます。新しい信号付与・範囲付与はできません。
+
 ## 開発環境
 
 - Godot **4.6.3-stable**（標準版。.NET 版は使わない）と型付き GDScript。選定理由は [docs/adr/0001-engine-selection.md](docs/adr/0001-engine-selection.md)

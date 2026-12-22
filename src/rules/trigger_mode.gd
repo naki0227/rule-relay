@@ -1,6 +1,6 @@
 class_name TriggerMode
 extends RefCounted
-## ブロックへ能力を渡すときの発動方式（企画書 5.2）。生き物・禁止には使わない（NONE）。
+## 発動方式の保存・通信の値。SIGNAL の番号は既存の仕掛けとセーブのために保持する。
 
 enum Kind { NONE, SINGLE_SHOT, REPEAT, SIGNAL }
 
@@ -16,6 +16,13 @@ static func label(kind: Kind) -> String:
 	return "-"
 
 
-## ブロックに選べる方式（企画書 5.2 の3方式。信号は 2026-11-19 に音源と一緒に実装）。
-static func is_supported(kind: Kind) -> bool:
-	return kind == Kind.SINGLE_SHOT or kind == Kind.REPEAT or kind == Kind.SIGNAL
+## プレイヤーが新しく貸すときに選べる方式。信号はレベルに最初から置かれた仕掛け用。
+static func is_player_selectable(kind: Kind) -> bool:
+	return kind == Kind.SINGLE_SHOT or kind == Kind.REPEAT
+
+
+## 古いセーブや非付与の操作に含まれている選択は、単発に戻す。設置済みトークンの方式は変更しない。
+static func player_selection(value: Variant) -> Kind:
+	if typeof(value) == TYPE_INT and int(value) == Kind.REPEAT:
+		return Kind.REPEAT
+	return Kind.SINGLE_SHOT

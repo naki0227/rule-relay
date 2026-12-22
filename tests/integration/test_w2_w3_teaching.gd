@@ -16,7 +16,6 @@ const W1_LEARNED: PackedStringArray = [
 	"push",
 	"jump_then_move",
 	"ground",
-	"range",
 	"creature_move",
 	"ban",
 	"equip",

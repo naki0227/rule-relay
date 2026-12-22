@@ -44,21 +44,16 @@ func _draw() -> void:
 	var picked := picked_index()
 	var outer := RADIUS + 30.0
 	var inner := RadialSelector.DEADZONE + 8.0
-	# 生成りの丸い札を3つの区画に分け、選ぼうとしている区画を夕日色にする
+	# 生成りの丸い札を二つの区画に分け、選ぼうとしている区画を夕日色にする
 	draw_circle(center + Vector2(0, 6), outer + 4.0, UiTheme.SHADOW)
 	draw_circle(center, outer + 4.0, UiTheme.EDGE)
 	for i in count:
 		var mid := RadialSelector.option_angle(i, count)
 		var span := TAU / count
 		var arc := _sector(center, inner, outer, mid - span * 0.5 + 0.03, mid + span * 0.5 - 0.03)
-		var supported := TriggerMode.is_supported(RadialSelector.MODES[i])
-		var fill := UiTheme.CREAM
-		if i == picked and supported:
-			fill = UiTheme.SUN_SOFT
-		elif not supported:
-			fill = UiTheme.CREAM_DEEP
+		var fill := UiTheme.SUN_SOFT if i == picked else UiTheme.CREAM
 		draw_colored_polygon(arc, fill)
-		if i == picked and supported:
+		if i == picked:
 			var outline := arc.duplicate()
 			outline.append(arc[0])
 			draw_polyline(outline, UiTheme.SUN, 3.0, true)
@@ -68,10 +63,9 @@ func _draw() -> void:
 		var mode := RadialSelector.MODES[i]
 		var dir := Vector2.from_angle(RadialSelector.option_angle(i, count))
 		var spot := center + dir * (inner + outer) * 0.5
-		var supported := TriggerMode.is_supported(mode)
-		var ink := UiTheme.INK if supported else UiTheme.INK_FAINT
+		var ink := UiTheme.INK
 		UiGlyphs.draw_mode(self, spot + Vector2(0, -14), 34.0, mode, ink)
-		var label := TriggerMode.label(mode) if supported else "%s（まだ）" % TriggerMode.label(mode)
+		var label := TriggerMode.label(mode)
 		draw_string(
 			UiTheme.bold(),
 			spot + Vector2(-70, 28),
@@ -85,17 +79,6 @@ func _draw() -> void:
 			draw_circle(spot + Vector2(0, -42), 5.0, UiTheme.LEAF)
 	draw_line(center, center + offset, Color(UiTheme.SUN, 0.9), 3.0, true)
 	draw_circle(center + offset, 6.0, UiTheme.SUN)
-
-
-func _describe(mode: TriggerMode.Kind) -> String:
-	match mode:
-		TriggerMode.Kind.SINGLE_SHOT:
-			return "キーで1回"
-		TriggerMode.Kind.REPEAT:
-			return "自動で反復"
-		TriggerMode.Kind.SIGNAL:
-			return "音で動く"
-	return ""
 
 
 func _sector(center: Vector2, r0: float, r1: float, a0: float, a1: float) -> PackedVector2Array:

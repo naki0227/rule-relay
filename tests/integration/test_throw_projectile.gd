@@ -124,24 +124,15 @@ func test_an_obstacle_that_moves_in_after_the_release_takes_the_token() -> void:
 	assert_eq(caught.size(), 1, "the new wall caught the medal")
 
 
-func test_a_range_throw_centers_on_what_it_hit() -> void:
+func test_old_range_throw_is_rejected_without_spawning_a_medal() -> void:
 	var hidden := await block_behind_the_plateau()
 	island.select_slot(JUMP_SLOT)
 	island.set_lend_mode(TriggerMode.Kind.REPEAT)
-	assert_eq(island.lend_to(hidden, true), RuleLedger.LendResult.OK)
-	assert_true(await wait_throws(island), "the medal lands")
-	var t := jump_token()
-	assert_true(t.is_range, "lent as a range")
-	assert_false(t.holder_ids.has(hidden.entity_id), "the aimed block is not in the range")
-	var hit := promoted_holder()
-	assert_ne(hit, null, "the plateau caught the range throw")
-	var centered := false
-	for cell: Vector3i in island.promoted:
-		var b := island.blocks[island.promoted[cell]]
-		centered = centered or t.range_center.distance_to(b.global_position) < 0.01
-	assert_true(centered, "centered on the hit cell of the plateau")
-	assert_gt(t.range_layer, -1, "on the plateau's layer, not the ground")
-	assert_eq(t.mode, TriggerMode.Kind.REPEAT, "the chosen mode is kept")
+	var saved := island.ledger.snapshot()
+	assert_eq(island.lend_to(hidden, true), RuleLedger.LendResult.RANGE_LENDING_REMOVED)
+	assert_eq(island.ledger.snapshot(), saved)
+	assert_true(island.promoted.is_empty())
+	assert_false(MedalThrow.in_flight(island, jump_token().id))
 
 
 ## 手は体の外にある。体のすぐ横の壁に手が埋まるとき、メダルは壁の向こうへ抜けず、手前で着弾して戻る。

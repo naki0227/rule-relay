@@ -162,7 +162,7 @@ func _cleared(frames: int = 180) -> bool:
 # --- 風の尾根 -----------------------------------------------------------------
 
 
-## 札（ジャンプ禁止）を取って繰り返し → 風鈴で信号の台 → 札を押し付けて単発、の道。
+## 札（ジャンプ禁止）を取って繰り返し → 風鈴の段 → 札を押し付けて単発、の道。
 func test_windy_ridge_by_the_ban_and_the_wind_bell() -> void:
 	await _enter(StageCatalog.WINDY_ID)
 	var me := _me().player_id
@@ -177,10 +177,10 @@ func test_windy_ridge_by_the_ban_and_the_wind_bell() -> void:
 	await _ride_onto(Vector3(6.5, 2.0, -8.5), "rusty_lift")
 	await _walk_to(Vector3(6.5, 2.0, -7.4), 0.25)
 	await _recall_all_from("rusty_lift")
-	# 段: 風の台にジャンプを信号で渡し、台の上から風鈴を鳴らす。鳴っている間だけ跳ねる
+	# 旧配置の台には最初から信号がない。ここでは繰り返しを貸し、台の上で風鈴も鳴らす。
 	var wind := _block("wind_lift_a")
 	await _walk_to(wind.global_position + Vector3(0.0, 0.5, 0.0), 0.25)
-	_lend(wind, _slot_of(JUMP), TriggerMode.Kind.SIGNAL)
+	_lend(wind, _slot_of(JUMP), TriggerMode.Kind.REPEAT)
 	w.interact(w.bells_by_key["wind_bell"])
 	assert_true(w.bells_by_key["wind_bell"].is_ringing(), "rang the wind bell")
 	await _ride_onto(Vector3(-6.5, 4.0, -15.0), "wind_lift_a")

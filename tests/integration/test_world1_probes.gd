@@ -270,7 +270,7 @@ func test_range_only_releases_inlaid_blocks_and_reset_restores_them() -> void:
 	var pair := Vector3i(-2, 1, -1)
 	var saved := WorldSnapshot.capture(w)
 	w.select_slot(_slot_of(BACK))
-	assert_eq(w.lend_to(w.terrain_target(edge), true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(w, w.terrain_target(edge))
 	assert_eq(w.promoted.size(), 2)
 	for cell: Vector3i in [edge, pair]:
 		assert_true(w.promoted.has(cell))

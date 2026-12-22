@@ -109,7 +109,7 @@ func test_range_lend_from_hotbar_boots_moves_only_the_ability() -> void:
 	var boots := await boots_on_hotbar()
 	await place_player(Vector3(4.5, 0.0, -2.5))
 	island.select_slot(BOOTS_SLOT)
-	assert_eq(island.lend_to(island.row[0], true), RuleLedger.LendResult.OK, "range lend")
+	seed_legacy_world_range(island, island.row[0])
 	var t := island.ledger.token(boots.token_id)
 	assert_true(t.is_range, "lent as a range")
 	assert_gt(t.holder_ids.size(), 1, "several blocks hold it")

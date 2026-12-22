@@ -484,8 +484,8 @@ static func _garden() -> World:
 	_slot(
 		w,
 		"w5_range_signs",
-		"まとめて渡す札",
-		"範囲で渡す×重さの板 3 枚の扉（動物の願いで小山の板）",
+		"三つの重さの板",
+		"石を一つずつ送る。小山は動物に任せ、3 枚の板で扉を開ける",
 		{"species": "lamb", "building": "ow_house"}
 	)
 	_slot(

@@ -8,7 +8,6 @@ extends RefCounted
 const LEGACY_ACTIONS: Dictionary[String, StringName] = {
 	"F": &"interact",
 	"左クリック": &"lend_single",
-	"右クリック": &"lend_range",
 	"C": &"toggle_reach",
 	"E": &"inventory",
 	"Q": &"cycle_mode",

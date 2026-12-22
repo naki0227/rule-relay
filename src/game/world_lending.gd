@@ -12,6 +12,8 @@ const TRAITS: Array[RuleAction.Kind] = [
 
 ## 選択中のホットバーの器から、target（ブロック・生き物・地形のセル）へ付与する。
 static func lend(w: GameWorld, target: Node3D, use_range: bool) -> RuleLedger.LendResult:
+	if use_range:
+		return RuleLedger.LendResult.RANGE_LENDING_REMOVED
 	var t := WorldQueries.selected_token(w)
 	if t == null:
 		w._post("ホットバー %d は空です" % (w.selected_slot + 1))
@@ -55,7 +57,7 @@ static func give(w: GameWorld, target: PlayerAvatar) -> RuleLedger.LendResult:
 
 
 ## 鐘・範囲で渡せない相手なら理由を出し、その結果を返す（渡せるなら OK）。
-static func refuse_target(w: GameWorld, target: Node3D, use_range: bool) -> RuleLedger.LendResult:
+static func refuse_target(w: GameWorld, target: Node3D, _use_range: bool) -> RuleLedger.LendResult:
 	if target is Bell:
 		w._post("鐘には渡せません（%s で鳴らす）" % InputMode.token(&"interact"))
 		w._ui_sound(&"ui_error")
@@ -64,10 +66,6 @@ static func refuse_target(w: GameWorld, target: Node3D, use_range: bool) -> Rule
 		w._post("地形には渡せません。金縁のブロックを狙おう")
 		w._ui_sound(&"ui_error")
 		return RuleLedger.LendResult.UNKNOWN_TARGET
-	if use_range and not (target is RuleBlock or target is TerrainCell):
-		w._post("生き物には範囲で渡せません（%s で1匹に渡す）" % InputMode.token(&"lend_single"))
-		w._ui_sound(&"ui_error")
-		return RuleLedger.LendResult.RANGE_ONLY_FOR_BLOCKS
 	return RuleLedger.LendResult.OK
 
 
@@ -81,7 +79,7 @@ static func _refuse_in_flight(w: GameWorld, token_id: int) -> RuleLedger.LendRes
 
 
 ## by_player の手元のトークンを target（ブロック・生き物・地形のセル）へ付与する。届く距離は呼び出し側で確かめる
-## （触るなら lend。投げたメダルは当たった物なので確かめない）。範囲なら target の層の円内の全ブロックへ。
+## （触るなら lend。投げたメダルは当たった物なので確かめない）。付与は1つずつ。
 static func lend_token(
 	w: GameWorld,
 	token_id: int,
@@ -90,6 +88,13 @@ static func lend_token(
 	use_range: bool,
 	chosen: TriggerMode.Kind
 ) -> RuleLedger.LendResult:
+	if use_range:
+		return RuleLedger.LendResult.RANGE_LENDING_REMOVED
+	# 先に断る。着弾時にも、信号付与で地形を昇格させたり手持ちを動かしたりしない。
+	if chosen == TriggerMode.Kind.SIGNAL:
+		w._post("信号はステージの仕掛け専用です")
+		w._ui_sound(&"ui_error")
+		return RuleLedger.LendResult.MODE_NOT_SUPPORTED
 	var t := w.ledger.token(token_id)
 	var mode := TriggerMode.Kind.NONE if t.is_prohibition else chosen
 	var result := refuse_target(w, target, use_range)
@@ -115,32 +120,19 @@ static func lend_token(
 			return RuleLedger.LendResult.UNKNOWN_TARGET
 	if target is TerrainCell:
 		target = TerrainPromotion.promote(w, (target as TerrainCell).cell)
-	if use_range:
-		var selection := w.range_selection(target)
-		var ids := selection["ids"] as PackedInt32Array
-		# 範囲内の地形のセルも、全部ブロックとして受け取る（当たり判定の作り直しは 1 回にまとめる）
-		for block in TerrainPromotion.promote_many(w, selection["cells"] as Array):
-			ids.append(block.entity_id)
-		selection["ids"] = ids
-		result = w.ledger.lend_token(token_id, by_player, ids, mode, selection)
-	else:
-		var single := PackedInt32Array([int(target.get("entity_id"))])
-		result = w.ledger.lend_token(token_id, by_player, single, mode)
+	var single := PackedInt32Array([int(target.get("entity_id"))])
+	result = w.ledger.lend_token(token_id, by_player, single, mode)
 	w._post(WorldQueries.describe(t, result, use_range))
 	if result != RuleLedger.LendResult.OK:
 		w._ui_sound(&"ui_error")
 		return result
 	# 法則の音（能力ごとの音程）と、受け取った物が自分の材質の声で応える音
-	var motif := (
-		"%s@%d" % ["lend_range" if use_range else "lend", RuleAction.motif_semitone(t.action)]
-	)
+	var motif := "lend@%d" % RuleAction.motif_semitone(t.action)
 	w._sound(StringName(motif), target.global_position)
 	w._sound(WorldQueries.receive_sound(target), target.global_position)
 	for holder in t.holder_ids:
 		# 付与してすぐ動き出すように、最初の周期を短くする
-		if mode == TriggerMode.Kind.SIGNAL:
-			w._signal_timers[holder] = Tuning.REPEAT_PERIOD - 0.25
-		elif mode == TriggerMode.Kind.REPEAT:
+		if mode == TriggerMode.Kind.REPEAT:
 			w._repeat_timers[holder] = Tuning.REPEAT_PERIOD - 0.25
 	return result
 

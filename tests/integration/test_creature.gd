@@ -63,7 +63,7 @@ func test_prohibition_wins_over_the_wish() -> void:
 func test_range_lending_never_reaches_creatures() -> void:
 	await near_creature()
 	island.select_slot(JUMP_SLOT)
-	assert_eq(island.lend_to(creature, true), RuleLedger.LendResult.RANGE_ONLY_FOR_BLOCKS)
+	assert_eq(island.lend_to(creature, true), RuleLedger.LendResult.RANGE_LENDING_REMOVED)
 	var preview := island.preview_range(creature)
 	assert_ne(String(preview["reason"]), "")
 	var selection := island.range_selection(island.mover)

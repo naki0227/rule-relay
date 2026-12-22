@@ -34,7 +34,7 @@ static func first(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(5.5, 0, 4.5), "recall", "F", "石の禁止を脇に預けたら、Wで一つだけ押そう")
 
 
-## 5-2: 二枚は範囲、単発二回、足で仮押さえのどれでもよい。出口は三枚すべて。
+## 5-2: 単発を一つずつ渡せる。協力では足で仮押さえも可。出口は三枚すべて。
 static func range_signs(stage: StageDef) -> void:
 	LayoutTerrain.cut(stage, -8, -10, -5, 10)
 	var way := VariantKit.latched_bridge(
@@ -57,7 +57,7 @@ static func range_signs(stage: StageDef) -> void:
 		VariantKit.hint(stage, Vector3(-10.5, 0, 5.5), "plate", "移動", "二つそろったら、子ひつじを小山へ")
 	else:
 		LayoutTerrain.shelf(stage, -9, -3, -9, -2, 0, "sand")
-		VariantKit.hint(stage, Vector3(0.5, 0, 1.5), "range", "右クリック", "二つの石を前へ。板を押したままにしよう")
+		VariantKit.hint(stage, Vector3(0.5, 0, 1.5), "plate", "左クリック", "石を一つずつ前へ。単発は使うと手元に戻る")
 
 
 ## 5-3: 東の鐘とは別に、社への渡り橋を両岸どちらからでも支える。

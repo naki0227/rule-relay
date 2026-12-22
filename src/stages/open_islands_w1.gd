@@ -127,10 +127,9 @@ static func push_path() -> StageDef:
 	def.creatures.append(kit)
 	def.spawn_points = _spawns(Vector3(1.0, 0.0, 5.5))
 	def.checkpoints = [Vector3(5.5, 0.0, 5.5), Vector3(-5.5, 2.0, -3.5)]
-	# 教える場所: 段のふちの下で「金縁のブロックを押そう」、溝のそばで「まとめて渡す」（どちらも慣れたら出ない）
+	# 教える場所: 段のふちの下で「金縁のブロックを押そう」（慣れたら出ない）
 	def.hint_spots = [
 		StageDef.HintSpot.new("ground", Vector3(-2.5, 0.0, 1.2), 3.0, "左クリック", "金縁のブロックを押そう"),
-		StageDef.HintSpot.new("range", Vector3(0.5, 2.0, -5.0), 2.5, "右クリック", "まとめて渡す"),
 	]
 	def.clear_condition = ClearCondition.all_of(
 		[ClearCondition.carry_object("kit", PATH_NEST), ClearCondition.all_at_goal(goal)]

@@ -211,13 +211,18 @@ func _action(op: Dictionary, choice: Dictionary) -> void:
 	if player_id == -1 or not world.ledger.players().has(player_id):
 		return
 	var sink := func(text: String, sound: StringName) -> void: _notice.rpc_id(peer, text, sound)
+	var kind := String(op.get("op", ""))
+	if kind == "lend":
+		if bool(op.get("range", false)):
+			sink.call("能力は一つずつ渡してください", &"ui_error")
+			return
+		if not WorldParty.allows_lend_choice(choice):
+			sink.call("この渡し方は使えません（単発か繰り返しを選んでください）", &"ui_error")
+			return
 	var target := WorldQueries.resolve_target(world, op.get("target", {}) as Dictionary)
-	match String(op.get("op", "")):
+	match kind:
 		"lend":
-			var use_range := bool(op.get("range", false))
-			WorldParty.act_as(
-				world, player_id, choice, sink, func() -> void: world.lend_to(target, use_range)
-			)
+			WorldParty.act_as(world, player_id, choice, sink, func() -> void: world.lend_to(target))
 		"interact":
 			WorldParty.act_as(
 				world, player_id, choice, sink, func() -> void: world.interact(target)
@@ -225,9 +230,9 @@ func _action(op: Dictionary, choice: Dictionary) -> void:
 		"press":
 			var action := int(op.get("action", -1))
 			if action >= 0 and action < RuleAction.Kind.size():
-				var kind := action as RuleAction.Kind
+				var rule_action := action as RuleAction.Kind
 				WorldParty.act_as(
-					world, player_id, choice, sink, func() -> void: world.press_action(kind)
+					world, player_id, choice, sink, func() -> void: world.press_action(rule_action)
 				)
 
 

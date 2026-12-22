@@ -74,13 +74,6 @@ func test_first_signs_coop_double_jump() -> void:
 # --- 5-2 まとめて渡す札 ----------------------------------------------------------
 
 
-## 範囲で渡す（右クリック）。渡したら単体の渡し方に戻す。
-func _lend_range(target: Node3D, slot: int, mode: TriggerMode.Kind) -> void:
-	w.select_slot(slot)
-	w.set_lend_mode(mode)
-	assert_eq(w.lend_to(target, true), RuleLedger.LendResult.OK, "range lend to %s" % target.name)
-
-
 ## もこもこに A とジャンプを渡し、小山に乗ったら F で取り戻す。
 func _lamb_onto_the_mound() -> void:
 	var lamb := _creature("mound_lamb")
@@ -124,24 +117,19 @@ func _through_the_gate() -> void:
 	await _walk_into_goal()
 
 
-## ひとりの道 1: W を範囲で単発に渡し、石 2 つを 1 回で板へ。
-func test_range_signs_one_ranged_push_moves_both_stones() -> void:
+## 旧範囲依頼は何も動かさない。実際の単体攻略は次のテスト。
+func test_range_signs_old_ranged_push_does_not_move_either_stone() -> void:
 	await _enter(World5Stages.RANGE_ID)
-	await _lamb_onto_the_mound()
 	var east := _block("stone_east")
-	await _walk_to(Vector3(1.5, 0.0, 1.1), 0.25)
-	_lend_range(east, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(FORWARD)
-	await wait_physics_frames(60)
-	assert_eq(east.cell(), Vector3i(1, 0, -2), "east stone on its plate")
-	assert_eq(_block("stone_west").cell(), Vector3i(-1, 0, -2), "west stone too, same push")
-	assert_true(_plate_pressed("plate_west") and _plate_pressed("plate_east"), "both plates down")
-	assert_true(_plate_pressed("plate_mound"), "the lamb holds the mound plate")
-	await _through_the_gate()
-	assert_true(await _cleared(), "one ranged push, the lamb's wish and the gate")
+	var west := _block("stone_west")
+	var before := [east.cell(), west.cell()]
+	w.select_slot(_slot_of(FORWARD))
+	assert_eq(w.lend_to(east, true), RuleLedger.LendResult.RANGE_LENDING_REMOVED)
+	assert_eq([east.cell(), west.cell()], before)
+	assert_true(w.ledger.player_can(FORWARD))
 
 
-## ひとりの道 2: 単発の W を 1 つずつ渡す（使うと手元に戻る）。
+## ひとりの道: 単発の W を 1 つずつ渡す（使うと手元に戻る）。
 func test_range_signs_push_the_stones_one_by_one() -> void:
 	await _enter(World5Stages.RANGE_ID)
 	for key: String in ["stone_west", "stone_east"]:

@@ -79,7 +79,7 @@ func test_a_range_ban_on_ground_cells_blocks_jumps_on_them() -> void:
 	await place_player(Vector3(-2.5, 0.05, 6.5))
 	island.ledger.give_player_item(JUMP, true, 8)
 	island.select_slot(8)
-	assert_eq(island.lend_to(island.terrain_target(center), true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.terrain_target(center))
 	await place_player(Vector3(-2.5, 0.05, 4.5))  # 範囲の真ん中のセルの上
 	assert_lt(await jump_rise(), 0.1, "the banned ground does not let you jump")
 	await place_player(Vector3(4.5, 0.05, 4.5))  # 範囲の外（半径 5 より遠い）

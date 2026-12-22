@@ -3,7 +3,7 @@ extends Node
 ## キーボード・マウス・ゲームパッドの入力を GameWorld の操作に変換する。ルールの判定はここに書かない。
 ## キー割当は project.godot の Input Map（企画書 8 の操作表）。ゲームパッドは Xbox 風の並び
 ## （Steam Deck と同じ）: 左スティック 移動・右スティック カメラ・A ジャンプ・X F（回収など）・
-## Y 触る／投げる・RT 渡す・LT まとめて渡す（押している間プレビュー）・LB/RB ホットバー・
+## Y 触る／投げる・RT 渡す・LB/RB ホットバー・
 ## 十字↑ 方式の切り替え・十字↓ 長押し 全員リセットの投票・View 持ち物・Start メニュー・右スティック押し込み 円形メニュー。
 
 const ACTION_KEYS: Dictionary[StringName, RuleAction.Kind] = {
@@ -81,8 +81,6 @@ func _process(delta: float) -> void:
 			aim = Crosshair.Aim.IN_REACH if in_reach else Crosshair.Aim.OUT_OF_REACH
 		hud.set_aim(aim)
 		hud.update_context(aimed, in_reach, world.is_on_checkpoint())
-	# 範囲のプレビューは円と円板だけで示す（文字の札は出さない。2026-11-21 本人）
-	world.update_range_preview(aimed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -98,7 +96,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"release_mouse"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action_pressed(&"inventory") and hud != null:
-		world.cancel_range_preview()
 		if hud.needs_bag_prompt():
 			_note(&"bag")
 		var open := hud.toggle_inventory()
@@ -136,18 +133,7 @@ func _handle_gameplay(event: InputEvent) -> void:
 				hud.hints.used("creature_move")
 			if target is TerrainCell:
 				_note(&"ground")
-	elif event.is_action_pressed(&"lend_range"):
-		world.begin_range_preview()
-	elif event.is_action_released(&"lend_range"):
-		if world.is_range_preview_active():
-			var aimed := world.aimed_block()
-			var result := world.commit_range_preview(aimed)
-			if result == RuleLedger.LendResult.OK and hud != null:
-				hud.hints.used("range")
-				if aimed is TerrainCell:
-					_note(&"ground")
 	elif event.is_action_pressed(&"radial_menu"):
-		world.cancel_range_preview()
 		if hud != null:
 			hud.radial_menu.open(world.lend_mode)
 			hud.play_ui(&"radial_open")
@@ -167,10 +153,7 @@ func _handle_gameplay(event: InputEvent) -> void:
 		_note_interact(world.aimed_block())
 		world.interact(world.aimed_block())
 	elif event.is_action_pressed(&"restore_checkpoint"):
-		# プレビュー中の Esc は取り消しだけにする。それ以外はメニューを開く（戻る操作はメニューから）
-		if world.is_range_preview_active():
-			world.cancel_range_preview()
-		elif hud != null:
+		if hud != null:
 			hud.pause_menu.open()
 			# 同じ Esc を、開いたばかりのメニュー（「Esc で閉じる」）に渡さない。HUD が入力より先に
 			# 木にあるゲーム本体（GameRoot）では、渡すと開いた直後に閉じてしまっていた

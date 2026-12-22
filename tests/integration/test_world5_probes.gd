@@ -42,14 +42,13 @@ func test_gate_first_signs_bell_out_of_reach_from_the_meadow() -> void:
 ## 石 2 つを板に乗せても、小山の板が空なら扉は開かない（3 枚全部）。
 func test_gate_range_signs_gate_needs_all_three_plates() -> void:
 	await _enter(World5Stages.RANGE_ID)
-	var east := _block("stone_east")
-	await _walk_to(Vector3(1.5, 0.0, 1.1), 0.25)
-	w.select_slot(_slot_of(FORWARD))
-	w.set_lend_mode(TriggerMode.Kind.SINGLE_SHOT)
-	assert_eq(w.lend_to(east, true), RuleLedger.LendResult.OK, "ranged lend")
-	w.press_action(FORWARD)
-	await wait_physics_frames(90)
-	assert_eq(_block("stone_west").cell().z, -2, "both stones on their plates")
+	for key: String in ["stone_west", "stone_east"]:
+		var stone := _block(key)
+		await _walk_to(stone.global_position + Vector3(0.0, -0.5, 1.6), 0.25)
+		_lend(stone, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
+		w.press_action(FORWARD)
+		await wait_physics_frames(90)
+		assert_eq(stone.cell().z, -2, "%s is on its plate" % key)
 	await _walk_to(Vector3(8.5, 0.0, -8.5))
 	await _walk_to(Vector3(8.5, 1.0, -9.5))
 	assert_false(await _try_walk_to(Vector3(8.5, 2.0, -12.5), 0.35, 180), "the gate stays shut")
