@@ -34,7 +34,20 @@ const MODELS: Array[String] = [
 ]
 ## 骨格付きのモデル（art/scripts/rig.py）と、ゲームが再生するアニメーション（2026-11-21 本人の指示）。
 const RIGGED: Dictionary[String, Array] = {
-	"traveler": [&"idle", &"walk", &"jump", &"happy", &"throw"],
+	"traveler":
+	[
+		&"idle",
+		&"walk",
+		&"run",
+		&"jump",
+		&"fall",
+		&"land",
+		&"dash",
+		&"climb",
+		&"swim",
+		&"throw",
+		&"happy",
+	],
 	"creature_wish": [&"idle", &"walk", &"happy", &"look", &"hop"],
 	"creature_kit": [&"idle", &"walk", &"happy", &"look", &"hop"],
 	"creature_chick": [&"idle", &"walk", &"jump", &"happy", &"look", &"hop"],
@@ -307,10 +320,18 @@ func test_studio_animals_keep_moving_limbs_and_tintable_fur() -> void:
 		var animator := RigAnimator.new(animal)
 		animator.play(RigAnimator.WALK)
 		animator.player.advance(0.19)
-		animator.player.seek(animator.player.current_animation_length * 0.25, true)
-		skeleton.force_update_all_bone_transforms()
+		# 支えている間は足の裏が地面に平らに着くので、1 周を通して「平らな時」と「つま先が動く時」を見る
 		var foot := skeleton.find_bone("b_foot_l")
-		assert_gt(absf(skeleton.get_bone_pose_rotation(foot).get_angle()), 0.08)
+		var flattest := INF
+		var steepest := 0.0
+		for i in 16:
+			animator.player.seek(animator.player.current_animation_length * i / 16.0, true)
+			skeleton.force_update_all_bone_transforms()
+			var pitch := absf(skeleton.get_bone_pose_rotation(foot).get_angle())
+			flattest = minf(flattest, pitch)
+			steepest = maxf(steepest, pitch)
+		assert_lt(flattest, 0.02, kind + " plants the foot flat")
+		assert_gt(steepest, 0.15, kind + " pushes off and lands with the toes")
 
 
 func test_meadow_chick_flaps_both_wings_without_moving_the_jump_origin() -> void:

@@ -340,7 +340,7 @@ func _move_player(avatar: PlayerAvatar, at: Vector3) -> void:
 	if avatar == world.player:
 		avatar.velocity = Vector3.ZERO
 		return
-	avatar.apply_remote(at, avatar.remote_yaw, false, true)
+	avatar.apply_remote(at, avatar.remote_yaw, false)
 	_tickets[avatar.player_id] = [randi(), at, 0.0]
 
 

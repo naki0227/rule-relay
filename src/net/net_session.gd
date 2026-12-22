@@ -16,7 +16,7 @@ signal state_changed(generation: int)
 signal result_received(seq: int, result: Dictionary)
 
 ## 新旧で別の地形・entity順を同じ部屋に持ち込まない。旧版は引数なし（0）で拒否。
-const PROTOCOL := 6  # 風・水・中継の橋を組み替えた版は同じ版同士で遊ぶ
+const PROTOCOL := 7  # 6 = 風・水・中継の橋を組み替えた版、7 = 体の使い方（登る・泳ぐなど）を配る版
 
 var ledger: RuleLedger
 ## 自分のプレイヤー ID（参加前は -1）。

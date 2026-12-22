@@ -99,7 +99,7 @@ func test_model_plays_walk_and_idle_animations_and_faces_movement() -> void:
 	world.player.view_yaw = 0.0
 	world.player.move_intent = Vector2(1.0, 0.0)  # 東へ
 	await wait_physics_frames(30)
-	assert_eq(world.player.animation_state(), RigAnimator.WALK, "walk while walking")
+	assert_eq(world.player.animation_state(), RigAnimator.RUN, "runs at full speed")
 	var leg := (skeleton[0] as Skeleton3D).find_bone("b_leg_l")
 	assert_ne(leg, -1, "the leg bone")
 	var pose := (skeleton[0] as Skeleton3D).get_bone_pose_rotation(leg)

@@ -53,7 +53,7 @@ func test_entries_show_cleared_open_locked_hard_wish_animal_and_next() -> void:
 	assert_false(entries[3].open, "1-4 is locked")
 	assert_ne(entries[3].lock_reason, "", "with a reason")
 	for e in entries:
-		assert_true(WorldMap.SPECIES.has(e.species), "%s has a drawable animal" % e.label)
+		assert_true(WorldCast.MODELS.has(e.species), "%s has an animal model" % e.label)
 
 
 func test_opening_selects_the_next_stage_and_keys_move_and_choose() -> void:
@@ -124,3 +124,31 @@ func test_a_later_world_uses_its_own_theme_and_stages() -> void:
 	assert_eq(final_entries[-1].stage_id, "w7_summit_6")
 	assert_eq(_map._style, Biome.style(Biome.Id.CLOUD_RAINBOW))
 	assert_eq(_map._progress.text, "クリア　3 / 3")
+
+
+## 箱庭（MapIsland）: どのワールドでも、台が画面の丸の真下にあり、選んだ台まで旅人が歩く。
+func test_every_world_builds_a_map_island_with_pads_under_the_nodes() -> void:
+	for w in CampaignPlan.worlds():
+		var entries := WorldMap.entries_for(OverworldState.everything(true), w.id)
+		if entries.is_empty():
+			continue
+		_map.open(w.id, w.display_name, entries)
+		var island := _map.make_island()
+		tree.root.add_child(island)
+		await tree.process_frame
+		assert_eq(island.pads.size(), entries.size(), "%s: one pad per stage" % w.id)
+		var camera := island.get_child(0) as Camera3D
+		for i in entries.size():
+			var local := camera.global_transform.affine_inverse() * island.pads[i]
+			var at := Vector2(local.x, -local.y) * MapIsland.PIXELS_PER_METER
+			at += WorldMap.PICTURE.size * 0.5 + WorldMap.PICTURE.position
+			assert_lt(at.distance_to(_map.node_center(i)), 1.0, "%s pad %d" % [w.id, i])
+		island.select(0, true)
+		var last := entries.size() - 1
+		island.select(last)
+		for k in 200:
+			island._process(0.01)
+		var traveler := island.get_node("Traveler") as Node3D
+		assert_lt(traveler.position.distance_to(island.stand(last)), 0.01, "walked to the pad")
+		island.free()
+		_map.close()

@@ -14,6 +14,9 @@ signal floor_ban_refused(action: RuleAction.Kind)
 ## 足もとの禁止が変わった（乗った・降りた・禁止が付いた）。HUD のホットバーの「使えない」表示に使う。
 signal floor_bans_changed
 
+## 体の使い方（見た目）。通信では、床にいるか（判定に使う）と合わせて 1 つの数で配る（posture）。
+enum Motion { RISE, GROUND, FALL, CLIMB_UP, CLIMB_DOWN, CLIMB_HOLD, DASH, SWIM }
+
 const HEIGHT: float = 1.6
 const RADIUS: float = 0.3
 
@@ -22,6 +25,16 @@ const RADIUS: float = 0.3
 const STEP_DISTANCE: float = 1.7
 ## 投げる動き（Blender の throw、14 フレーム / 24fps）の長さ。
 const THROW_TIME: float = 0.58
+## 着地で縮んで戻る動き（land、8 フレーム / 24fps）の長さと、それを見せる落下の時間。
+const LAND_TIME: float = 0.33
+const LAND_AFTER: float = 0.22
+## 段差を下りるだけの短い落下では、歩きの見た目を変えない（秒）。
+const FALL_AFTER: float = 0.10
+## 登る手足の速さ（上がる速さ 2.5 m/秒に、つかんだ手が置いていかれないように速める）。
+const CLIMB_PACE: float = 1.3
+
+## 床に立っているときの posture。
+const STANDING: int = Motion.GROUND * 2 + 1
 
 var move_intent: Vector2 = Vector2.ZERO
 ## 移動の基準にするカメラの水平向き（ラジアン、Y軸回り）。
@@ -37,6 +50,7 @@ var remote_position: Vector3 = Vector3.ZERO
 var remote_yaw: float = 0.0
 var remote_moving: bool = false
 var remote_on_floor: bool = true
+var remote_motion: Motion = Motion.GROUND
 
 ## グローブで壁面にいる。横入力で足場のない壁を伝う。手を離せば落下。
 var climbing: bool = false
@@ -54,6 +68,8 @@ var throw_serial: int = 0
 var floor_bans: Dictionary = {}
 
 var _climb_turn_left: float = 0.0
+## つかんでいる壁の外向きの向き（登る間、体を壁へ向ける）。
+var _climb_normal: Vector3 = Vector3.ZERO
 var _jump_buffer: float = 0.0
 ## 歩いて縁から離れた直後の押し遅れだけを救う。60 Hz で4フレーム。
 var _edge_time: float = 0.0
@@ -72,6 +88,9 @@ var _rig: RigAnimator
 var _cheer_left: float = 0.0
 ## 投げる動き（throw）を続ける残り秒数。
 var _throw_left: float = 0.0
+## 着地の動き（land）を続ける残り秒数と、床を離れている見た目の時間。
+var _land_left: float = 0.0
+var _air_time: float = 0.0
 var _facing: float = 0.0
 ## 足もとの禁止で止められている W/A/S/D（押し始めに一度だけ知らせるため）。
 var _refused_moves: Dictionary = {}
@@ -124,21 +143,45 @@ func is_dashing() -> bool:
 	return _dash_left > 0.0
 
 
-## 通信で受け取った仲間の状態。serial は投げた回数（-1 なら見ない）。
-func apply_remote(at: Vector3, yaw: float, moving: bool, on_floor: bool, serial: int = -1) -> void:
+## 通信で受け取った仲間の状態。posture は体の使い方と床にいるか、serial は投げた回数（-1 なら見ない）。
+func apply_remote(
+	at: Vector3, yaw: float, moving: bool, posture: int = STANDING, serial: int = -1
+) -> void:
 	remote_position = at
 	remote_yaw = yaw
 	remote_moving = moving
-	remote_on_floor = on_floor
+	remote_on_floor = posture & 1 == 1
+	remote_motion = clampi(posture >> 1, 0, Motion.size() - 1) as Motion
 	if serial >= 0 and serial != throw_serial:
 		throw_serial = serial
 		_start_throw_animation()
 
 
-## 送る自分の状態 [位置, 体の向き, 歩いているか, 床にいるか, 投げた回数]。
+## 送る自分の状態 [位置, 体の向き, 歩いているか, 体の使い方と床にいるか（posture）, 投げた回数]。
 func remote_state() -> Array:
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.1
-	return [global_position, _facing, moving, is_on_floor(), throw_serial]
+	return [global_position, _facing, moving, motion() * 2 + int(is_on_floor()), throw_serial]
+
+
+## いまの体の使い方。
+func motion() -> Motion:
+	if _dash_left > 0.0:
+		return Motion.DASH
+	if climbing:
+		return _climb_motion()
+	if is_on_floor():
+		return Motion.GROUND
+	if afloat:
+		return Motion.SWIM
+	return Motion.RISE if velocity.y > 0.6 else Motion.FALL
+
+
+## 登る・下りる・横へ伝う（手足は登るときと同じに動かす）・つかまって止まる。
+func _climb_motion() -> Motion:
+	if velocity.y < -0.1:
+		return Motion.CLIMB_DOWN
+	var moving := velocity.y > 0.1 or Vector2(velocity.x, velocity.z).length() > 1.0
+	return Motion.CLIMB_UP if moving else Motion.CLIMB_HOLD
 
 
 ## 投げる動きを始める（docs/adr/0017）。toward（水平の向き）があれば、自分のアバターはそちらへ体を向ける。
@@ -166,13 +209,13 @@ func is_throwing() -> bool:
 ## 値は art/scripts/build_traveler_tripo.py が throw の 7 フレーム目の右手の先を測って表示する（Godot の座標）。
 func hand_position() -> Vector3:
 	var basis := Basis(Vector3.UP, _facing)
-	return global_position + basis * Vector3(0.5, 0.84, -0.26)
+	return global_position + basis * Vector3(0.40, 0.81, -0.44)
 
 
 ## 通常姿勢の右手の位置（メダルが戻る先。同じスクリプトが throw の 1 フレーム目＝休みの姿勢で測る）。
 func resting_hand_position() -> Vector3:
 	var basis := Basis(Vector3.UP, _facing)
-	return global_position + basis * Vector3(0.56, 0.46, -0.24)
+	return global_position + basis * Vector3(0.58, 0.45, -0.19)
 
 
 ## 体の向き（ラジアン、Y軸回り）。
@@ -234,6 +277,7 @@ func _climb_step(direction: Vector3, delta: float) -> bool:
 	var normal := get_wall_normal().slide(Vector3.UP).normalized()
 	if normal == Vector3.ZERO:
 		return false
+	_climb_normal = normal
 	if direction.length() < 0.1:
 		return _hold_for_turn(normal, delta)
 	_climb_turn_left = Tuning.CLIMB_TURN_GRACE
@@ -389,7 +433,7 @@ func _follow_remote(delta: float) -> void:
 	if _visual != null:
 		_visual.rotation.y = _facing
 	var shown := Vector3(-sin(_facing), 0.0, -cos(_facing)) if remote_moving else Vector3.ZERO
-	_animate_limbs(delta, shown, remote_on_floor)
+	_animate_limbs(delta, shown, remote_motion)
 
 
 ## 能力があり禁止されていない方向だけを合成する。同じ方向の能力を n 個持てば、その方向の速さは n 倍。
@@ -497,18 +541,23 @@ func _animate(delta: float, direction: Vector3) -> void:
 	if _visual == null:
 		return
 	var speed := minf(direction.length(), 1.0)
-	if speed > 0.05:
-		var target := atan2(-direction.x, -direction.z)
+	var toward := -_climb_normal if climbing else direction  # 登る間は壁を向く
+	if speed > 0.05 or climbing:
+		var target := atan2(-toward.x, -toward.z)
 		_facing = lerp_angle(_facing, target, minf(1.0, delta * 12.0))
 		_visual.rotation.y = _facing
-	_animate_limbs(delta, direction, is_on_floor())
+	_animate_limbs(delta, direction, motion())
 
 
 ## 歩きの見た目は骨格のアニメーションで出す（コードで手足を振らない。2026-11-21 本人の指示）。
-## 進んでいれば walk（速さに合わせて再生を速める）、空中なら jump、止まっていれば idle。
-func _animate_limbs(delta: float, direction: Vector3, grounded: bool) -> void:
+## 体の使い方（Motion）ごとに、歩く・走る・跳ぶ・落ちる・着地・突進・登る・泳ぐを選ぶ。
+func _animate_limbs(delta: float, direction: Vector3, how: Motion) -> void:
 	if _rig == null:
 		return
+	var grounded := how == Motion.GROUND
+	var fell := _air_time
+	_air_time = _air_time + delta if how == Motion.RISE or how == Motion.FALL else 0.0
+	_land_left = maxf(0.0, _land_left - delta)
 	if _throw_left > 0.0:
 		_throw_left = maxf(0.0, _throw_left - delta)
 		return
@@ -517,7 +566,29 @@ func _animate_limbs(delta: float, direction: Vector3, grounded: bool) -> void:
 		if grounded and direction.length() <= 0.05:
 			_rig.play(RigAnimator.HAPPY)
 			return
-	_rig.move(minf(direction.length(), 1.0) * 1.15, grounded)
+	var speed := minf(direction.length(), 1.0)
+	match how:
+		Motion.DASH:
+			_rig.play(RigAnimator.DASH)
+		Motion.CLIMB_UP:
+			_rig.play(RigAnimator.CLIMB, CLIMB_PACE)
+		Motion.CLIMB_DOWN:
+			_rig.play(RigAnimator.CLIMB, -CLIMB_PACE)
+		Motion.CLIMB_HOLD:
+			_rig.play(RigAnimator.CLIMB, 0.0)
+		Motion.SWIM:
+			_rig.play(RigAnimator.SWIM, 1.25 if speed > 0.05 else 0.6)
+		Motion.RISE:
+			_rig.play(RigAnimator.JUMP)
+		Motion.FALL when _air_time > FALL_AFTER:
+			_rig.play(RigAnimator.FALL)
+		_:
+			if grounded and fell > LAND_AFTER and speed <= 0.05:
+				_land_left = LAND_TIME
+				_rig.play_once(RigAnimator.LAND)
+			if _land_left <= 0.0 or speed > 0.05 or not grounded:
+				_land_left = 0.0
+				_rig.move(speed * 1.15, true)
 
 
 ## 喜ぶ動きをしばらく見せる（クリアしたとき。歩き出したら歩きに戻る）。

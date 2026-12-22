@@ -6,14 +6,59 @@ import math
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 import build_assets as base
 import build_cast as cast
+import motions
 import rig
+import surface
 from build_traveler_tripo import textured_material
 
 NAMES = {"sprout": "creature_sprout", "mole": "creature_mole", "chick": "creature_chick", "bunny": "critter_bunny", "lamb": "critter_lamb", "block": "ability_block"}
+
+# うさぎの耳の付け根の花（形を残す球）
+FLOWER = (-0.12, 0.09, 0.66)
+FLOWER_RADIUS = 0.08
+# 表面の整え方（surface.refine）。うさぎは毛の先がとげのように立っていたので、いちばん強くならす
+SURFACE = {
+    "bunny": {"edge": 0.026, "rounds": 60, "limit": 0.02, "band": 0.02},
+    "lamb": {"edge": 0.028, "rounds": 14, "limit": 0.006},
+    "mole": {"edge": 0.026, "rounds": 26, "limit": 0.006},
+    "sprout": {"edge": 0.026, "rounds": 40, "limit": 0.02},
+    "chick": {"edge": 0.026, "rounds": 26, "limit": 0.006},
+}
+
+
+def fur_of(obj):
+    """うさぎの毛の面なら 1（強くならす）を返す関数。目・鼻・マフラー・花は色と場所で除く（形を残す）。"""
+    mesh = obj.data
+    image = next(n.image for n in obj.active_material.node_tree.nodes if n.type == "TEX_IMAGE")
+    width, height = image.size
+    pixels = np.empty(width * height * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+    uv = mesh.uv_layers.active.data
+    fur = np.zeros(len(mesh.vertices), dtype=bool)
+    other = np.zeros(len(mesh.vertices), dtype=bool)
+    for loop in mesh.loops:
+        u, v = uv[loop.index].uv
+        r, g, b = pixels[int(v * height) % height, int(u * width) % width, :3]
+        pale = min(r, g, b) > 0.42 and r >= g >= b * 0.98
+        (fur if pale else other)[loop.vertex_index] = True
+    tree = KDTree(len(mesh.vertices))
+    for v in mesh.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    flower = Vector(FLOWER)
+
+    def is_fur(at):
+        if (at - flower).length < FLOWER_RADIUS:
+            return None
+        return 1.0 if all(fur[i] and not other[i] for _, i, _ in tree.find_n(at, 3)) else None
+
+    return is_fur
 
 
 def tint_faces(obj, kind):
@@ -87,38 +132,9 @@ def skin(obj, kind, h):
             groups[k].add([v.index], w/total, "REPLACE")
     obj.modifiers.new("Armature", "ARMATURE").object = arm
     obj.parent = arm
-    if bunny:
-        cast.bunny_actions(arm, .8)
-    else:
-        lamb_actions(arm)
+    motions.animal(arm, kind, h)
     root = cast.group(kind.title()+"Root", [arm])
     rig.save_and_export_rigged(NAMES[kind], [root, arm, obj], "JPEG")
-
-
-def lamb_actions(arm):
-    rot, up = cast._keys_rot, cast._keys_up
-    rig.action(arm, "look", 56, {
-        "b_head": rot(56, [0, .45, .38, 0, -.42, -.32, 0], 1),
-        "b_ear_l": rot(56, [0, -.18, .14, 0], 2)})
-    rig.action(arm, "hop", 20, {
-        "b_root": up(20, [0, 0, .115, .09, 0]),
-        "b_head": rot(20, [0, -.09, .12, 0], 0)})
-    rig.action(arm, "idle", 64, {
-        "b_body": cast._keys_puff(64, [0, .025, 0, .018]),
-        "b_head": rot(64, [0, .15, 0, -.19], 1),
-        "b_ear_l": rot(64, [0, -.21, 0, .06], 2),
-        "b_ear_r": rot(64, [0, .12, 0, -.15], 2)})
-    walk = {"b_body": up(20, [0, .028, 0, .028]), "b_head": rot(20, [0, .07, 0, -.07], 2)}
-    for side, k in (("l",-1), ("r",1)):
-        walk["b_foot_"+side] = rot(20, [0, .52*k, 0, -.52*k], 0)
-        walk["b_arm_"+side] = rot(20, [0, -.36*k, 0, .36*k], 0)
-    rig.action(arm, "walk", 20, walk)
-    rig.action(arm, "happy", 24, {
-        "b_root": up(24, [0, .17, .09, 0, 0, 0]),
-        "b_head": rot(24, [0, .13, 0, -.13], 2),
-        "b_arm_l": rot(24, [0, -.64, -.36, 0], 2),
-        "b_arm_r": rot(24, [0, .64, .36, 0], 2),
-        "b_tail": rot(24, [.3, -.3], 1)})
 
 
 def trim_loop(mesh, scale):
@@ -178,43 +194,7 @@ def companion_skin(obj, h, kind):
                 groups[bone].add([v.index], weight, "REPLACE")
     obj.modifiers.new("Armature", "ARMATURE").object = arm
     obj.parent = arm
-    rot, up = cast._keys_rot, cast._keys_up
-
-    def motion(name, frames, flap, keys):
-        for side, sign in (("l", -1), ("r", 1)):
-            keys[limb+side] = rot(frames, [sign*a*(.57 if mole else 1) for a in flap], 2)
-        if sprout:
-            keys["b_leaf"] = rot(frames, [0, .26, .06, -.19], 2)
-        rig.action(arm, name, frames, keys)
-
-    motion("idle", 72, [-.57, -.49, -.57, -.51], {
-        "b_body": cast._keys_puff(72, [0, .028, 0, .016]),
-        "b_head": rot(72, [0, .05, 0, -.12, -.12, 0], 2),
-        "b_tail": rot(72, [0, -.16, 0, -.08], 0)})
-    motion("look", 64, [-.56, -.4, -.51, -.35], {
-        "b_head": rot(64, [0, .5, .5, .08, -.42, -.42, -.14, 0], 1),
-        "b_body": rot(64, [0, .07, 0, -.07], 2)})
-    walk = {"b_body": up(16, [0, .024, 0, .024]),
-            "b_head": rot(16, [0, .1, 0, -.1], 2),
-            "b_tail": rot(16, [0, -.24, 0, -.24], 0)}
-    for side, sign in (("l", -1), ("r", 1)):
-        stride = rig.cycle(16, [1, 0, -1, 0])
-        lift = rig.cycle(16, [0, .034, 0, 0] if sign == 1 else [0, 0, 0, .034])
-        walk["b_foot_"+side] = [(f, None, (0, rise, -.042*sign*step), None)
-                                for (f, step), (_, rise) in zip(stride, lift)]
-    motion("walk", 16, [-.45, -.17, -.45, -.17], walk)
-    # 実際のジャンプの高さは物理側で決まる。脚をたたみ、着地に向けて翼を広げる。
-    motion("jump", 18, [-.28, .75, -.32, .68, -.35, .49], {
-        "b_head": rot(18, [0, .14, .05, -.08], 0),
-        "b_foot_l": rot(18, [0, -.82, -.67, -.2], 0),
-        "b_foot_r": rot(18, [0, -.82, -.67, -.2], 0)})
-    motion("hop", 18, [-.56, -.64, .49, .22, -.56, -.52], {
-        "b_root": up(18, [0, 0, .085, .115, .075, 0]),
-        "b_head": rot(18, [0, -.14, .12, 0, -.13, 0], 0)})
-    motion("happy", 24, [-.43, .72, -.41, .79, -.48, .5, -.32, -.48], {
-        "b_root": up(24, [0, .086, .135, .09, 0, .045, 0, 0]),
-        "b_head": rot(24, [0, .18, 0, -.18], 2),
-        "b_tail": rot(24, [0, -.35, 0, -.35], 0)})
+    motions.animal(arm, kind, h)
     root = cast.group(kind.title()+"Root", [arm])
     rig.save_and_export_rigged(NAMES[kind], [root, arm, obj], "JPEG")
 
@@ -242,6 +222,14 @@ def build(kind):
     if kind == "sprout":
         trim_loop(obj.data, scale)
     obj.data.update()
+    if kind != "block":
+        melt = None
+        if kind == "bunny":
+            melt = fur_of(obj)
+        elif kind == "sprout":  # 吊り輪を切ったあとに残る、頭のてっぺんの小さなとげ
+            def melt(at):
+                return 1.0 if 0.72 < at.z / h < 0.79 and math.hypot(at.x, at.y) > 0.022 else None
+        surface.refine(obj, **SURFACE[kind], melt=melt)
     tint_faces(obj, kind)
     if kind == "block":
         base.save_and_export(NAMES[kind], [obj])

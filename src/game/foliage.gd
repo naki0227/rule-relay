@@ -11,9 +11,9 @@ const SHADER := preload("res://assets/shaders/foliage_sway.gdshader")
 const MODELS := {
 	"flower": {"Stem": 0.16, "Petal": 0.16, "FlowerCenter": 0.16},
 	"grass_tuft": {"GrassBlade": 0.2, "GrassBladeLight": 0.2},
-	"tree_round": {"Leaves": 0.03, "LeavesLight": 0.03},
-	"tree_tall": {"Leaves": 0.028, "LeavesLight": 0.028},
-	"hub_planter": {"Leaves": 0.05, "LeavesLight": 0.05, "Bloom": 0.05},
+	"tree_round": {"Leaves": 0.03},
+	"tree_tall": {"Leaves": 0.028},
+	"hub_planter": {"Leaves": 0.05},
 }
 
 static var _materials: Array[ShaderMaterial] = []

@@ -226,6 +226,10 @@ static func by_id(stage_id: String, variant: StageVariant = null) -> StageDef:
 	if not layouts.has(stage_id) or not StageVariant.valid_seats(variant.seats):
 		return null
 	layouts[stage_id].call(stage)
+	SpatialSections.apply(stage)
+	if stage.variant.mode() == StageVariant.Mode.SOLO:
+		stage.spatial_arrival_route = SpatialApproaches.route_for(stage_id)
+		SpatialApproaches.mark_entrance(stage)
 	return stage
 
 

@@ -30,10 +30,13 @@ const SHAPES: Dictionary[String, Array] = {
 	"hub_bench": ["box", Vector3(1.5, 0.88, 0.46), Vector3(0.0, 0.44, 0.02), 0.8],
 	"hub_lamp": ["cylinder", Vector3(0.18, 2.3, 0.0), Vector3(0.0, 1.15, 0.0), 0.25],
 	"ow_house": ["box", Vector3(2.5, 2.55, 2.07), Vector3(0.0, 1.27, -0.02), 1.65],
-	"ow_windmill": ["box", Vector3(2.0, 3.8, 2.05), Vector3(0.0, 1.9, -0.03), 1.5],
+	"ow_house_moss": ["box", Vector3(2.5, 2.55, 2.07), Vector3(0.0, 1.27, -0.02), 1.65],
+	"ow_house_slate": ["box", Vector3(2.5, 2.55, 2.07), Vector3(0.0, 1.27, -0.02), 1.65],
+	# 塔だけの箱（前は回る羽根の面まで）。羽根の幅まで広げると、何も無い所に見えない壁ができる
+	"ow_windmill": ["box", Vector3(2.26, 3.8, 2.36), Vector3(0.03, 1.9, -0.07), 1.6],
 	"ow_fountain": ["cylinder", Vector3(1.43, 1.6, 0.0), Vector3(0.0, 0.8, 0.0), 1.5],
-	"ow_garden": ["box", Vector3(2.6, 0.72, 1.7), Vector3(0.0, 0.36, -0.05), 1.55],
-	"ow_lookout": ["box", Vector3(2.4, 4.0, 2.08), Vector3(0.0, 2.0, 0.0), 1.6],
+	"ow_garden": ["box", Vector3(2.38, 0.72, 1.67), Vector3(0.0, 0.36, -0.05), 1.45],
+	"ow_lookout": ["box", Vector3(2.0, 4.0, 2.01), Vector3(0.0, 2.0, 0.0), 1.42],
 	"ow_stall": ["box", Vector3(1.95, 2.15, 1.31), Vector3(0.0, 1.08, -0.19), 1.2],
 	# ワールドの飾り（BiomeDecor の solid。大きさは art/scripts/build_biome_decor.py が書き出す大きさ）
 	"decor_cactus": ["cylinder", Vector3(0.26, 2.0, 0.0), Vector3(0.0, 1.0, 0.0), 0.55],

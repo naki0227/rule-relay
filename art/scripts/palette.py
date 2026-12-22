@@ -259,7 +259,8 @@ def rounded_box(bm, size, center=(0, 0, 0), radius=0.05, segments=3, material_in
     return faces
 
 
-def extrude_outline(bm, points, depth, z=0.0, material_index=0, bevel=0.01, matrix=None):
+def extrude_outline(bm, points, depth, z=0.0, material_index=0, bevel=0.01, matrix=None,
+                    segments=2):
     """2D の輪郭 [(x, y), ...] を Z 方向へ depth だけ押し出し、縁を少し丸めた板にする。"""
     verts = [bm.verts.new((x, y, z)) for x, y in points]
     face = bm.faces.new(verts)
@@ -272,7 +273,7 @@ def extrude_outline(bm, points, depth, z=0.0, material_index=0, bevel=0.01, matr
     if bevel > 0:
         edges = list({e for v in new_verts for e in v.link_edges})
         res = bmesh.ops.bevel(
-            bm, geom=edges, offset=bevel, segments=2, affect="EDGES", clamp_overlap=True
+            bm, geom=edges, offset=bevel, segments=segments, affect="EDGES", clamp_overlap=True
         )
         new_verts = list({v for v in new_verts if v.is_valid} | {v for f in res["faces"] for v in f.verts})
     if matrix is not None:

@@ -96,6 +96,8 @@ func _ready() -> void:
 	if def.overworld == null:
 		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
 		BiomeScenery.build_stage(self, def, Biome.style_for_stage(def.stage_id))
+	SpatialLandmarks.build(self, def)
+	SpatialRamps.build(self, def.spatial_ramps)
 	NatureBuilder.build(self, def.nature)
 	for b in def.blocks:
 		var block := (
@@ -107,6 +109,8 @@ func _ready() -> void:
 	for c in def.creatures:
 		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
 		creature.dress_for_world(Biome.for_stage(def.stage_id))
+		creature.survey = func(at: Vector2i, radius: int) -> Dictionary:
+			return def.creature_heights(survey_heights(at, radius), at)
 		creature.held_item = c.held_item
 		creature.nest_throw_direction = c.nest_throw_direction
 		creature.nest_offset = c.nest_offset
@@ -145,6 +149,11 @@ func _ready() -> void:
 	if def.festival:
 		SummitFestival.build(self, goal)  # 最終ステージのお祝い（見た目と知らせだけ）
 	spawn_player(def.spawn_point(0))
+	if not def.spatial_arrival_route.is_empty():
+		# 横向き・奥向きの到着場でも、初めは明かりのある出入口を正面にする。
+		var inward := def.spatial_arrival_route[0] - def.spawn_point(0)
+		camera_rig.yaw = atan2(-inward.x, -inward.z)
+		player.view_yaw = camera_rig.yaw
 	if def.stage_id == StageCatalog.INTRO_ID:
 		IntroMeadow.new().plant(self)
 

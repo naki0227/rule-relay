@@ -9,7 +9,7 @@
   - 骨のローカル Z 回転 = 世界の -Y 軸まわり（横へ傾ける・腕を横へ上げる）
   - 骨のローカル Y 移動 = 世界の上下
 - アニメーションは Action として作り、NLA に積んでから glTF に「アクションごと」で書き出す。
-  Godot では AnimationPlayer の idle / walk / happy（プレイヤーは jump も）になる。
+  Godot では AnimationPlayer の idle / walk / happy などになる。動きの中身は motions.py が計算する。
 - 時間は 24 fps。繰り返す動きは最初と最後のキーを同じにする（ループはゲーム側で付ける）。
 """
 

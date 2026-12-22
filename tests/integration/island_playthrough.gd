@@ -32,6 +32,13 @@ func _enter(stage_id: String) -> void:
 	director.enter_stage(stage_id)
 	w = director.world
 	await wait_physics_frames(10)
+	# これまでの攻略の目印は、広い到着場から出入口を通った先にある。
+	# 転送せずに新しい通路を歩いてから、既存の仕掛けと到達条件を同じ順序で検査する。
+	if not w.def.spatial_arrival_route.is_empty():
+		for waypoint in w.def.spatial_arrival_route:
+			if not await _walk_to(waypoint, 0.20, 600):
+				return
+		await wait_physics_frames(4)
 
 
 func _me() -> PlayerAvatar:

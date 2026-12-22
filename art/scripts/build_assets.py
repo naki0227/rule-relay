@@ -321,21 +321,78 @@ def _join_as(name, objs, pivot):
 
 
 def build_tree(name, file_name, seed, height):
+    """丸い木: 根の張った幹と枝、葉の塊。塊の表面に葉を重ね、上は明るく下は深い緑。
+    葉のマテリアル "Leaves" だけがゲームでそよぐ（src/game/foliage.gd）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import craft  # 循環を避けてここで読む（craft はこのファイルの共通の関数を使う）
+    import palette as pal
+
     reset_scene()
-    bark = material("Bark", "#a47552", 0.9)
-    leaves = material("Leaves", "#86c56a", 0.8)
-    leaves_light = material("LeavesLight", "#a9d886", 0.8)
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    add_cylinder(bm, 0.14, 0.08, height, 7, (0, 0, height / 2), 0)
-    blobs = [(0.0, 0.0, height + 0.15, 0.62), (0.25, 0.1, height - 0.15, 0.45),
-             (-0.22, -0.15, height - 0.05, 0.48), (0.05, -0.05, height + 0.6, 0.42)]
+    kit = craft.Kit(seed)
+    rng = kit.rng
+    bark = "#a3795a"
+    sway = Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), 0))
+    trunk = [Vector((0, 0, -0.03)), Vector((0, 0, 0.12)), sway * 0.6 + Vector((0, 0, height * 0.45)),
+             sway + Vector((0, 0, height * 0.8)), Vector((0, 0, height + 0.1))]
+    kit.tube(trunk, [0.2, 0.135, 0.105, 0.095, 0.07], bark, 10)
+    for k in range(5):  # 根
+        a = math.tau * k / 5 + rng.uniform(-0.2, 0.2)
+        c, n = math.cos(a), math.sin(a)
+        kit.tube([(c * 0.07, n * 0.07, 0.16), (c * 0.17, n * 0.17, 0.05), (c * 0.27, n * 0.27, -0.02)],
+                 [0.06, 0.05, 0.02], bark, 6)
+    for a, z in ((0.6, 0.62), (3.4, 0.72)):  # 枝
+        kit.tube([(0, 0, height * z), (math.cos(a) * 0.2, math.sin(a) * 0.2, height * z + 0.16),
+                  (math.cos(a) * 0.3, math.sin(a) * 0.3, height * z + 0.36)], [0.055, 0.045, 0.03], bark, 6)
+    blobs = [(0.0, 0.0, height + 0.18, 0.56), (0.3, 0.1, height - 0.06, 0.4), (-0.28, -0.16, height + 0.0, 0.42),
+             (-0.06, 0.3, height - 0.02, 0.36), (0.1, -0.3, height + 0.02, 0.36), (0.04, -0.03, height + 0.58, 0.38)]
+    leaf_index = 3
+    low, high = pal.srgb("#5f9d50"), pal.srgb("#b4dd86")
+    z0, z1 = height - 0.42, height + 0.98
+
+    def tone(z, spread):
+        k = min(max((z - z0) / (z1 - z0) + rng.uniform(-spread, spread), 0), 1)
+        return tuple(low[i] + (high[i] - low[i]) * k for i in range(3)) + (1,)
+
+    def color(faces, spread, flat):
+        value = tone(sum((v.co.z for f in faces for v in f.verts)) / sum(len(f.verts) for f in faces), spread)
+        for f in faces:
+            f.material_index = leaf_index
+            for loop in f.loops:
+                loop[kit.layer] = value if flat else tone(loop.vert.co.z - 0.12, 0)
+
+    centers = [Vector(b[:3]) for b in blobs]
+    for x, y, z, r in blobs:
+        color(pal.ellipsoid(kit.bm, r * 0.94, (x, y, z), (1, 1, 0.92), (14, 9)), 0, False)
     for i, (x, y, z, r) in enumerate(blobs):
-        verts, _ = add_sphere(bm, r, (x, y, z), (1, 1, 0.9), subdiv=3, material_index=1 + i % 2)
-        for v in verts:
-            v.co += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.015
-    obj = mesh_object(name, bm, [bark, leaves, leaves_light], smooth_angle=60)
+        for k in range(round(r * 150)):  # 球の上に均等に葉を置く。ほかの塊の中になる所は飛ばす
+            count = round(r * 150)
+            u = 1 - 2 * (k + 0.5) / count
+            a = k * 2.399963 + i
+            d = Vector((math.cos(a) * math.sqrt(1 - u * u), math.sin(a) * math.sqrt(1 - u * u), u))
+            at = centers[i] + Vector((d.x * r, d.y * r, d.z * r * 0.92)) * 0.97
+            if any(j != i and (at - centers[j]).length < blobs[j][3] * 0.9 for j in range(len(blobs))):
+                continue
+            tilt = d + Vector((rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), rng.uniform(0.0, 0.5)))
+            color(kit.leaf(at + d * 0.015, tilt, rng.uniform(0.2, 0.29), "#ffffff", 0, leaf_index), 0.12, True)
+    leaves = craft.paint_material("Leaves", 0.85)
+    obj = kit.object(name, [craft.paint_material("Bark", 0.9), leaves, leaves, leaves], 60, strength=0.6,
+                     distance=0.4)
+    # 葉の面はみな、葉むら全体の丸みの向きへ寄せる（1 枚ずつの陰影でちらつかせない）
+    mesh = obj.data
+    normals = [Vector(n.vector) for n in mesh.corner_normals]
+    for poly in mesh.polygons:
+        if poly.material_index != leaf_index:
+            continue
+        for li in poly.loop_indices:
+            co = mesh.vertices[mesh.loops[li].vertex_index].co
+            near = min(centers, key=lambda c: (co - c).length)
+            normals[li] = ((co - near).normalized() * 1.0 + normals[li] * 0.25).normalized()
+        poly.material_index = 1
+    mesh.normals_split_custom_set(normals)
+    while len(mesh.materials) > 2:
+        mesh.materials.pop()
     save_and_export(file_name, [obj])
+    print(f"  {file_name}: {sum(len(p.vertices) - 2 for p in mesh.polygons)} tris")
 
 
 def build_props():

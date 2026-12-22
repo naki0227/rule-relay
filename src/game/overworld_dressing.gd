@@ -82,7 +82,8 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 		props.add_child(model)
 	for key: String in batches:
 		var batch := batches[key] as Array
-		_add_batch(props, String(batch[0]), key, batch[1] as Array)
+		add_batch(props, String(batch[0]), key, batch[1] as Array)
+	TownPaving.build(props)
 	var posts: Array = []
 	for i in layout.signs.size():
 		var sign := layout.signs[i]
@@ -99,7 +100,7 @@ static func build(world: Node3D, layout: OverworldLayout) -> void:
 		else:
 			labels.signs.append(text)
 	if not posts.is_empty():
-		_add_batch(props, "hub_lamp", "signs", posts, false)  # 立て札の柱は置物に数えない
+		add_batch(props, "hub_lamp", "signs", posts, false)  # 立て札の柱は置物に数えない
 
 
 ## 置物の当たり判定（足もとの小物には無い）。
@@ -129,7 +130,7 @@ static func shape_label(body: StaticBody3D, shape_index: int) -> String:
 
 
 ## 同じモデルの置物をまとめて 1 つの MultiMesh で描く（モデルの部品ごとに 1 つ）。
-static func _add_batch(
+static func add_batch(
 	props: Node3D, model_name: String, label: String, places: Array, counted: bool = true
 ) -> void:
 	var index := 0

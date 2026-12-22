@@ -31,6 +31,11 @@ func _enter(stage_id: String) -> void:
 	director.enter_stage(stage_id)
 	w = director.world
 	await wait_physics_frames(10)
+	# 広い到着場から、出入口を通って従来の作業場所まで歩く（island_playthrough.gd と同じ）
+	for waypoint in w.def.spatial_arrival_route:
+		if not await _walk_to(waypoint, 0.20, 600):
+			return
+	await wait_physics_frames(4)
 
 
 func _me() -> PlayerAvatar:

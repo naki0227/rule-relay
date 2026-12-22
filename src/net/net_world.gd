@@ -198,7 +198,7 @@ func _avatar_state(state: Array) -> void:
 	var avatar := world.avatars.get(player_id) as PlayerAvatar
 	if avatar == null or typeof(state[0]) != TYPE_VECTOR3:
 		return
-	avatar.apply_remote(state[0] as Vector3, float(state[1]), bool(state[2]), bool(state[3]))
+	avatar.apply_remote(state[0] as Vector3, float(state[1]), bool(state[2]), int(state[3]))
 
 
 ## 参加者の操作。誰の操作かは通信の送り主から決める（依頼の中身は信用しない）。

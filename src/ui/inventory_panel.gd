@@ -721,8 +721,9 @@ func _build_detail_column() -> Control:
 	_equip_button = Button.new()
 	_equip_button.text = "そうびする"
 	_equip_button.custom_minimum_size = Vector2(0, 48)
-	_equip_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_equip_button.visible = false
+	UiTheme.menu_action(_equip_button, true)
+	_equip_button.add_theme_font_size_override("font_size", UiTheme.SIZE_BODY)
 	_equip_button.pressed.connect(
 		func() -> void:
 			toggle_equip_selected()
