@@ -28,7 +28,7 @@ def render(blend: Path, out_dir: Path) -> None:
     scene.collection.objects.link(cam)
     # 正面（+Y）寄りの斜め上から
     direction = Vector((0.75, 1.3, 0.8)).normalized()
-    cam.location = center + direction * size * 1.9
+    cam.location = center + direction * size * 1.5
     cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
     sun_data = bpy.data.lights.new("Sun", "SUN")

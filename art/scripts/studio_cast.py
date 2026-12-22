@@ -6,14 +6,58 @@ import math
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 import build_assets as base
 import build_cast as cast
 import rig
+import surface
 from build_traveler_tripo import textured_material
 
 NAMES = {"sprout": "creature_sprout", "mole": "creature_mole", "chick": "creature_chick", "bunny": "critter_bunny", "lamb": "critter_lamb", "block": "ability_block"}
+
+# うさぎの耳の付け根の花（形を残す球）
+FLOWER = (-0.12, 0.09, 0.66)
+FLOWER_RADIUS = 0.08
+# 表面の整え方（surface.refine）。うさぎは毛の先がとげのように立っていたので、いちばん強くならす
+SURFACE = {
+    "bunny": {"edge": 0.026, "rounds": 60, "limit": 0.02, "band": 0.02},
+    "lamb": {"edge": 0.028, "rounds": 14, "limit": 0.006},
+    "mole": {"edge": 0.026, "rounds": 26, "limit": 0.006},
+    "sprout": {"edge": 0.026, "rounds": 40, "limit": 0.02},
+    "chick": {"edge": 0.026, "rounds": 26, "limit": 0.006},
+}
+
+
+def fur_of(obj):
+    """うさぎの毛の面なら 1（強くならす）を返す関数。目・鼻・マフラー・花は色と場所で除く（形を残す）。"""
+    mesh = obj.data
+    image = next(n.image for n in obj.active_material.node_tree.nodes if n.type == "TEX_IMAGE")
+    width, height = image.size
+    pixels = np.empty(width * height * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+    uv = mesh.uv_layers.active.data
+    fur = np.zeros(len(mesh.vertices), dtype=bool)
+    other = np.zeros(len(mesh.vertices), dtype=bool)
+    for loop in mesh.loops:
+        u, v = uv[loop.index].uv
+        r, g, b = pixels[int(v * height) % height, int(u * width) % width, :3]
+        pale = min(r, g, b) > 0.42 and r >= g >= b * 0.98
+        (fur if pale else other)[loop.vertex_index] = True
+    tree = KDTree(len(mesh.vertices))
+    for v in mesh.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    flower = Vector(FLOWER)
+
+    def is_fur(at):
+        if (at - flower).length < FLOWER_RADIUS:
+            return None
+        return 1.0 if all(fur[i] and not other[i] for _, i, _ in tree.find_n(at, 3)) else None
+
+    return is_fur
 
 
 def tint_faces(obj, kind):
@@ -242,6 +286,14 @@ def build(kind):
     if kind == "sprout":
         trim_loop(obj.data, scale)
     obj.data.update()
+    if kind != "block":
+        melt = None
+        if kind == "bunny":
+            melt = fur_of(obj)
+        elif kind == "sprout":  # 吊り輪を切ったあとに残る、頭のてっぺんの小さなとげ
+            def melt(at):
+                return 1.0 if 0.72 < at.z / h < 0.79 and math.hypot(at.x, at.y) > 0.022 else None
+        surface.refine(obj, **SURFACE[kind], melt=melt)
     tint_faces(obj, kind)
     if kind == "block":
         base.save_and_export(NAMES[kind], [obj])

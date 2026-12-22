@@ -61,6 +61,7 @@ static func _fit(cam: Camera3D, label: KeyLabel3D) -> float:
 	label.modulate.a = minf(label.modulate.a, far)
 	label.outline_modulate.a = 0.95 * label.modulate.a
 	label.visible = label.modulate.a > 0.0
+	label.sync_plate()
 	return distance
 
 

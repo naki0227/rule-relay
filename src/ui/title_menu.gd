@@ -52,7 +52,14 @@ func _ready() -> void:
 	style.shadow_size = 28
 	style.border_color = Color.WHITE
 	card.add_theme_stylebox_override("panel", style)
-	center.add_child(card)
+	# 題名は札の外（空の上）に大きく置き、札は選ぶ項目だけにする
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 26)
+	center.add_child(stack)
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 2)
+	stack.add_child(head)
+	stack.add_child(card)
 	_scroll = ScrollContainer.new()
 	_scroll.follow_focus = true
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -66,21 +73,18 @@ func _ready() -> void:
 	var brand := HBoxContainer.new()
 	brand.alignment = BoxContainer.ALIGNMENT_CENTER
 	brand.add_theme_constant_override("separation", 15)
-	box.add_child(brand)
+	head.add_child(brand)
 	var emblem := TextureRect.new()
 	var jump := RuleToken.new()
 	jump.action = RuleAction.Kind.JUMP
 	emblem.texture = ItemIcons.for_token(jump)
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	emblem.custom_minimum_size = Vector2(80, 80)
+	emblem.custom_minimum_size = Vector2(112, 112)
 	brand.add_child(emblem)
-	_add_label(brand, "Rule Relay", 72, UiTheme.PINE)
-	var tagline := _add_label(box, "ジャンプを貸したら、足もとが跳ねた。", UiTheme.SIZE_BODY, UiTheme.INK)
-	box.add_child(SettingsRows.rule())
-	_profile = _add_field(box, "記録の名前", "player")
-	_profile.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_profile.text_changed.connect(_validate)
+	_outline(_add_label(brand, "Rule Relay", 98, UiTheme.PINE), 22)
+	var tagline := _add_label(head, "ジャンプを貸したら、足もとが跳ねた。", UiTheme.SIZE_LARGE, UiTheme.INK)
+	_outline(tagline, 12)
 	var first := _add_button(box, "ひとりで遊ぶ", func() -> void: solo_chosen.emit(profile_name()))
 	UiTheme.menu_action(first, true)
 	var quick := _add_button(
@@ -106,6 +110,10 @@ func _ready() -> void:
 	_add_button(_room, "部屋に入る", _join)
 	_add_label(_room, "同じ PC で遊ぶときは、別の記録名を使います", UiTheme.SIZE_SMALL, UiTheme.INK_SOFT)
 	_settings_button = _add_button(box, "せってい", open_settings)
+	box.add_child(SettingsRows.rule())
+	_profile = _add_field(box, "記録の名前", "player")
+	_profile.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_profile.text_changed.connect(_validate)
 	_status = _add_label(box, "", UiTheme.SIZE_SMALL, UiTheme.BAN)
 	_status.hide()
 	_box.minimum_size_changed.connect(_fit)
@@ -121,7 +129,8 @@ func _ready() -> void:
 func _fit() -> void:
 	var need := _box.get_combined_minimum_size()
 	_scroll.custom_minimum_size = Vector2(
-		maxf(544, need.x + 24), minf(need.y, get_viewport_rect().size.y - 120)
+		maxf(544, need.x + 24),
+		minf(need.y, get_viewport_rect().size.y - (120 if _room.visible else 360))
 	)
 
 
@@ -152,6 +161,7 @@ func toggle_room() -> void:
 	_friends_button.text = FRIENDS_OPEN if _room.visible else FRIENDS_CLOSED
 	for node in _home:
 		node.visible = not _room.visible
+	_fit()
 	_friends_button.grab_focus()
 	_scroll.scroll_vertical = 0
 
@@ -224,6 +234,12 @@ func _add_label(parent: Control, text: String, size: int, color: Color) -> Label
 	label.add_theme_color_override("font_color", color)
 	parent.add_child(label)
 	return label
+
+
+## 空や木の上でも読めるよう、文字を生成り色でふちどる。
+static func _outline(label: Label, width: int) -> void:
+	label.add_theme_color_override("font_outline_color", UiTheme.CREAM)
+	label.add_theme_constant_override("outline_size", width)
 
 
 func _add_field(parent: Control, caption: String, value: String) -> LineEdit:

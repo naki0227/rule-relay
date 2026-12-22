@@ -25,6 +25,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = albedo.rgb;
+	// 葉の 1 枚ずつの色と陰りは頂点の色に入っている（art/scripts/craft.py。無いモデルは白）
+	ALBEDO = albedo.rgb * COLOR.rgb;
 	ROUGHNESS = roughness;
 }

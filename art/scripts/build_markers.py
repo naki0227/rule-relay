@@ -21,6 +21,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_assets as base  # noqa: E402
+import craft  # noqa: E402
 import palette as pal  # noqa: E402
 from palette import rot  # noqa: E402
 
@@ -295,86 +296,190 @@ def build_ban_medal():
 # --- 装備・ダッシュ ----------------------------------------------------------------
 
 
+def _merge_smooth(kit, balls, resolution, color, smooth_steps=6, faces=2600):
+    """球とカプセルの集まりを、つなぎ目のない 1 つの丸い形に溶かす（ボクセルで作り直してならす）。"""
+    mesh = bpy.data.meshes.new("Blend")
+    bm = bmesh.new()
+    for kind, *args in balls:
+        (pal.ellipsoid if kind == "ball" else pal.capsule)(bm, *args)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("Blend", mesh)
+    bpy.context.collection.objects.link(obj)
+    remesh = obj.modifiers.new("Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = resolution
+    soften = obj.modifiers.new("Smooth", "SMOOTH")
+    soften.factor = 0.6
+    soften.iterations = smooth_steps
+    thin = obj.modifiers.new("Decimate", "DECIMATE")
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    thin.ratio = min(1.0, faces / max(len(evaluated.data.polygons) * 2, 1))
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    before = set(kit.bm.faces)
+    kit.bm.from_mesh(evaluated.data)
+    added = [f for f in kit.bm.faces if f not in before]
+    bpy.data.objects.remove(obj)
+    return kit.paint(added, color)
+
+
+def _boot_slice(z, back, front, half, toe=1.0, points=26):
+    """靴の水平の断面（かかと back からつま先 front まで。つま先側の幅は toe 倍）。"""
+    ring = []
+    mid, reach = (front + back) / 2, (front - back) / 2
+    for i in range(points):
+        a = math.tau * i / points
+        y = math.sin(a)
+        c = math.cos(a)
+        wide = half * (1 + (toe - 1) * (y * 0.5 + 0.5))
+        # 少し角ばった楕円
+        ring.append((math.copysign(abs(c) ** 0.85, c) * wide, mid + math.copysign(abs(y) ** 0.9, y) * reach, z))
+    return ring
+
+
 def build_jump_boots():
-    """ジャンプブーツ（高跳び）: 夕日色の丸いブーツ、ふかふかの厚い底、すねに山形の印。"""
-    base.reset_scene()
-    leather = mat("Leather", pal.SUN, 0.75)
-    sole = mat("Sole", pal.CREAM, 0.9)
-    cuff = mat("Cuff", pal.HONEY, 0.7)
-    mark = mat("Mark", pal.CREAM, 0.8)
+    """ジャンプブーツ（高跳び）: 甲の丸い編み上げブーツ。底に跳ねるばね、かかとに小さな白い羽。"""
 
-    def boot(bm, x, angle):
-        faces = []
-        faces += pal.lathe(bm, pal.rounded_profile(0.11, 0.07, 0.034), 24, 1)  # 底（かかと側）
-        faces += pal.lathe(bm, pal.rounded_profile(0.1, 0.07, 0.034), 24, 1, (0, 0.13, 0))  # つま先
-        faces += pal.rounded_box(bm, (0.2, 0.14, 0.07), (0, 0.065, 0.035), 0.033, 3, 1)
-        faces += pal.ellipsoid(bm, 0.1, (0, 0.11, 0.1), (0.95, 1.1, 0.7), (18, 10), 0)
-        faces += pal.capsule(bm, 0.088, (0, 0, 0.07), (0, -0.01, 0.3), 18, 0)
-        faces += pal.torus(bm, 0.088, 0.03, (0, -0.01, 0.3), 18, 8, 2)
-        for k in range(2):
-            z = 0.15 + k * 0.06
-            pts = [(-0.045, z), (0.0, z + 0.035), (0.045, z), (0.045, z + 0.02), (0.0, z + 0.055),
-                   (-0.045, z + 0.02)]
-            chevron = pal.extrude_outline(bm, pts, 0.014, 0.0, 3, 0.003, matrix=rot(90, "X"))
-            bmesh.ops.translate(bm, vec=Vector((0, 0.094, 0)), verts=_verts(chevron))
-            faces += chevron
-        verts = _verts(faces)
-        bmesh.ops.rotate(bm, verts=verts, cent=(0, 0, 0), matrix=rot(angle, "Z"))
-        bmesh.ops.translate(bm, vec=Vector((x, 0, 0)), verts=verts)
+    def boot(kit, x, angle):
+        start = len(kit.bm.faces)
+        spring = [(math.cos(t) * 0.062, 0.03 + math.sin(t) * 0.085, 0.022 + 0.052 * t / (math.tau * 2.5))
+                  for t in (math.tau * 2.5 * i / 44 for i in range(45))]
+        kit.tube(spring, 0.012, pal.BRASS, 6)
+        sole = [_boot_slice(0.0, -0.1, 0.19, 0.082, 1.12), _boot_slice(0.006, -0.112, 0.202, 0.094, 1.12),
+                _boot_slice(0.018, -0.112, 0.202, 0.094, 1.12), _boot_slice(0.024, -0.1, 0.19, 0.082, 1.12)]
+        kit.loft(sole, pal.CREAM_DEEP)
+        lift = 0.076
+        sole = [[(px, py, pz * 1.7 + lift) for px, py, pz in ring] for ring in sole]
+        kit.loft(sole, pal.CREAM)
+        z0 = lift + 0.036
+        profile = [(0.0, -0.1, 0.188, 0.086, 1.12), (0.02, -0.106, 0.196, 0.092, 1.14), (0.05, -0.106, 0.192, 0.092, 1.12),
+                   (0.08, -0.102, 0.172, 0.088, 1.05), (0.105, -0.098, 0.135, 0.084, 1.0), (0.13, -0.094, 0.098, 0.08, 1.0),
+                   (0.16, -0.092, 0.082, 0.079, 1.0), (0.2, -0.094, 0.08, 0.082, 1.0), (0.24, -0.098, 0.084, 0.087, 1.0)]
+        kit.loft([_boot_slice(z0 + z, bk, fr, half, toe) for z, bk, fr, half, toe in profile], "#d98a4f", 0, "#eaa766")
+        # つま先とかかとの当て革
+        cap = [(0.004, 0.07, 0.196, 0.094, 1.1), (0.022, 0.072, 0.205, 0.099, 1.1), (0.05, 0.08, 0.2, 0.094, 1.05),
+               (0.074, 0.09, 0.18, 0.076, 1.0), (0.086, 0.1, 0.16, 0.05, 1.0)]
+        kit.loft([_boot_slice(z0 + z, bk, fr, half, toe) for z, bk, fr, half, toe in cap], "#b96f3f")
+        # 履き口のもこもこ
+        for k in range(14):
+            a = math.tau * k / 14
+            kit.ball(0.034, (math.cos(a) * 0.086, -0.007 + math.sin(a) * 0.09, z0 + 0.25), pal.CREAM, (1, 1, 0.95), 0.03, (9, 6))
+        kit.turn([(0, z0 + 0.235), (0.07, z0 + 0.235)], "#8a5a3a", 14, (0, -0.007, 0))
+        # 編み上げのひもと蝶結び
+        for k in range(3):
+            z, y = z0 + 0.118 + k * 0.038, 0.118 - k * 0.018
+            kit.tube([(-0.05, y - 0.03, z), (0, y, z + 0.012), (0.05, y - 0.03, z)], 0.0095, pal.CREAM, 6)
+        for s in (-1, 1):
+            kit.ball(0.026, (s * 0.03, 0.092, z0 + 0.218), pal.CREAM, (1.2, 0.5, 0.75), 0, (9, 6))
+        # かかとの羽（外側）
+        side = 1 if x > 0 else -1
+        for k, (length, tilt) in enumerate(((0.2, 38), (0.165, 16), (0.12, -6))):
+            faces = kit.ball(length / 2, (0, -length / 2, 0), "#ffffff" if k % 2 == 0 else "#e6f1fa", (0.2, 1, 0.36), 0, (9, 8))
+            kit.move(faces, rot(side * -14, "Z") @ rot(-tilt, "X"), (side * 0.1, -0.02, z0 + 0.085 + 0.028 * (2 - k)))
+        kit.ball(0.024, (side * 0.104, -0.018, z0 + 0.115), pal.HONEY, (0.6, 1, 1))
+        kit.bm.faces.ensure_lookup_table()
+        faces = kit.bm.faces[start:]
+        kit.move(faces, rot(angle, "Z"), (x, -0.03, 0))
 
-    def build(bm):
-        boot(bm, -0.13, 8)
-        boot(bm, 0.13, -8)
+    def build(kit):
+        boot(kit, -0.13, 9)
+        boot(kit, 0.13, -9)
 
-    export("jump_boots", "JumpBoots", [part("Boots", [leather, sole, cuff, mark], build)])
+    craft.export_static("jump_boots", "JumpBoots", build, 81, distance=0.16, strength=0.6)
 
 
 def build_climbing_gloves():
-    """クライミンググローブ（登る）: 革の手袋に若葉の袖口、手のひらに滑り止めの当て布。"""
-    base.reset_scene()
-    leather = mat("Leather", pal.WOOD, 0.75)
-    cuff = mat("Cuff", pal.LEAF, 0.8)
-    grip = mat("Grip", "#a8784d", 0.95)
+    """クライミンググローブ（登る）: 指のある丸い革手袋。若葉の毛糸の袖口、手のひらと指先に滑り止め。"""
 
-    def glove(bm, sx):
-        faces = []
-        faces += pal.ellipsoid(bm, 0.11, (0, 0, 0.2), (1.0, 0.55, 1.2), (20, 12), 0)
-        faces += pal.capsule(bm, 0.038, (sx * 0.085, 0.0, 0.16), (sx * 0.14, 0.0, 0.25), 12, 0)
-        faces += pal.capsule(bm, 0.075, (0, 0, 0.02), (0, 0, 0.12), 18, 1)
-        faces += pal.torus(bm, 0.075, 0.022, (0, 0, 0.12), 18, 6, 1)
-        # 手のひら（-Y）の滑り止め
-        faces += pal.ellipsoid(bm, 0.075, (0, -0.05, 0.2), (1.0, 0.3, 1.15), (16, 10), 2)
-        verts = _verts(faces)
-        bmesh.ops.rotate(bm, verts=verts, cent=(0, 0, 0), matrix=rot(sx * -14, "Y"))
-        bmesh.ops.translate(bm, vec=Vector((sx * 0.13, 0, 0)), verts=verts)
+    def glove(kit, sx):
+        start = len(kit.bm.faces)
+        fingers = ((-0.068, 0.262, 0.085, -16), (-0.024, 0.285, 0.105, -5), (0.024, 0.285, 0.1, 6), (0.066, 0.258, 0.08, 17))
+        shapes = [("ball", 0.1, (0, 0, 0.2), (1.0, 0.56, 1.02), (18, 12)), ("rod", 0.068, (0, 0, 0.09), (0, 0, 0.2), 14)]
+        tips = []
+        for x, z, length, lean in fingers:
+            a = math.radians(lean)
+            tip = Vector((x + math.sin(a) * length, 0.012, z + math.cos(a) * length))
+            shapes.append(("rod", 0.0335, (x * 0.85, 0, z - 0.06), tip, 12))
+            tips.append(tip)
+        thumb = Vector((sx * -0.165, 0.03, 0.27))
+        shapes.append(("rod", 0.037, (sx * -0.05, 0.0, 0.15), thumb, 12))
+        shapes = [("ball", *s[1:]) if s[0] == "ball" else ("rod", *s[1:]) for s in shapes]
+        _merge_smooth(kit, shapes, 0.0085, "#c98d5a", 5, 1500)
+        # 指先の明るい滑り止め、手のひら（+Y。見える側）の丸い当て布
+        for tip in tips + [thumb]:
+            kit.ball(0.0345, tip - Vector((0, -0.004, 0.03)), pal.CREAM, (1, 1.02, 0.95), 0, (12, 8))
+        for px, pz, r in ((0, 0.18, 0.05), (-0.045, 0.245, 0.02), (0.0, 0.258, 0.021), (0.045, 0.245, 0.02)):
+            kit.ball(r, (px, 0.045 if r > 0.03 else 0.04, pz), pal.LEAF_LIGHT, (1.05, 0.42, 0.92), 0, (14, 8))
+        # 毛糸の袖口（縦の畝）と折り返し
+        for k in range(18):
+            a = math.tau * k / 18
+            c, n = math.cos(a), math.sin(a)
+            kit.tube([(c * 0.066, n * 0.055, 0.0), (c * 0.071, n * 0.06, 0.02), (c * 0.069, n * 0.057, 0.105)],
+                     [0.008, 0.0135, 0.0135], pal.LEAF if k % 2 else "#93c476", 6)
+        kit.turn([(0, 0.02), (0.066, 0.02), (0.064, 0.1), (0, 0.1)], pal.LEAF_DEEP, 16)
+        kit.ring(0.066, 0.019, (0, 0, 0.112), "#fbeed6", 20, 7)
+        kit.bm.faces.ensure_lookup_table()
+        kit.move(kit.bm.faces[start:], rot(sx * 13, "Y"), (sx * 0.15, 0, 0))
 
-    def build(bm):
-        glove(bm, -1)
-        glove(bm, 1)
+    def build(kit):
+        glove(kit, -1)
+        glove(kit, 1)
 
-    export("climbing_gloves", "ClimbingGloves", [part("Gloves", [leather, cuff, grip], build)])
+    craft.export_static("climbing_gloves", "ClimbingGloves", build, 82, distance=0.12, strength=0.55, smooth=70)
 
 
 def build_dash_feather():
-    """ダッシュ: 空色の大きな羽根と、後ろへ流れる風の筋。"""
-    base.reset_scene()
-    vane = mat("Vane", pal.SKY, 0.75)
-    vane_deep = mat("VaneDeep", pal.SKY_DEEP, 0.75)
-    quill = mat("Quill", pal.CREAM, 0.7)
-    wind = mat("Wind", "#d8eefa", 0.6, emission="#d8eefa", strength=0.4)
+    """ダッシュ: 反った大きな羽根（羽枝を 1 本ずつ）と、後ろへ巻く風。"""
 
-    def build(bm):
-        faces = []
-        faces += pal.ellipsoid(bm, 0.2, (0, 0, 0.3), (0.42, 0.1, 1.0), (24, 12), 0)
-        faces += pal.ellipsoid(bm, 0.12, (0.012, 0.0, 0.42), (0.36, 0.12, 0.7), (18, 10), 1)
-        faces += pal.capsule(bm, 0.014, (0, 0, 0.04), (0, 0, 0.5), 8, 2)
-        verts = _verts(faces)
-        bmesh.ops.rotate(bm, verts=verts, cent=(0, 0, 0.25), matrix=rot(-28, "Y"))
-        for k, (z, length) in enumerate(((0.2, 0.22), (0.32, 0.3), (0.44, 0.18))):
-            x0 = -0.16 - k * 0.02
-            pal.capsule(bm, 0.016, (x0, 0.0, z), (x0 - length, 0.0, z - 0.04), 8, 3)
+    def build(kit):
+        def spine(t):
+            return Vector((0.05 - 0.3 * t + 0.34 * t * t, 0, 0.03 + 0.54 * t))
 
-    export("dash_feather", "DashFeather", [part("Feather", [vane, vane_deep, quill, wind], build)])
+        start = len(kit.bm.faces)
+        n = 30
+        shade = pal.srgb(pal.SKY_DEEP), pal.srgb("#e2f2fc")
+
+        def edge(s, t):
+            """羽根の縁。なめらかな紡錘形に、切れ込みを 2 か所。"""
+            width = 0.105 * math.sin(math.pi * min(max(t, 0), 1) ** 0.72) ** 0.8 + 0.004
+            for cut in ((0.42,) if s > 0 else (0.3, 0.63)):
+                width *= 1 - 0.42 * math.exp(-(((t - cut) / 0.018) ** 2))
+            at = min(0.17 + 0.83 * t, 1.0)
+            up = (spine(at + 0.01) - spine(at - 0.01)).normalized()
+            return spine(at) + Vector((s * up.z, 0, -s * up.x)) * width + up * width * 0.55 * (1 - t) ** 0.4
+
+        for s in (-1, 1):
+            for face_y in (-1, 1):
+                previous = None
+                for k in range(n + 1):
+                    t = k / n
+                    root = spine(0.17 + 0.83 * t)
+                    rim = edge(s, t)
+                    ridge = 0.004 if k % 2 else 0.0
+                    row = [kit.bm.verts.new((p.x, face_y * y, p.z)) for p, y in
+                           ((root, 0.011 + ridge), (root.lerp(rim, 0.55), 0.008 + ridge), (rim, 0.0005))]
+                    if previous:
+                        for i in range(2):
+                            f = kit.bm.faces.new((previous[i], previous[i + 1], row[i + 1], row[i]))
+                            f.normal_update()
+                            if f.normal.y * face_y < 0:
+                                f.normal_flip()
+                            for loop in f.loops:
+                                outer = 0.0 if loop.vert in (previous[0], row[0]) else (0.18 if loop.vert in (previous[1], row[1]) else 0.4)
+                                m = min(0.08 + 0.6 * t + outer + (0.07 if k % 2 else 0.0), 1)
+                                loop[kit.layer] = tuple(shade[0][i2] + (shade[1][i2] - shade[0][i2]) * m for i2 in range(3)) + (1,)
+                    previous = row
+        kit.tube([spine(t / 10) for t in range(-1, 11)], [0.013] * 4 + [0.011] * 4 + [0.008, 0.007, 0.005, 0.003], "#fff8ea", 8)
+        kit.bm.faces.ensure_lookup_table()
+        kit.move(kit.bm.faces[start:], rot(18, "Y"), (0.04, 0, 0.0))
+        for z, length, r in ((0.17, 0.24, 0.045), (0.31, 0.32, 0.055), (0.45, 0.2, 0.038)):
+            curl = [(-0.13 - length * i / 7, 0, z) for i in range(8)]
+            x1 = -0.13 - length
+            curl += [(x1 - math.sin(t) * r, 0, z + r - math.cos(t) * r) for t in (math.pi * 1.6 * i / 9 for i in range(1, 10))]
+            count = len(curl)
+            kit.tube(curl, [0.004 + 0.011 * math.sin(math.pi * (i + 0.6) / count) for i in range(count)], "#eaf6fd", 6)
+
+    craft.export_static("dash_feather", "DashFeather", build, 83, distance=0.1, strength=0.35, ground=False)
 
 
 # --- 生き物の巣 ----------------------------------------------------------------------

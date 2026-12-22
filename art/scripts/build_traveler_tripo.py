@@ -4,10 +4,13 @@
 
 入力は `art/source/tripo/traveler_tripo.glb`（談話室の Tripo のモデル 01a24195-623c-7091-a167-6643103f9c97 を
 `tripo_fetch_model` で取り込んだもの。1 つのメッシュ・焼き込みのテクスチャ・骨格なし。docs/ai-usage.md）。
-出力は `assets/models/traveler.glb` と `art/source/traveler.blend`。Tripo が作った形と絵は変えず、この
-スクリプト（Claude Code が書いた加工）は次のことだけをする:
+出力は `assets/models/traveler.glb` と `art/source/traveler.blend`。この
+スクリプト（Claude Code が書いた加工）は次のことをする:
 
 - 向きと大きさ: 顔を +Y に向け、足もとを原点（Z=0）に置き、背丈を前のモデルと同じ 1.76 m にする（art/README.md の約束）。
+- 形を整える（2026-12-22 本人「ポリゴン歪んでる。凸凹に見えてやだ」）: 頭・ファスナー・肩ひもの前・ズボンのすそは、
+  元の形を測って均等な面で作り直し（traveler_head.py）、残りの体と荷物は表面をならす（surface.py）。
+  デザイン・大きさ・色・動きは元のまま。
 - 色替え: 上着とフードの空色の面をマテリアル `Accent` に分ける。テクスチャは明暗だけ（白〜灰）にして、
   ゲーム側（`ArtPalette.tint_player`）が掛ける色で 4 色に変わるようにする。ほかの面は `Tripo`（もとの絵）。
 - 骨格と動き: 骨は前のモデルと同じ名前（`b_root` `b_torso` `b_head` `b_arm_l` `b_arm_r` `b_leg_l` `b_leg_r`。rig.py）。
@@ -26,17 +29,22 @@ from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_assets as base  # noqa: E402
 import palette as pal  # noqa: E402
 import rig as rigmod  # noqa: E402
+import surface  # noqa: E402
+import traveler_head  # noqa: E402
 from build_cast import group  # noqa: E402
 
 SOURCE = base.ROOT / "art" / "source" / "tripo" / "traveler_tripo.glb"
 MODEL_NAME = "traveler"
 HEIGHT = 1.76  # 前の traveler（頭の房の先）と同じ背丈（m）
 TEXTURE_SIZE = 1024
+CHIN_TOP = 0.8  # 肩ひもはこの高さまで（上は頬の橙）
+HEAD_PART = 3  # 頂点の種類: 作り直した頭（頭の骨だけに付く）
 
 # 関節の位置（高さ 1.76 m にしたときの座標。Z が上、+Y が正面、+X が右）
 HIP_Z = 0.26
@@ -183,6 +191,15 @@ def split_materials(obj):
     me.materials.clear()
     me.materials.append(accent)
     me.materials.append(tripo)
+    strip = np.empty(len(me.polygons), dtype=np.int32)
+    me.attributes["strip"].data.foreach_get("value", strip)
+    me.attributes.remove(me.attributes["strip"])
+    classes[strip == 1] = 0
+    cloth = bright_cloth()
+    # 上着の面はどれも同じ明るさの布にする（元の絵の汚れや、作り直した頭との色の段差を出さない）
+    for index in np.nonzero(classes == 0)[0]:
+        for li in me.polygons[index].loop_indices:
+            me.uv_layers[0].data[li].uv = cloth
     for poly, cls in zip(me.polygons, classes):
         poly.material_index = 0 if cls == 0 else 1
     votes = np.zeros((len(me.vertices), 3))
@@ -191,6 +208,26 @@ def split_materials(obj):
             votes[vi, cls] += 1
     print(f"faces: accent {int((classes == 0).sum())}, other {int((classes != 0).sum())}")
     return votes.argmax(axis=1)
+
+
+def bright_cloth():
+    """上着の明暗の絵で、いちばん明るい（影の付いていない）布の位置。作り直したフードはここを使う。"""
+    image = bpy.data.images["TravelerAccentShade"]
+    pixels = np.array(image.pixels[:], dtype=np.float32).reshape(TEXTURE_SIZE, TEXTURE_SIZE, 4)[..., 0]
+    block = pixels[: TEXTURE_SIZE // 16 * 16, : TEXTURE_SIZE // 16 * 16].reshape(TEXTURE_SIZE // 16, 16, -1, 16)
+    low = block.min(axis=(1, 3))  # 16 px 四方がすべて明るい所（縮小した絵でも色が混ざらない）
+    row, col = np.unravel_index(low.argmax(), low.shape)
+    return ((col * 16 + 8) / TEXTURE_SIZE, (row * 16 + 8) / TEXTURE_SIZE)
+
+
+def join(body, part):
+    """part を body に合わせて 1 つのメッシュにする（頂点は body のうしろに続く）。"""
+    bpy.ops.object.select_all(action="DESELECT")
+    body.data.uv_layers[0].name = part.data.uv_layers[0].name
+    part.select_set(True)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.join()
 
 
 def weights(pts, kind):
@@ -206,9 +243,9 @@ def weights(pts, kind):
     pack = orange & (ax < PACK_X) & (z > LEG_TO + 0.06) & ~face & (to_hand > HAND_RADIUS + 0.08)
     # 腕の軸（肩から手まで）から遠い面（輪になった肩ひも・たれたひも）は、腕に引かれない
     near_axis = 1.0 - smooth(_axis_distance(mirrored), ARM_AXIS_NEAR, ARM_AXIS_FAR)
-    head = smooth(z, HEAD_FROM, HEAD_TO) * ~pack
+    head = np.where(kind == HEAD_PART, 1.0, smooth(z, HEAD_FROM, HEAD_TO) * ~pack)
     arm = smooth(ax, ARM_X_FROM, ARM_X_TO) * smooth(z, ARM_Z_FROM, ARM_Z_TO) * ~pack * near_axis
-    arm = np.maximum(arm, hand * 1.0)
+    arm = np.maximum(arm, hand * 1.0) * (kind != HEAD_PART)
     arm = arm * (1.0 - head)
     leg = (1.0 - smooth(z, LEG_FROM, LEG_TO)) * (1.0 - head) * (1.0 - arm)
     side = smooth(x, -0.05, 0.05)
@@ -419,10 +456,54 @@ def check_walk(rig, body, w):
     print("walk swing ok")
 
 
+def soft_part(obj, classes):
+    """場所ごとのならし方（surface.refine の melt）。荷物の横（しわが寄っていた）とファスナーの下の布は強くならし、
+    肩ひもは元のまま（ならすと、ひもと服の境目が波打つ）。"""
+    strap = [
+        f.center.copy() for f in obj.data.polygons
+        if classes[f.index] == 1 and f.center.y > -0.12 and LEG_TO + 0.06 < f.center.z < CHIN_TOP
+    ]
+    tree = KDTree(len(strap))
+    for index, at in enumerate(strap):
+        tree.insert(at, index)
+    tree.balance()
+
+    def choose(at):
+        if -0.42 < at.y < -0.12:
+            return 1.0
+        if abs(at.x) < 0.06 and at.y > 0.15 and 0.2 < at.z < 0.76:
+            return 1.0
+        return 0.0 if tree.find(at)[2] < 0.03 else None
+
+    return choose
+
+
 def main():
     body = import_tripo()
     place(body)
+    classes, _ = face_classes(body, bpy.data.images[0])
+    shape = traveler_head.measure(body, classes)
+    # ファスナーの帯は布と同じ色にしてならし、上にまっすぐな帯を作り直す
+    strip, cloth_faces = traveler_head.zip_faces(body, classes)
+    centers = np.array([body.data.polygons[i].center[:] for i in strip])
+    line = (*np.polyfit(centers[:, 2], centers[:, 0], 1), centers[:, 2].min() + 0.012)
+    body.data.attributes.new("strip", "INT", "FACE").data.foreach_set(
+        "value", np.isin(np.arange(len(classes)), cloth_faces).astype(np.int32)
+    )
+    softness = soft_part(body, classes)
+    untouched = body.copy()
+    untouched.data = body.data.copy()
+    traveler_head.remove_old(body, classes)
+    surface.refine(body, edge=0.045, rounds=40, limit=0.014, melt=softness)
     kind = split_materials(body)
+    head = traveler_head.build(shape, body.data.materials[0], bright_cloth())
+    band = traveler_head.build_zip(body, line, head.data.materials[1])
+    cuffs = traveler_head.build_cuffs(untouched, classes, body.data.materials[0], bright_cloth())
+    straps = traveler_head.build_straps(untouched, classes, head.data.materials[1])
+    bpy.data.meshes.remove(untouched.data)
+    for part, part_kind in ((head, HEAD_PART), (band, 2), (cuffs, 0), (straps, 1)):
+        kind = np.concatenate([kind, np.full(len(part.data.vertices), part_kind)])
+        join(body, part)
     pts = np.array([v.co[:] for v in body.data.vertices])
     print("height %.3f, width %.3f..%.3f, depth %.3f..%.3f" % (pts[:, 2].max(), pts[:, 0].min(), pts[:, 0].max(), pts[:, 1].min(), pts[:, 1].max()))
     w = weights(pts, kind)

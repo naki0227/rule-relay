@@ -30,6 +30,8 @@ const SHAPES: Dictionary[String, Array] = {
 	"hub_bench": ["box", Vector3(1.5, 0.88, 0.46), Vector3(0.0, 0.44, 0.02), 0.8],
 	"hub_lamp": ["cylinder", Vector3(0.18, 2.3, 0.0), Vector3(0.0, 1.15, 0.0), 0.25],
 	"ow_house": ["box", Vector3(2.5, 2.55, 2.07), Vector3(0.0, 1.27, -0.02), 1.65],
+	"ow_house_moss": ["box", Vector3(2.5, 2.55, 2.07), Vector3(0.0, 1.27, -0.02), 1.65],
+	"ow_house_slate": ["box", Vector3(2.5, 2.55, 2.07), Vector3(0.0, 1.27, -0.02), 1.65],
 	"ow_windmill": ["box", Vector3(2.0, 3.8, 2.05), Vector3(0.0, 1.9, -0.03), 1.5],
 	"ow_fountain": ["cylinder", Vector3(1.43, 1.6, 0.0), Vector3(0.0, 0.8, 0.0), 1.5],
 	"ow_garden": ["box", Vector3(2.6, 0.72, 1.7), Vector3(0.0, 0.36, -0.05), 1.55],

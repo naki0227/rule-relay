@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | 2026-11-17 | ChatGPT | 企画 | 企画相談（Vault の企画書ノートに記録） | 本人が仕様を選択 |
 | 2026-11-18 | Claude Code（Anthropic） | 実装 | 技術選定の比較、CI、ゲームルール・試作の島のコード、テスト | PR でレビュー予定 |
-| 2026-11-18 | Claude Code（Anthropic） | 3Dモデル | Blender の Python スクリプト（`art/scripts/build_assets.py`）を書き、試作用のモデル13点を生成。画像生成AI・3D生成AI は未使用 | PR でレビュー予定 |
+| 2026-11-18 | Claude Code（Anthropic） | 3Dモデル | Blender の Python スクリプト（`art/scripts/build_assets.py`）を書き、試作用のモデル13点を生成。画像生成AI・3D生成AI の新しい生成は未使用 | PR でレビュー予定 |
 | 2026-11-18 | Claude Code（Anthropic） | アイコン | Blender の Python スクリプト（`art/scripts/build_icons.py`）で器のアイコン10枚を描画。画像生成AIは未使用 | PR でレビュー予定 |
 | 2026-11-18 | Claude Code（Anthropic） | 効果音 | Python のスクリプト（`tools/sfx/build_sfx.py`）でモーダル合成と雑音の加工により効果音24種を合成。音声生成AI・外部の音素材は未使用 | 本人の試聴待ち |
 | 2026-11-20 | Audio Studio MCP（Stable Audio 3 medium、Stability AI、ローカル生成） | BGM・効果音 | BGM 3場面×2、効果音 27種×2 の候補を生成（`art/audio/stable-audio/`、一覧は `docs/sound-candidates-2026-11-20.md`）。同日、うち6個をゲームに採用（次の行） | 本人の試聴待ち |
@@ -31,6 +31,7 @@
 | 2026-12-13 UTC | Tripo Studio HD v3.5-20261108、OpenAI Codex（GPT-6） | 草原のひな | Tripo で形状とテクスチャを生成。Codex で Blender の骨格・6動作とゲームへの組み込みを実装。[生成記録](submission/studio-assets.json) | 本人の確認待ち |
 | 2026-12-13 UTC | Tripo Studio HD v3.5-20261108、OpenAI Codex（GPT-6） | もぐらと芽の精、各島の景観 | Tripo で2体の形状とテクスチャを生成。Codex で芽の精の輪の除去、骨格・動作、地域の色替え、全10地域の遠景・植生とテストを実装。[生成記録](submission/studio-assets.json) | 本人の確認待ち |
 | 2026-12-12 | OpenAI Codex（GPT-6、詳細な版は提出時に確認） | 設計・プログラム・テスト・文書 | ジャンプの先行入力、記録表示、既存モデルを使ったタイトルの演出、最初の島の問いかけ、失敗時の印と着地時の花びら、草花、CLIでの通しプレイ、貸したメダルの表示、クリア後の移動、UI・解放と着地判定の調整、主人公モデルの統合・持ち物での表示調整、うさぎの造形と動作を生成するBlenderスクリプト、地図とタイトルと岩棚での演出、自動操作CLI、フレーム比較と動画作成、動作確認と試遊資料 | 本人の実機確認待ち |
+| 2026-12-22 | Claude Code（Anthropic） | 3Dモデル・UI・プログラム | Blender の Python スクリプト（`art/scripts/craft.py` ほか）で町の建物・木・置物・装備 17 点を作り直し、石畳を追加。装備のアイコンを描き直し。主人公と動物 5 体（元は Tripo）の表面のでこぼこを整え、主人公の頭などを元の形の測定から作り直し（`surface.py`・`traveler_head.py`）。タイトルとワールドの地図の 3D の箱庭、景色の中の文字の札を実装。画像生成AI・3D生成AI は未使用 | 本人の確認待ち |
 
 - モデル名・バージョンは、提出時に本人が各サービスの表示で確認して記入する。
 - 生成 AI（音声）の版（2026-11-20 に本人から受け取った情報。企画書の開示表 `docs/submission/proposal-draft.md` 3.6 に転記）: Hugging Face の `stabilityai/stable-audio-3-optimized` の MLX 版、リビジョン `30cb264`。Audio Studio MCP 1.2.0 を通して、本人の Mac の中で生成した

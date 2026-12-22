@@ -480,3 +480,14 @@ func test_hub_labels_never_pile_up() -> void:
 				assert_false(rects[i].intersects(rects[j]), "labels overlap from %s" % view[0])
 		checked += rects.size()
 	assert_gt(checked, 15, "labels were on screen to check")
+
+
+## 町の石畳（TownPaving）は町の地面の上だけに敷き、飛び石どうしを重ねない（見た目だけで当たり判定は無い）。
+func test_town_paving_stays_on_the_town_ground() -> void:
+	var places := TownPaving.path_places()
+	assert_gt(places.size(), 20, "the roads out of the plaza are paved")
+	for i in places.size():
+		var at := places[i].origin
+		assert_eq(HubPlan.region_of(at), "w1", "paving on the town ground at %s" % at)
+		for k in range(i + 1, places.size()):
+			assert_gt(at.distance_to(places[k].origin), 1.2, "stones do not pile up at %s" % at)

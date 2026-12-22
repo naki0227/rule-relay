@@ -1,9 +1,10 @@
 class_name WorldMap
 extends Control
 ## 洞くつの中で開く、そのワールドの地図（docs/adr/0027。2026-12-02 本人「ポータルじゃなくしよう」「山とかに穴が
-## 開いててそこ入るだけ」）。ステージは道の上の丸（マリオの地図のように左から右へ）。
-## - 丸の印: クリア済み（若葉色に白いチェック）・あいている（生成り）・とじている（灰色に錠前）。難しいステージは
-##   上に ★、下に願いを持つ動物の顔と名前。次に遊ぶとよいステージは夕日の色の輪と「つぎはここ」（前の光の柱の代わり）
+## 開いててそこ入るだけ」）。絵はそのワールドの地形と飾りの 3D の箱庭（MapIsland）で、ステージは道の上の台
+## （左から右へ）。選んだ台まで旅人が歩き、台のそばに願いを持つ動物がいる。
+## - 台の印: クリア済み（若葉色）・あいている（生成り）・とじている（灰色）。下の札にチェック・錠前・番号・
+##   難しいステージの ★。次に遊ぶとよいステージは「つぎはここ」の吹き出し
 ## - キーボード（←→ / A・D、Enter・Space・F で入る、Esc でもどる）・マウス（丸をクリック）・パッド（十字・
 ##   左スティック、A で入る、B でもどる）で選ぶ
 ## - とじているステージは選んでも入らない（ゆれて、とじている理由を出す。開き方は CampaignPlan のまま）
@@ -30,15 +31,11 @@ class Entry:
 	var lock_reason: String = ""
 
 
-## 願いを持つ動物の呼び名と顔の色（CampaignPlan.Slot.species）
-const SPECIES: Dictionary[String, Array] = {
-	"bunny": ["うさぎ", Color("#f4efe6")],
-	"lamb": ["ひつじ", Color("#fbf7ef")],
-	"kit": ["こぎつね", Color("#f3c99a")],
-	"wish": ["ねがいの子", Color("#ffe0ec")],
-}
 const NODE_RADIUS := 34.0
-const CARD_SIZE := Vector2(1250.0, 680.0)
+const CARD_SIZE := Vector2(1250.0, 700.0)
+## 箱庭の絵の場所（札の中の座標）と角の丸み
+const PICTURE := Rect2(18.0, 94.0, 1214.0, 410.0)
+const PICTURE_RADIUS := 24
 
 var world_id: String = ""
 var title: String = ""
@@ -56,7 +53,11 @@ var _detail: Label
 var _progress: Label
 var _keys: Label
 var _banner: Label
-var _node_labels: Array[Label] = []
+## 箱庭の絵・箱庭の前に描く印・箱庭
+var _picture: TextureRect
+var _marks: Control
+var _viewport: SubViewport
+var _island: MapIsland
 var _shake: float = 0.0
 var _time: float = 0.0
 var _mouse_was_captured: bool = false
@@ -75,6 +76,21 @@ func _ready() -> void:
 	_card.size = CARD_SIZE
 	add_child(_card)
 	_card.draw.connect(_draw_card)
+	_picture = TextureRect.new()
+	_picture.position = PICTURE.position
+	_picture.size = PICTURE.size
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rounded := ShaderMaterial.new()
+	rounded.shader = preload("res://assets/shaders/rounded_picture.gdshader")
+	rounded.set_shader_parameter("size", PICTURE.size)
+	rounded.set_shader_parameter("radius", float(PICTURE_RADIUS))
+	_picture.material = rounded
+	_card.add_child(_picture)
+	_marks = Control.new()
+	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(_marks)
+	_marks.draw.connect(_draw_marks)
 	_title_label = _make_label(UiTheme.SIZE_TITLE, UiTheme.bold())
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_title_label.add_theme_color_override("font_color", UiTheme.PINE)
@@ -141,8 +157,8 @@ func open(p_world_id: String, p_title: String, p_entries: Array[Entry]) -> void:
 			if entries[i].open and not entries[i].cleared:
 				selected = i
 				break
-	_rebuild_node_labels()
 	visible = true
+	_build_island()
 	_mouse_was_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	modulate.a = 0.0
@@ -155,6 +171,7 @@ func close() -> void:
 	if not visible:
 		return
 	visible = false
+	_clear_island()
 	if _mouse_was_captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -171,6 +188,8 @@ func select_index(i: int) -> void:
 	var next := clampi(i, 0, entries.size() - 1)
 	if next != selected:
 		selected = next
+		if _island != null:
+			_island.select(selected)
 		_sound(&"ui_select")
 	_layout()
 
@@ -237,7 +256,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta)
-	_card.queue_redraw()
+	_marks.queue_redraw()
 
 
 ## 画面の点にある丸の番号（無ければ -1）。
@@ -255,7 +274,7 @@ func node_center(i: int) -> Vector2:
 	var left := 120.0
 	var right := CARD_SIZE.x - 120.0
 	var x := left if count == 1 else lerpf(left, right, float(i) / float(count - 1))
-	var y := 284.0 + sin(float(i) * 1.35 + 0.4) * 55.0
+	var y := 326.0 + sin(float(i) * 1.35 + 0.4) * 48.0
 	return Vector2(x, y)
 
 
@@ -275,13 +294,8 @@ func _layout() -> void:
 	_progress.size = Vector2(210, 36)
 	_title_label.position = Vector2(50, 30)
 	_title_label.size = Vector2(CARD_SIZE.x - 330, 48.0)
-	for i in _node_labels.size():
-		var label := _node_labels[i]
-		label.add_theme_color_override("font_color", UiTheme.PINE if i == selected else UiTheme.INK)
-		label.position = node_center(i) + Vector2(-90.0, NODE_RADIUS + 19.0)
-		label.size = Vector2(180.0, 60.0)
 	_detail.text = _detail_text()
-	_detail.position = Vector2(40.0, CARD_SIZE.y - 190.0)
+	_detail.position = Vector2(40.0, CARD_SIZE.y - 184.0)
 	_detail.size = Vector2(CARD_SIZE.x - 80.0, 95.0)
 	var locked := not entries.is_empty() and not entries[selected].open
 	if InputMode.using_pad:
@@ -293,20 +307,53 @@ func _layout() -> void:
 	_keys.size = Vector2(CARD_SIZE.x, 30.0)
 	_keys.add_theme_color_override("font_color", UiTheme.CREAM)
 	_banner.text = _banner_text()
-	_banner.position = Vector2(0.0, 102.0)
+	_banner.position = Vector2(0.0, 106.0)
 	_banner.size = Vector2(CARD_SIZE.x, 30.0)
+	_resize_picture()
 	_card.queue_redraw()
+	_marks.queue_redraw()
 
 
-func _rebuild_node_labels() -> void:
-	for label in _node_labels:
-		label.queue_free()
-	_node_labels.clear()
-	for e in entries:
-		var label := _make_label(UiTheme.SIZE_BODY, UiTheme.bold())
-		var animal := SPECIES.get(e.species, ["", Color.WHITE]) as Array
-		label.text = "%s\n%s" % [e.label, String(animal[0])]
-		_node_labels.append(label)
+## 箱庭を作る（開いている間だけ持ち、閉じたら捨てる。画面の無いテストでは作らない）。
+func _build_island() -> void:
+	_clear_island()
+	if DisplayServer.get_name() == "headless" or entries.is_empty():
+		return
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.transparent_bg = true
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	add_child(_viewport)
+	_island = make_island()
+	_viewport.add_child(_island)
+	_island.select(selected, true)
+	_picture.texture = _viewport.get_texture()
+
+
+## いまの一覧の箱庭（テストからも作る）。
+func make_island() -> MapIsland:
+	var centers := PackedVector2Array()
+	for i in entries.size():
+		centers.append(node_center(i) - PICTURE.position)
+	var island := MapIsland.new()
+	island.setup(entries, centers, PICTURE.size, _style)
+	return island
+
+
+func _clear_island() -> void:
+	_picture.texture = null
+	if _viewport != null:
+		_viewport.queue_free()
+	_viewport = null
+	_island = null
+
+
+## 画面に映る大きさぴったりの細かさで描く（大きな画面でぼやけず、小さな画面で無駄に描かない）。
+func _resize_picture() -> void:
+	if _viewport == null:
+		return
+	var factor := _card.scale.x * get_viewport().get_screen_transform().get_scale().x
+	_viewport.size = Vector2i(PICTURE.size * clampf(factor, 0.4, 2.0))
 
 
 func _detail_text() -> String:
@@ -317,7 +364,8 @@ func _detail_text() -> String:
 	if not e.open:
 		return "%s\nとじている: %s" % [head, e.lock_reason]
 	var state := "クリア済み" if e.cleared else ("つぎはここ" if e.next else "まだクリアしていない")
-	var detail := "%s\n目安 %d 分・%s" % [head, e.minutes, state]
+	var wisher := String(WorldCast.LABELS.get(WorldCast.MODELS.get(e.species, ""), ""))
+	var detail := "%s\n%sの願い・目安 %d 分・%s" % [head, wisher, e.minutes, state]
 	if e.personal_best != "":
 		detail += "　自己ベスト " + e.personal_best
 	return detail
@@ -340,163 +388,135 @@ func _banner_text() -> String:
 func _draw_card() -> void:
 	if _style == null:
 		return
-	var rect := Rect2(Vector2.ZERO, CARD_SIZE)
-	# 地: 上は空の色、下はそのワールドの地面の色（やわらかく混ぜる）
-	var box := UiTheme.panel_box(UiTheme.CREAM, 34)
-	_card.draw_style_box(box, rect)
-	var sky := _style.sky_horizon.lerp(UiTheme.CREAM, 0.35)
-	var ground := _style.top_light.lerp(UiTheme.CREAM, 0.25)
-	var inner := Rect2(14, 94, CARD_SIZE.x - 28, 372)
-	var bands := 72
-	for k in bands:
-		var f := float(k) / float(bands)
-		var band := Rect2(
-			inner.position + Vector2(0.0, inner.size.y * f),
-			Vector2(inner.size.x, inner.size.y / bands + 1.0)
-		)
-		_card.draw_rect(band, sky.lerp(ground, smoothstep(0.25, 0.75, f)))
-	_landscape(inner, ground)
+	_card.draw_style_box(UiTheme.panel_box(UiTheme.CREAM, 34), Rect2(Vector2.ZERO, CARD_SIZE))
+	_draw_sky()
 	var pill := UiTheme.pill_box(UiTheme.PINE, UiTheme.PINE)
 	pill.shadow_size = 0
 	_card.draw_style_box(pill, Rect2(CARD_SIZE.x - 255, 32, 210, 44))
 	pill.set_corner_radius_all(14)
 	_card.draw_style_box(pill, Rect2(24, CARD_SIZE.y - 80, CARD_SIZE.x - 48, 60))
-	# 道（丸と丸をつなぐ点線）
-	for i in range(1, entries.size()):
-		var a := node_center(i - 1)
-		var b := node_center(i)
-		var steps := int(a.distance_to(b) / 18.0)
-		for k in steps:
-			if k % 2 == 0:
-				var p0 := a.lerp(b, float(k) / steps)
-				var p1 := a.lerp(b, float(k + 1) / steps)
-				var tint := UiTheme.PINE if entries[i].open else Color("#867863")
-				_card.draw_line(p0, p1, tint, 6.0, true)
+
+
+## 箱庭の後ろの空。上から下へそのワールドの空の色を移し、下は海・雲の海・霧の色にする。
+func _draw_sky() -> void:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var r := float(PICTURE_RADIUS)
+	var inner := PICTURE.grow(-r)
+	var low := _style.water if _style.below == &"water" else _style.below_color
+	for corner in 4:
+		var at := (
+			[
+				inner.position,
+				Vector2(inner.end.x, inner.position.y),
+				inner.end,
+				Vector2(inner.position.x, inner.end.y),
+			][corner]
+			as Vector2
+		)
+		for k in 9:
+			points.append(at + Vector2.from_angle(PI + corner * PI * 0.5 + k * PI / 16.0) * r)
+	# 左右の縁に中間の色の点を足して、上・地平線・下の 3 色にする
+	points.insert(18, Vector2(PICTURE.end.x, PICTURE.get_center().y))
+	points.append(Vector2(PICTURE.position.x, PICTURE.get_center().y))
+	for p in points:
+		var f := (p.y - PICTURE.position.y) / PICTURE.size.y
+		var top := _style.sky_top.lerp(_style.sky_horizon, minf(1.0, f * 2.0))
+		colors.append(top.lerp(low, clampf(f * 2.0 - 1.0, 0.0, 1.0)))
+	_card.draw_polygon(points, colors)
+
+
+## 箱庭の前の印: 台の下の札（チェック・錠前・番号・★）、「つぎはここ」の吹き出し、投票の旗。
+func _draw_marks() -> void:
 	for i in entries.size():
-		_draw_node(i)
-
-
-## ワールドごとの空と地面の色で奥と手前の丘を描く。
-func _landscape(rect: Rect2, ground: Color) -> void:
-	for i in 6:
-		var c := Vector2(rect.position.x + 100 + i * 195, 160 + sin(i * 2.2) * 24)
-		for k in 3:
-			_card.draw_circle(
-				c + Vector2((k - 1) * 20, 0), 24 if k == 1 else 15, Color(1, 1, 1, 0.36)
+		_draw_plate(i)
+	for i in entries.size():
+		var e := entries[i]
+		var c := node_center(i)
+		if e.next:
+			var lift := 4.0 * sin(_time * 3.0)
+			var tall := 132.0 if i == selected else 62.0
+			_bubble(c + Vector2(0.0, -tall + lift), "つぎはここ")
+		if not pick.is_empty() and String(pick.get("stage", "")) == e.stage_id:
+			var pole := c + Vector2(-NODE_RADIUS, 0.0)
+			_marks.draw_line(pole, pole + Vector2(0, -58), UiTheme.INK, 4.0, true)
+			_marks.draw_colored_polygon(
+				PackedVector2Array(
+					[pole + Vector2(0, -58), pole + Vector2(34, -47), pole + Vector2(0, -36)]
+				),
+				UiTheme.SUN
 			)
-	for layer in 2:
-		var points := PackedVector2Array([Vector2(rect.position.x, rect.end.y)])
-		for i in 81:
-			var t := i / 80.0
-			var y := 345 + layer * 66 + 27 * sin(13 * t + layer * 3.0) + 8 * sin(21 * t)
-			points.append(Vector2(rect.position.x + rect.size.x * t, y))
-		points.append(rect.end)
-		_card.draw_colored_polygon(points, ground.lerp(UiTheme.CREAM, 0.28 + 0.19 * layer))
 
 
-func _draw_node(i: int) -> void:
+func _draw_plate(i: int) -> void:
 	var e := entries[i]
-	var c := node_center(i)
+	var c := node_center(i) + Vector2(0.0, NODE_RADIUS + 25.0)
 	if i == selected and _shake > 0.0:
 		c.x += sin(_shake * 60.0) * 6.0
-	var r := NODE_RADIUS
-	if e.next:
-		var pulse := 0.5 + 0.5 * sin(_time * 3.0)
-		_card.draw_circle(c, r + 14.0 + pulse * 4.0, Color(UiTheme.SUN, 0.28))
-		_text(c + Vector2(0.0, -r - 52.0), "つぎはここ", UiTheme.PINE, UiTheme.SIZE_SMALL)
-	var fill := UiTheme.CREAM
-	var edge := UiTheme.EDGE_DEEP
-	if e.cleared:
-		fill = UiTheme.LEAF
-		edge = UiTheme.LEAF.darkened(0.25)
-	elif not e.open:
-		fill = Color("#cfc8bf")
-		edge = Color("#a69d92")
-	_card.draw_circle(c + Vector2(0.0, 5.0), r, UiTheme.SHADOW)
-	_card.draw_circle(c, r, fill)
-	_card.draw_arc(c, r, 0.0, TAU, 48, edge, 3.0, true)
+	var font := UiTheme.bold()
+	var width := font.get_string_size(e.label, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.SIZE_BODY).x
+	var icon := 26.0 if e.cleared or not e.open else 0.0
+	var star := 24.0 if e.hard else 0.0
+	var total := width + icon + star
+	var box := UiTheme.pill_box(UiTheme.CREAM if e.open else Color("#e4ded5"))
 	if i == selected:
-		_card.draw_arc(c, r + 7.0, 0.0, TAU, 48, UiTheme.SUN, 4.0, true)
+		box.border_color = UiTheme.SUN
+		box.set_border_width_all(4)
+	_marks.draw_style_box(
+		box, Rect2(c - Vector2(total * 0.5 + 15.0, 19.0), Vector2(total + 30, 38))
+	)
+	var x := c.x - total * 0.5
 	if e.cleared:
-		_card.draw_polyline(
-			PackedVector2Array([c + Vector2(-14, 0), c + Vector2(-4, 11), c + Vector2(15, -10)]),
+		var at := Vector2(x + 10.0, c.y)
+		_marks.draw_circle(at, 11.0, UiTheme.LEAF, true, -1.0, true)
+		_marks.draw_polyline(
+			PackedVector2Array([at + Vector2(-5, 0), at + Vector2(-1.5, 4), at + Vector2(5.5, -4)]),
 			Color.WHITE,
-			6.0,
+			3.0,
 			true
 		)
 	elif not e.open:
-		_lock(c)
-	else:
-		_animal(c, e.species)
+		_lock(Vector2(x + 9.0, c.y))
+	_text(
+		Vector2(x + icon + width * 0.5, c.y),
+		e.label,
+		UiTheme.INK if e.open else UiTheme.INK_SOFT,
+		UiTheme.SIZE_BODY
+	)
 	if e.hard:
-		_text(c + Vector2(0.0, -r - 22.0), "★", UiTheme.HONEY, UiTheme.SIZE_LARGE)
-	if not pick.is_empty() and String(pick.get("stage", "")) == e.stage_id:
-		var pole := c + Vector2(r * 0.75, -r * 0.4)
-		_card.draw_line(pole, pole + Vector2(0, -44), UiTheme.INK, 3.0, true)
-		_card.draw_colored_polygon(
-			PackedVector2Array(
-				[pole + Vector2(0, -44), pole + Vector2(26, -36), pole + Vector2(0, -28)]
-			),
-			UiTheme.SUN
-		)
+		_star(Vector2(x + icon + width + 14.0, c.y))
 
 
 ## 錠前の印（とじているステージ）。
 func _lock(c: Vector2) -> void:
-	var ink := Color("#7d7468")
-	_card.draw_arc(c + Vector2(0, -6), 9.0, PI, TAU, 16, ink, 4.0, true)
-	_card.draw_rect(Rect2(c + Vector2(-13, -6), Vector2(26, 20)), ink)
-	_card.draw_circle(c + Vector2(0, 4), 3.0, Color("#cfc8bf"))
+	var ink := UiTheme.INK_SOFT
+	_marks.draw_arc(c + Vector2(0, -3), 5.5, PI, TAU, 16, ink, 3.0, true)
+	_marks.draw_rect(Rect2(c + Vector2(-8, -3), Vector2(16, 12)), ink)
 
 
-## 願いを持つ動物の顔（耳・目・ほお）。
-func _animal(c: Vector2, species: String) -> void:
-	var face := (SPECIES.get(species, ["", Color.WHITE]) as Array)[1] as Color
-	var ink := UiTheme.INK
-	match species:
-		"bunny":
-			for side: float in [-1.0, 1.0]:
-				var base := c + Vector2(side * 7, -10)
-				var tip := c + Vector2(side * 10, -24)
-				_card.draw_line(base, tip, UiTheme.EDGE_DEEP, 11.2, true)
-				_card.draw_circle(tip, 5.6, UiTheme.EDGE_DEEP)
-				_card.draw_line(base, tip, face, 8.4, true)
-				_card.draw_circle(tip, 4.2, face)
-				_card.draw_line(base, tip, Color("#f1a7a4"), 3.5, true)
-		"kit", "wish":
-			for side: float in [-1.0, 1.0]:
-				_card.draw_colored_polygon(
-					PackedVector2Array(
-						[
-							c + Vector2(side * 16.0, -6.0),
-							c + Vector2(side * 14.0, -24.0),
-							c + Vector2(side * 4.0, -14.0)
-						]
-					),
-					face
-				)
-		"lamb":
-			for k in 5:
-				_card.draw_circle(c + Vector2(-16.0 + 8.0 * k, -14.0), 6.0, face)
-	_card.draw_circle(c, 16.0, face)
-	_card.draw_arc(c, 16.0, 0.0, TAU, 32, UiTheme.EDGE_DEEP, 2.0, true)
-	_card.draw_circle(c + Vector2(-6, -2), 2.4, ink)
-	_card.draw_circle(c + Vector2(6, -2), 2.4, ink)
-	_card.draw_circle(c + Vector2(-10, 5), 3.0, Color(UiTheme.BAN_SOFT, 0.9))
-	_card.draw_circle(c + Vector2(10, 5), 3.0, Color(UiTheme.BAN_SOFT, 0.9))
-	if species == "bunny":
-		var flower := c + Vector2(-11, -12)
-		_card.draw_circle(flower, 6.8, UiTheme.EDGE_DEEP)
-		for i in 5:
-			_card.draw_circle(flower + Vector2.UP.rotated(i * TAU / 5) * 3.2, 2.9, Color.WHITE)
-		_card.draw_circle(flower, 2.9, UiTheme.SUN)
-		_card.draw_circle(c + Vector2(0, 3), 1.9, Color("#945147"))
+func _star(c: Vector2) -> void:
+	var points := PackedVector2Array()
+	for k in 10:
+		points.append(c + Vector2.UP.rotated(k * PI / 5.0) * (10.0 if k % 2 == 0 else 4.6))
+	_marks.draw_colored_polygon(points, UiTheme.HONEY)
+
+
+## 下にとがりのある吹き出し（中心の下の点が at）。
+func _bubble(at: Vector2, text: String) -> void:
+	var font := UiTheme.bold()
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.SIZE_SMALL).x
+	var box := UiTheme.pill_box(UiTheme.PINE, UiTheme.PINE)
+	_marks.draw_style_box(box, Rect2(at.x - width * 0.5 - 16.0, at.y - 42.0, width + 32.0, 34.0))
+	_marks.draw_colored_polygon(
+		PackedVector2Array([at + Vector2(-8, -9), at + Vector2(8, -9), at]), UiTheme.PINE
+	)
+	_text(at + Vector2(0.0, -25.0), text, UiTheme.CREAM, UiTheme.SIZE_SMALL)
 
 
 func _text(at: Vector2, text: String, color: Color, size: int) -> void:
 	var font := UiTheme.bold()
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	_card.draw_string(
+	_marks.draw_string(
 		font,
 		at + Vector2(-width * 0.5, size * 0.35),
 		text,
