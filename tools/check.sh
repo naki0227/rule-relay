@@ -15,6 +15,7 @@
 # 環境変数 GODOT で Godot 実行ファイルを指定できる（既定: godot）。
 # 環境変数 GODOT_TIMEOUT で Godot 1 回の時間切れ（秒）を変えられる（既定: 600。直列のテストは 1500）。
 # 環境変数 TEST_SHARD_TIMEOUT で並列のテストの 1 組の時間切れ（秒）を変えられる（既定: 600）。
+# 環境変数 TEST_FILES（tests/unit/test_x.gd を , 区切り）があれば、--ci-shard はそのテストだけを流す（tools/select_tests.py）。
 # 環境変数 RELEASE_TAG（例 v0.2.1）があれば、export_presets.cfg と書き出しの版がそのタグと同じかも確かめる。
 set -euo pipefail
 
@@ -76,10 +77,21 @@ run_godot() {
   local name="$1"; shift
   local log="$LOG_DIR/$name.log"
   set +e
-  timeout "${RUN_TIMEOUT:-${GODOT_TIMEOUT:-600}}" "$GODOT" "$@" >"$log" 2>&1
-  local code=$?
+  local code
+  if [ "${LIVE:-0}" -eq 1 ]; then  # 長いテストは、流れている間も見えるようにする
+    timeout "${RUN_TIMEOUT:-${GODOT_TIMEOUT:-600}}" "$GODOT" "$@" 2>&1 | tee "$log"
+    code="${PIPESTATUS[0]}"
+  else
+    timeout "${RUN_TIMEOUT:-${GODOT_TIMEOUT:-600}}" "$GODOT" "$@" >"$log" 2>&1
+    code=$?
+    # 取り込みは素材ごとの行が何千も出るので、うまくいったら 1 行にまとめる
+    if [ "$name" = import ] && [ "$code" -eq 0 ] && ! grep -qE "$GODOT_ERRORS" "$log"; then
+      echo "[import] ok ($(wc -l <"$log") lines in $log)"
+    else
+      cat "$log"
+    fi
+  fi
   set -e
-  cat "$log"
   if [ "$code" -ne 0 ]; then
     echo "[$name] godot exited with $code" >&2
     exit 1
@@ -163,18 +175,22 @@ if [ -n "$CI_SHARD" ]; then
   fi
   idx="${CI_SHARD%%/*}"
   run_godot import --headless --import
+  only=()
+  if [ -n "${TEST_FILES:-}" ]; then
+    only=("--files=$TEST_FILES")
+  fi
   dir="$PWD/build/test-shards/$idx"
   mkdir -p "$dir/data"
-  XDG_DATA_HOME="$dir/data" RULE_RELAY_TEST_DATA_HOME="$dir/data" RUN_TIMEOUT="${TEST_SHARD_TIMEOUT:-600}" \
+  XDG_DATA_HOME="$dir/data" RULE_RELAY_TEST_DATA_HOME="$dir/data" RUN_TIMEOUT="${TEST_SHARD_TIMEOUT:-600}" LIVE=1 \
     run_godot "test_shard_$idx" --headless --fixed-fps 60 --script res://tests/run_tests.gd -- \
-      --shard="$CI_SHARD" --timing-out="$dir/result.json"
+      --shard="$CI_SHARD" --timing-out="$dir/result.json" "${only[@]}"
   test -s "$dir/result.json"
   if [ "$idx" -eq 1 ]; then
     alone="$PWD/build/test-shards/alone"
     mkdir -p "$alone/data"
-    XDG_DATA_HOME="$alone/data" RULE_RELAY_TEST_DATA_HOME="$alone/data" RUN_TIMEOUT="${TEST_SHARD_TIMEOUT:-600}" \
+    XDG_DATA_HOME="$alone/data" RULE_RELAY_TEST_DATA_HOME="$alone/data" RUN_TIMEOUT="${TEST_SHARD_TIMEOUT:-600}" LIVE=1 \
       run_godot test_shard_alone --headless --fixed-fps 60 --script res://tests/run_tests.gd -- \
-        --alone --timing-out="$alone/result.json"
+        --alone --timing-out="$alone/result.json" "${only[@]}"
     test -s "$alone/result.json"
   fi
   exit 0
@@ -202,6 +218,7 @@ else
   step "app version (export_presets.cfg)"
   # Mac と Windows の版がそろっているか（タグの書き出しでは CI がタグと同じかも確かめる。tools/release_version.py）
   python3 -m unittest discover -s tools -p 'test_release_*.py'
+  python3 -m unittest discover -s tools -p 'test_select_*.py'
   python3 tools/release_version.py check ${RELEASE_TAG:+--tag "$RELEASE_TAG"}
 
   step "import"

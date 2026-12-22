@@ -9,13 +9,38 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # PR は新しい push で前の分を止める。main はコミットごとに最後まで流す（リリースがその結果を必須にしている）
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GODOT_VERSION: "4.6.3"
 
 jobs:
+  plan:
+    name: Choose tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      count: ${{ steps.select.outputs.count }}
+      shards: ${{ steps.select.outputs.shards }}
+      files: ${{ steps.select.outputs.files }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      # PR のコミットは「main と合わせたもの」で、1 つ目の親が main。main への push は全部流す
+      - name: Affected tests on a PR, every test on main
+        id: select
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python3 tools/select_tests.py --base HEAD^1 --github-output "$GITHUB_OUTPUT"
+          else
+            python3 tools/select_tests.py --all --github-output "$GITHUB_OUTPUT"
+          fi
+
   quality:
     name: Format, lint, and static checks
     runs-on: ubuntu-24.04
@@ -57,13 +82,15 @@ jobs:
           if-no-files-found: ignore
 
   shards:
-    name: Test shard ${{ matrix.shard }}/4
+    name: Test shard ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
+    needs: plan
+    if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -82,11 +109,12 @@ jobs:
 
       - name: Run one shard on this runner
         env:
-          SHARD: ${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
+          TEST_FILES: ${{ needs.plan.outputs.files }}
           TEST_SHARD_TIMEOUT: "1200"
         run: |
           echo "Runner CPU count: $(nproc)"
-          GODOT="$HOME/godot/godot" tools/check.sh --ci-shard="$SHARD/4"
+          GODOT="$HOME/godot/godot" tools/check.sh --ci-shard="$SHARD"
 
       - name: Upload shard diagnostics
         if: always()
@@ -105,17 +133,22 @@ jobs:
 
   checks:
     name: format / lint / static / test / build
-    needs: [quality, shards]
+    needs: [plan, quality, shards]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require successful quality checks and test shards
         env:
+          PLAN: ${{ needs.plan.result }}
+          COUNT: ${{ needs.plan.outputs.count }}
           QUALITY: ${{ needs.quality.result }}
           SHARDS: ${{ needs.shards.result }}
         run: |
-          if [[ "$QUALITY" != success || "$SHARDS" != success ]]; then
+          # テストが要らない PR（文書だけなど）でだけ、組が流れていないのを認める
+          expected=success
+          if [[ "$COUNT" == 0 ]]; then expected=skipped; fi
+          if [[ "$PLAN" != success || "$QUALITY" != success || "$SHARDS" != "$expected" ]]; then
             echo "::error::Quality checks or a test shard did not pass. Check the individual job logs."
             exit 1
           fi
@@ -125,15 +158,20 @@ jobs:
           persist-credentials: false
 
       - uses: actions/download-artifact@v5
+        if: needs.plan.outputs.count != '0'
         with:
           pattern: shard-results-*
           path: shard-results
 
-      - name: Verify full suite ran exactly once
+      - name: Verify every chosen test ran exactly once
+        if: needs.plan.outputs.count != '0'
+        env:
+          COUNT: ${{ needs.plan.outputs.count }}
+          TEST_FILES: ${{ needs.plan.outputs.files }}
         run: |
           mapfile -t results < <(find shard-results -name result.json -type f | sort)
-          if [ "${#results[@]}" -ne 5 ]; then
-            echo "::error::Expected four shard results and the isolated test result."
+          if [ "${#results[@]}" -ne "$((COUNT + 1))" ]; then
+            echo "::error::Expected $COUNT shard results and the isolated test result."
             exit 1
           fi
-          python3 tools/test_shards.py summary "${results[@]}"
+          python3 tools/test_shards.py summary --files="$TEST_FILES" "${results[@]}"
