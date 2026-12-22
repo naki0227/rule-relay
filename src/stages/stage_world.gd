@@ -96,6 +96,8 @@ func _ready() -> void:
 	if def.overworld == null:
 		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
 		BiomeScenery.build_stage(self, def, Biome.style_for_stage(def.stage_id))
+	SpatialLandmarks.build(self, def)
+	SpatialRamps.build(self, def.spatial_ramps)
 	NatureBuilder.build(self, def.nature)
 	for b in def.blocks:
 		var block := (
