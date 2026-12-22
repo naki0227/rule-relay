@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 	_traveler.rotation.y = lerp_angle(
 		_traveler.rotation.y, atan2(from.x - to.x, from.z - to.z), minf(1.0, delta * 20.0)
 	)
-	_walk.play(RigAnimator.WALK, 1.6)
+	_walk.play(RigAnimator.RUN)
 	if _step >= _route.size() - 1:
 		_traveler.position = to
 		_route.clear()

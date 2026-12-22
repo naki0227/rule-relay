@@ -8,6 +8,7 @@
 | `scripts/craft.py` | 作り込みの道具（2026-12-22）。面ごとの色のゆらぎと上下の色の移り、丸い石積み・瓦・葉・花、陰りの焼き込み（どれも頂点の色。画像は使わない）。1 つのモデルのマテリアルは「塗り・灯り・水」の 3 つまで。町の建物・置物・木・装備が使う |
 | `scripts/build_assets.py` | 地形のセル・能力のブロック・木・草花などを生成する（共通の関数もここ） |
 | `scripts/rig.py` | 動くものの骨格（Armature）とアニメーション（Action）を作って書き出す部品（`armature` / `bind` / `action` / `save_and_export_rigged`） |
+| `scripts/motions.py` | 主人公と動物の動き（アクション）を、支える足・体重の移動・力の伝わる順番から 1 フレームずつ計算する。体型ごとの値は `SPECIES` と `hero` |
 | `scripts/build_cast.py` | 願いを持つ生き物・その子ども（kit）・広場の生き物 2 種（`critter_bunny`・`critter_lamb`）。広場の2種は studio_cast.py を呼び出す。全種に骨格とアニメーション付き。プレイヤーは含まない（引数なし・`-- player` で `traveler` を上書きしない）。旧い手作りのプレイヤーは `-- player_procedural` のときだけ `traveler_procedural` に書き出す（ゲームは読まない） |
 | `scripts/surface.py` | 生成した形の表面を整える（継ぎ目の頂点をまとめ、丸い面を割って丸め、細かいでこぼこをならす。目・口・飾りの角は残す）。主人公と動物 5 体が使う |
 | `scripts/traveler_head.py` | 主人公の頭・ファスナー・肩ひもの前・ズボンのすそを、元の形を測って均等な面で作り直す |
@@ -59,7 +60,7 @@ blender -b --factory-startup --python art/scripts/render_previews.py -- /tmp/pre
   例外: プレイヤー・広場の2種は 1 つのメッシュ `Body` を頂点の位置の重みで骨に結ぶ（部品に分けない）。骨の名前・アクション名・背丈 1.76 m は同じ。腕は横へ張った姿勢なので、腕の振りは骨のローカル Y、上げ下げはローカル Z。
 - **動くものは骨格で動かす**（2026-11-21 本人の指示「生き物とかは部分ごとに作り Rig とかもいるやつは使いながらで」）。
   部品ごとのメッシュを 1 本の骨（`b_torso` など、関節から上向き）に重み 1.0 で結び、アクション（`idle` `walk` `happy`、
-  プレイヤーは `jump`・`throw` も）を NLA に積んで、glTF に「アクションごと」で書き出す（`rig.py`）。Godot では `Skeleton3D` と
+  プレイヤーは `run`・`jump`・`fall`・`land`・`dash`・`climb`・`swim`・`throw` も）を NLA に積んで、glTF に「アクションごと」で書き出す（`rig.py`）。Godot では `Skeleton3D` と
   `AnimationPlayer` になり、`RigAnimator`（`src/game/rig_animator.gd`）が状態で切り替える。ループはゲーム側で付ける。
   部品の名前は残すので、`find_child("Body")` などはそのまま使える。当たり判定はゲーム側の箱・カプセルのまま。
 - 回る部品（風車の羽根 `Sails` の `spin`、ポータルの渦 `Swirl` の `swirl`）はオブジェクトのアニメーションにする。

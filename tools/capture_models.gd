@@ -46,7 +46,7 @@ func _lineup(world: StageWorld) -> void:
 	for id: int in [2, 3, 4]:
 		var at := base + Vector3(-2.4 + 0.9 * (id - 1), 0.0, -1.6)
 		var avatar := WorldParty.add_avatar(world, id, at)
-		avatar.apply_remote(at, PI + 0.3 * (id - 2), false, true)
+		avatar.apply_remote(at, PI + 0.3 * (id - 2), false)
 	for look: String in [Creature.MODEL_WISH, Creature.MODEL_KIT]:
 		var x := 1.4 if look == Creature.MODEL_WISH else 2.3
 		var creature := world.add_creature(base + Vector3(x, 0.0, -1.3), look)

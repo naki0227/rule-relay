@@ -29,6 +29,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_assets as base  # noqa: E402
 import palette as pal  # noqa: E402
+import motions  # noqa: E402
 import rig as rigmod  # noqa: E402
 from palette import rot  # noqa: E402
 
@@ -352,60 +353,7 @@ def _creature(name, file_name, size, sprout_open, body_color, wing_color):
              "FootR": "b_foot_r", "Sprout": "b_sprout"}
     for obj in objects:
         rigmod.bind(obj, rig, bones[obj.name])
-    c = rigmod.cycle
-    rigmod.action(rig, "idle", 48, {
-        # 息をするように、からだがふくらむ。芽はゆっくり揺れ、羽はときどき動く
-        "b_body": _keys_puff(48, [0.0, 0.025]),
-        "b_sprout": _keys_rot(48, [0.12, -0.12], 2),
-        "b_wing_l": _keys_rot(48, [0.0, 0.0, -0.3, 0.0], 2),
-        "b_wing_r": _keys_rot(48, [0.0, 0.0, 0.3, 0.0], 2),
-    })
-    tilt = c(16, [0.0, 0.12, 0.0, -0.12])
-    bob = c(16, [0.0, 0.04, 0.0, 0.04])
-    step_l = c(16, [0.0, 0.07, 0.0, -0.07])
-    lift_l = c(16, [0.0, 0.04, 0.0, 0.0])
-    lift_r = c(16, [0.0, 0.0, 0.0, 0.04])
-    rigmod.action(rig, "walk", 16, {
-        # よちよち: 左右に体を傾け、足を交互に前へ。1 歩ごとに少し弾む
-        "b_body": [(f, (0.0, 0.0, r), (0.0, u * s, 0.0), None)
-                   for (f, r), (_, u) in zip(tilt, bob)],
-        "b_foot_l": [(f, None, (0.0, u * s, -v * s), None)
-                     for (f, v), (_, u) in zip(step_l, lift_l)],
-        "b_foot_r": [(f, None, (0.0, u * s, v * s), None)
-                     for (f, v), (_, u) in zip(step_l, lift_r)],
-        "b_sprout": _keys_rot(16, [0.0, -0.15, 0.0, -0.15], 0),
-        "b_wing_l": _keys_rot(16, [0.0, -0.2], 2),
-        "b_wing_r": _keys_rot(16, [0.0, 0.2], 2),
-    })
-    rigmod.action(rig, "happy", 20, {
-        # 喜ぶ: ぴょんと跳ね、羽をぱたぱた、芽がくるりと揺れる
-        "b_root": _keys_up(20, [0.0, 0.22 * s, 0.0, 0.0]),
-        "b_body": _keys_puff(20, [0.06, -0.04, 0.0, 0.06], 1.5),
-        "b_wing_l": _keys_rot(20, [-0.2, -1.0, -0.2, -1.0], 2),
-        "b_wing_r": _keys_rot(20, [0.2, 1.0, 0.2, 1.0], 2),
-        "b_sprout": _keys_rot(20, [0.3, -0.3], 2),
-    })
-    # 待っている間のしぐさ（2026-11-21 本人「ビヘイビアツリーみたいな感じで動けるんやったら動かしてほしい」）
-    rigmod.action(rig, "look", 64, {
-        # 見回す: からだごと左を見て、右を見て、正面へ戻る。芽は少し遅れて揺れる
-        "b_body": [(1, (0.0, 0.0, 0.0), None, None), (14, (0.0, 0.55, 0.0), None, None),
-                   (26, (0.0, 0.55, 0.0), None, None), (40, (0.0, -0.55, 0.0), None, None),
-                   (52, (0.0, -0.55, 0.0), None, None), (65, (0.0, 0.0, 0.0), None, None)],
-        "b_sprout": _keys_rot(64, [0.0, 0.18, 0.0, -0.18], 2),
-        "b_wing_l": _keys_rot(64, [0.0, -0.25, 0.0, 0.0], 2),
-        "b_wing_r": _keys_rot(64, [0.0, 0.0, 0.0, 0.25], 2),
-    })
-    rigmod.action(rig, "hop", 18, {
-        # その場で小さく跳ねる: 縮んでから跳び、着地で少しつぶれる
-        "b_root": [(1, None, (0.0, 0.0, 0.0), None), (5, None, (0.0, 0.0, 0.0), None),
-                   (10, None, (0.0, 0.13 * s, 0.0), None), (15, None, (0.0, 0.0, 0.0), None),
-                   (19, None, (0.0, 0.0, 0.0), None)],
-        "b_body": [(1, None, None, (1.0, 1.0, 1.0)), (5, None, None, (1.08, 0.88, 1.08)),
-                   (10, None, None, (0.95, 1.08, 0.95)), (15, None, None, (1.06, 0.92, 1.06)),
-                   (19, None, None, (1.0, 1.0, 1.0))],
-        "b_wing_l": _keys_rot(18, [0.0, -0.7, 0.0], 2),
-        "b_wing_r": _keys_rot(18, [0.0, 0.7, 0.0], 2),
-    })
+    motions.animal(rig, "wish" if file_name == "creature_wish" else "kit", s)
     root = group(name + "Root", [rig])
     rigmod.save_and_export_rigged(file_name, [root, rig] + objects)
 

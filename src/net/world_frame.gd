@@ -4,7 +4,7 @@ extends RefCounted
 ## {"block_ids": PackedInt32Array, "block_pos": PackedVector3Array（同じ順。動いたブロックだけ）,
 ##  "promoted": PackedInt32Array（動くブロックにした地形のセルの x, y, z の並び。変わったときと全部を送る回だけ）,
 ##  "creatures": {id: [位置, 向き, 持ち物, 頭の上の吹き出しの鍵, [見た目の動き, 回数, 体の向き]]},
-##  "avatars": {player_id: [位置, 向き, 歩いているか, 床にいるか]}, "bells": [残り時間...],
+##  "avatars": {player_id: [位置, 向き, 歩いているか, 体の使い方, 投げた回数]}, "bells": [残り時間...],
 ##  "balls": [位置...], "medals": 投げたメダル（MedalThrow.capture_frame）,
 ##  "nature": 自然の仕掛けの時計（脈打つ風の拍子をそろえる）}
 ## アバターの5番目は投げた回数（変わったら投げる動きを再生する）。
@@ -68,7 +68,11 @@ static func capture(w: GameWorld, sender: Sender = null) -> Dictionary:
 	for player_id in w.avatars:
 		var a := w.avatars[player_id]
 		avatar_states[player_id] = [
-			a.remote_position, a.remote_yaw, a.remote_moving, true, a.throw_serial
+			a.remote_position,
+			a.remote_yaw,
+			a.remote_moving,
+			a.remote_motion * 2 + int(a.remote_on_floor),
+			a.throw_serial
 		]
 	var bell_states: Array[float] = []
 	for bell in w.bells:
@@ -161,7 +165,7 @@ static func _apply_avatars(w: GameWorld, states: Dictionary) -> void:
 			continue
 		var serial := int(s[4]) if s.size() >= 5 else -1
 		w.avatars[player_id].apply_remote(
-			s[0] as Vector3, float(s[1]), bool(s[2]), bool(s[3]), serial
+			s[0] as Vector3, float(s[1]), bool(s[2]), int(s[3]), serial
 		)
 
 

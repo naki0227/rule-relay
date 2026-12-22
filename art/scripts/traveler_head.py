@@ -105,7 +105,9 @@ def build(shape, accent, accent_uv):
     ink = (0.03, 0.03)
     middle, size = shape["face"]
     add(_hood(shape), 0, lambda p: accent_uv)
+    pom_from = len(verts)
     add(_ball(shape["pom"], (shape["pom_radius"],) * 3, 32, 20), 0, lambda p: accent_uv)
+    pom_to = len(verts)
     add(_ball(middle, size, 64, 40), 1, _face_uv)
 
     def on_face(x, z):
@@ -134,6 +136,7 @@ def build(shape, accent, accent_uv):
         for li, uv in zip(poly.loop_indices, corner):
             layer.data[li].uv = uv
     head = bpy.data.objects.new("Head", mesh)
+    head["pom"] = (pom_from, pom_to)  # 房の玉の頂点（揺れる骨に付ける）
     bpy.context.scene.collection.objects.link(head)
     return head
 

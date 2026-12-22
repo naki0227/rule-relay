@@ -51,6 +51,14 @@ def refine(obj, edge, rounds=30, limit=0.01, passes=3, band=0.06, crease=(18.0, 
         e.smooth = True
     bm.verts.index_update()
     kept = bm.verts.layers.float["softness"]
+    # 同じ 3 点を使う面が重なっていたら 1 枚にする（書き出しで正しくないメッシュになる）
+    seen, twice = set(), []
+    for face in bm.faces:
+        key = frozenset(v.index for v in face.verts)
+        if key in seen or len(key) < 3:
+            twice.append(face)
+        seen.add(key)
+    bmesh.ops.delete(bm, geom=twice, context="FACES_ONLY")
     soft = [v[kept] for v in bm.verts]
     bm.verts.layers.float.remove(kept)
     bm.to_mesh(mesh)

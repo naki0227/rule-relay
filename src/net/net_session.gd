@@ -16,7 +16,7 @@ signal state_changed(generation: int)
 signal result_received(seq: int, result: Dictionary)
 
 ## 新旧で別の地形・entity順を同じ部屋に持ち込まない。旧版は引数なし（0）で拒否。
-const PROTOCOL := 4
+const PROTOCOL := 7  # 体の使い方（登る・走る・泳ぐなど）を配る。5 と 6 は作業中の別の版が使っている
 
 var ledger: RuleLedger
 ## 自分のプレイヤー ID（参加前は -1）。

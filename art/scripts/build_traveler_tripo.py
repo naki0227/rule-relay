@@ -15,7 +15,7 @@
   ゲーム側（`ArtPalette.tint_player`）が掛ける色で 4 色に変わるようにする。ほかの面は `Tripo`（もとの絵）。
 - 骨格と動き: 骨は前のモデルと同じ名前（`b_root` `b_torso` `b_head` `b_arm_l` `b_arm_r` `b_leg_l` `b_leg_r`。rig.py）。
   重みは頂点の位置で骨ごとに付ける（滑らかに混ぜる。腕の重みは胴・頭へ漏らさない。最後に検査する）。
-  アクションは rig.py と同じ idle / walk / jump / happy / throw。
+  アクションは motions.py の hero（idle / walk / run / jump / fall / land / dash / climb / swim / throw / happy）。
 - 投げる手: throw の 7 フレーム目（手を離す瞬間。MedalThrow.RELEASE_DELAY）の右手の位置を測って表示する。
   その値を `PlayerAvatar.hand_position()` に入れる。
 
@@ -33,6 +33,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_assets as base  # noqa: E402
+import motions  # noqa: E402
 import palette as pal  # noqa: E402
 import rig as rigmod  # noqa: E402
 import surface  # noqa: E402
@@ -45,6 +46,7 @@ HEIGHT = 1.76  # 前の traveler（頭の房の先）と同じ背丈（m）
 TEXTURE_SIZE = 1024
 CHIN_TOP = 0.8  # 肩ひもはこの高さまで（上は頬の橙）
 HEAD_PART = 3  # 頂点の種類: 作り直した頭（頭の骨だけに付く）
+POM_PART = 4  # 房の玉（頭に付いて、遅れて揺れる）
 
 # 関節の位置（高さ 1.76 m にしたときの座標。Z が上、+Y が正面、+X が右）
 HIP_Z = 0.26
@@ -243,16 +245,17 @@ def weights(pts, kind):
     pack = orange & (ax < PACK_X) & (z > LEG_TO + 0.06) & ~face & (to_hand > HAND_RADIUS + 0.08)
     # 腕の軸（肩から手まで）から遠い面（輪になった肩ひも・たれたひも）は、腕に引かれない
     near_axis = 1.0 - smooth(_axis_distance(mirrored), ARM_AXIS_NEAR, ARM_AXIS_FAR)
-    head = np.where(kind == HEAD_PART, 1.0, smooth(z, HEAD_FROM, HEAD_TO) * ~pack)
+    head = np.where(kind >= HEAD_PART, 1.0, smooth(z, HEAD_FROM, HEAD_TO) * ~pack)
     arm = smooth(ax, ARM_X_FROM, ARM_X_TO) * smooth(z, ARM_Z_FROM, ARM_Z_TO) * ~pack * near_axis
-    arm = np.maximum(arm, hand * 1.0) * (kind != HEAD_PART)
+    arm = np.maximum(arm, hand * 1.0) * (kind < HEAD_PART)
     arm = arm * (1.0 - head)
     leg = (1.0 - smooth(z, LEG_FROM, LEG_TO)) * (1.0 - head) * (1.0 - arm)
     side = smooth(x, -0.05, 0.05)
     torso = 1.0 - head - arm - leg
     return {
         "b_torso": torso,
-        "b_head": head,
+        "b_head": head * (kind != POM_PART),
+        "b_pom": 1.0 * (kind == POM_PART),
         "b_arm_l": arm * (x < 0),
         "b_arm_r": arm * (x >= 0),
         "b_leg_l": leg * (1.0 - side),
@@ -290,11 +293,12 @@ def check_weights(pts, w):
     )
 
 
-def build_rig(obj, w):
+def build_rig(obj, w, pom):
     rig = rigmod.armature("TravelerRig", [
         ("b_root", (0, 0, 0), None, 0.2),
         ("b_torso", (0, 0, HIP_Z), "b_root", 0.4),
         ("b_head", (0, 0, NECK_Z), "b_torso", 0.4),
+        ("b_pom", tuple(pom["pom"] - np.array((0.0, 0.0, pom["pom_radius"]))), "b_head", 0.1),
         ("b_arm_l", (-SHOULDER[0], SHOULDER[1], SHOULDER[2]), "b_torso", 0.1),
         ("b_arm_r", SHOULDER, "b_torso", 0.1),
         ("b_leg_l", (-LEG[0], LEG[1], LEG[2]), "b_root", 0.1),
@@ -310,88 +314,6 @@ def build_rig(obj, w):
     obj.parent = rig
     obj.matrix_world = world
     return rig
-
-
-def add_actions(rig):
-    """idle / walk / jump / happy / throw（rig.py と同じ名前・長さ。投げる手を離すのは 7 フレーム目）。"""
-    c = rigmod.cycle
-
-    def rot_keys(frames, values, axis=0):
-        out = []
-        for f, v in c(frames, values):
-            r = [0.0, 0.0, 0.0]
-            r[axis] = v
-            out.append((f, tuple(r), None, None))
-        return out
-
-    def up_keys(frames, values):
-        return [(f, None, (0.0, v, 0.0), None) for f, v in c(frames, values)]
-
-    # 立ち止まり: 息をする（胴が少し上下し、頭がわずかに傾き、腕がゆれる）
-    rigmod.action(rig, "idle", 48, {
-        "b_torso": up_keys(48, [0.0, 0.012]),
-        "b_head": [(f, (v, 0.0, 0.0), None, None) for f, v in c(48, [0.0, -0.03])],
-        "b_arm_l": rot_keys(48, [0.0, -0.06], 2),
-        "b_arm_r": rot_keys(48, [0.0, 0.06], 2),
-    })
-    # 歩き: 脚を前後に振り、腕（横へ張っている）は前後へ逆に振る。1 歩ごとに胴が弾む（16 フレームで 2 歩）
-    rigmod.action(rig, "walk", 16, {
-        "b_leg_l": rot_keys(16, [0.0, 0.6, 0.0, -0.6]),
-        "b_leg_r": rot_keys(16, [0.0, -0.6, 0.0, 0.6]),
-        # 骨のローカル Y は鉛直（腕を水平に回す = 前後へ振る）。肩から手までの X が左右で逆なので、
-        # 同じ符号のキーは左右で前後が逆になる（左右が交互・それぞれ反対側の脚と同調。check_walk で確かめる）
-        "b_arm_l": rot_keys(16, [0.0, 0.5, 0.0, -0.5], 1),
-        "b_arm_r": rot_keys(16, [0.0, 0.5, 0.0, -0.5], 1),
-        "b_root": up_keys(16, [0.0, 0.04, 0.0, 0.04]),
-        "b_head": [(f, (v, 0.0, 0.0), None, None) for f, v in c(16, [0.0, 0.04, 0.0, 0.04])],
-    })
-    # 空中: 脚を少したたみ、腕を上げる（1 つの姿勢）
-    jump_pose = {
-        "b_leg_l": (0.45, 0.0, 0.0), "b_leg_r": (-0.2, 0.0, 0.0),
-        "b_arm_l": (0.0, 0.3, -1.1), "b_arm_r": (0.0, -0.3, 1.1),
-        "b_head": (-0.1, 0.0, 0.0),
-    }
-    rigmod.action(rig, "jump", 12, {
-        b: [(1, r, None, None), (13, r, None, None)] for b, r in jump_pose.items()
-    })
-    # 投げる（docs/adr/0017）: 右腕を後ろ上へ振りかぶり、前へ振り下ろす。胴は少しひねる。
-    # 手を離すのは 7 フレーム目（ゲーム側の MedalThrow.RELEASE_DELAY = 6/24 秒）。14 フレームで休みへ戻る
-    rigmod.action(rig, "throw", 14, {
-        "b_arm_r": [
-            (1, (0.0, 0.0, 0.0), None, None),
-            (4, (0.0, -1.0, 1.3), None, None),
-            (7, (0.0, 0.1, 1.5), None, None),
-            (9, (0.0, 0.9, 0.6), None, None),
-            (15, (0.0, 0.0, 0.0), None, None),
-        ],
-        "b_arm_l": [
-            (1, (0.0, 0.0, 0.0), None, None),
-            (4, (0.0, 0.3, -0.5), None, None),
-            (9, (0.0, -0.3, -0.2), None, None),
-            (15, (0.0, 0.0, 0.0), None, None),
-        ],
-        "b_torso": [
-            (1, (0.0, 0.0, 0.0), None, None),
-            (4, (-0.08, -0.3, 0.0), None, None),
-            (9, (0.14, 0.25, 0.0), None, None),
-            (15, (0.0, 0.0, 0.0), None, None),
-        ],
-        "b_head": [
-            (1, (0.0, 0.0, 0.0), None, None),
-            (4, (0.0, 0.25, 0.0), None, None),
-            (9, (0.05, -0.15, 0.0), None, None),
-            (15, (0.0, 0.0, 0.0), None, None),
-        ],
-    })
-    # 喜ぶ: その場で小さく跳ね、両腕を上げて振る
-    rigmod.action(rig, "happy", 24, {
-        "b_root": up_keys(24, [0.0, 0.16, 0.0, 0.0]),
-        "b_arm_l": [(f, (0.0, 0.5, v), None, None) for f, v in c(24, [-1.3, -1.7])],
-        "b_arm_r": [(f, (0.0, -0.5, v), None, None) for f, v in c(24, [1.3, 1.7])],
-        "b_head": [(f, (0.0, 0.0, v), None, None) for f, v in c(24, [0.12, -0.12])],
-        "b_leg_l": rot_keys(24, [0.0, 0.25, 0.0, 0.0]),
-        "b_leg_r": rot_keys(24, [0.0, -0.1, 0.0, 0.0]),
-    })
 
 
 def measure_hand(rig, body, w, frame):
@@ -449,10 +371,10 @@ def check_walk(rig, body, w):
         pose_bone.location = (0.0, 0.0, 0.0)
     for frame, y in forward.items():
         print("walk frame %d: Y arm L %.3f R %.3f / leg L %.3f R %.3f" % (frame, y["b_arm_l"], y["b_arm_r"], y["b_leg_l"], y["b_leg_r"]))
-    for frame in (5, 13):
+    for frame, sign in ((1, 1.0), (9, -1.0)):  # 左足が着く時・右足が着く時
         y = forward[frame]
-        assert (y["b_arm_l"] - y["b_arm_r"]) * (y["b_leg_l"] - y["b_leg_r"]) < 0, "腕が反対側の脚と同調していない（フレーム %d）" % frame
-        assert (y["b_arm_l"] - forward[1]["b_arm_l"]) * (y["b_arm_r"] - forward[1]["b_arm_r"]) < 0, "左右の腕が同時に同じ向きへ振れている（フレーム %d）" % frame
+        assert (y["b_leg_l"] - y["b_leg_r"]) * sign > 0.1, "脚が交互に出ていない（フレーム %d）" % frame
+        assert (y["b_arm_r"] - y["b_arm_l"]) * sign > 0.05, "腕が反対側の脚と同調していない（フレーム %d）" % frame
     print("walk swing ok")
 
 
@@ -502,14 +424,17 @@ def main():
     straps = traveler_head.build_straps(untouched, classes, head.data.materials[1])
     bpy.data.meshes.remove(untouched.data)
     for part, part_kind in ((head, HEAD_PART), (band, 2), (cuffs, 0), (straps, 1)):
-        kind = np.concatenate([kind, np.full(len(part.data.vertices), part_kind)])
+        added = np.full(len(part.data.vertices), part_kind)
+        if part is head:
+            added[slice(*head["pom"])] = POM_PART
+        kind = np.concatenate([kind, added])
         join(body, part)
     pts = np.array([v.co[:] for v in body.data.vertices])
     print("height %.3f, width %.3f..%.3f, depth %.3f..%.3f" % (pts[:, 2].max(), pts[:, 0].min(), pts[:, 0].max(), pts[:, 1].min(), pts[:, 1].max()))
     w = weights(pts, kind)
     check_weights(pts, w)
-    rig = build_rig(body, w)
-    add_actions(rig)
+    rig = build_rig(body, w, shape)
+    motions.hero(rig, SHOULDER, HAND_REST, LEG[2])
     check_walk(rig, body, w)
     for frame in (1, 4, 7, 9):
         blender_at, godot_at = measure_hand(rig, body, w, frame)

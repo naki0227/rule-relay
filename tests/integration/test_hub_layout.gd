@@ -224,6 +224,8 @@ func test_collision_boxes_match_the_models() -> void:
 		var box := AABB()
 		var first := true
 		for node in root.find_children("*", "MeshInstance3D", true, false):
+			if node.name == "Sails":
+				continue  # 頭より上へ張り出して回る羽根。箱に入れると見えない壁になる
 			var b := _local_aabb(root, node as MeshInstance3D)
 			box = b if first else box.merge(b)
 			first = false

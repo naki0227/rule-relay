@@ -638,7 +638,7 @@ func _teleport(player_id: int, at: Vector3, yaw: float = NAN) -> void:
 	var avatar := world.avatar_of(player_id)
 	if avatar != null:
 		avatar.global_position = at
-		avatar.apply_remote(at, avatar.remote_yaw, false, true)
+		avatar.apply_remote(at, avatar.remote_yaw, false)
 	if _online() and net.session.peer_of_player(player_id) != -1:
 		_moved.rpc_id(net.session.peer_of_player(player_id), at, yaw, net.next_arrival(player_id))
 
