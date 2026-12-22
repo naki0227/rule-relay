@@ -90,7 +90,8 @@ func test_an_obstacle_in_the_way_takes_the_token() -> void:
 	var holder := promoted_holder()
 	assert_ne(holder, null, "the plateau in between caught the medal")
 	if holder != null:
-		assert_gt(holder.global_position.y, 0.9, "a rock cell of the plateau, not the ground")
+		# 地面のセルの中心は -0.5、高台のいちばん下の段は 0.5
+		assert_gt(holder.global_position.y, 0.0, "a rock cell of the plateau, not the ground")
 
 
 func test_a_low_ledge_is_cleared_with_a_higher_arc() -> void:
