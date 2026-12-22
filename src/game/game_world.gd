@@ -30,7 +30,9 @@ var terrain: TerrainGrid
 ## 地形から動くブロックにしたセル → ブロックの ID
 var promoted: Dictionary[Vector3i, int] = {}
 var selected_slot: int = 0
-var lend_mode: TriggerMode.Kind = TriggerMode.Kind.SINGLE_SHOT
+var lend_mode: TriggerMode.Kind = TriggerMode.Kind.SINGLE_SHOT:
+	set(value):
+		lend_mode = TriggerMode.player_selection(value)
 var throw_mode: bool = false
 var goal_cleared: bool = false
 ## F でチェックポイントを保存できる場所（中心と半径）。
@@ -73,9 +75,6 @@ var _spawn_point: Vector3 = Vector3.ZERO
 var _highlighted: Node3D
 var _next_creature_id: int = FIRST_CREATURE_ID
 var _creature_homes: Dictionary[int, Vector3] = {}
-var _range_preview_active: bool = false
-var _previewed: Array[RuleBlock] = []
-var _range_preview_visual: RangePreview
 ## 付与中の範囲の円（トークン ID → RangePreview）。
 var _range_marks: Dictionary = {}
 ## 世界に落ちている器の見た目（vessel_id → ノード）。台帳が変わるたびに合わせる。
@@ -286,10 +285,9 @@ func select_slot(slot: int) -> void:
 	state_changed.emit()
 
 
-## 円形 UI で選んだ発動方式にする。まだ使えない方式（信号）は選ばず false を返す。
+## 円形 UI で選んだ発動方式にする。仕掛け専用の信号は選ばず false を返す。
 func set_lend_mode(mode: TriggerMode.Kind) -> bool:
-	if not TriggerMode.is_supported(mode):
-		_post("%s は音波と一緒に実装予定です（P1）" % TriggerMode.label(mode))
+	if not TriggerMode.is_player_selectable(mode):
 		return false
 	lend_mode = mode
 	_post("渡し方: %s" % TriggerMode.label(lend_mode))
@@ -297,15 +295,15 @@ func set_lend_mode(mode: TriggerMode.Kind) -> bool:
 	return true
 
 
-## 単発 → 繰り返し → 信号 → 単発。円形 UI の代わりに使える代替キー（Q）。
+## 円形 UI を開かずに単発と繰り返しを切り替える（Q）。
 func cycle_mode() -> void:
-	match lend_mode:
-		TriggerMode.Kind.SINGLE_SHOT:
-			set_lend_mode(TriggerMode.Kind.REPEAT)
-		TriggerMode.Kind.REPEAT:
-			set_lend_mode(TriggerMode.Kind.SIGNAL)
-		_:
-			set_lend_mode(TriggerMode.Kind.SINGLE_SHOT)
+	set_lend_mode(
+		(
+			TriggerMode.Kind.REPEAT
+			if lend_mode == TriggerMode.Kind.SINGLE_SHOT
+			else TriggerMode.Kind.SINGLE_SHOT
+		)
+	)
 
 
 ## C: 触る ↔ 投げる（企画書 5.1）。「投げる」は能力なので、ホットバーにあって貸出中・禁止で
@@ -357,20 +355,24 @@ func press_action(action: RuleAction.Kind) -> bool:
 	return fired_move
 
 
-## 選択中のホットバーの器から、target へ付与する。use_range なら target の層の円内の全ブロックへ。
-func lend_to(target: Node3D, use_range: bool) -> RuleLedger.LendResult:
+## 選択中のホットバーの器から、1つの target へ付与する。旧範囲の依頼は拒否する。
+func lend_to(target: Node3D, use_range := false) -> RuleLedger.LendResult:
+	if use_range:
+		_post("能力は一つずつ渡してください")
+		_ui_sound(&"ui_error")
+		return RuleLedger.LendResult.RANGE_LENDING_REMOVED
 	if replica:
 		var ref := WorldQueries.target_ref(self, target)
-		action_requested.emit({"op": "lend", "target": ref, "range": use_range})
+		action_requested.emit({"op": "lend", "target": ref})
 		if throw_mode and target != null and is_within_reach(target):
 			player.play_throw(target.global_position - player.global_position)  # 投げるのはホスト
 		return RuleLedger.LendResult.OK
 	if target is PlayerAvatar:
 		return WorldLending.give(self, target as PlayerAvatar)
-	return WorldLending.lend(self, target, use_range)
+	return WorldLending.lend(self, target, false)
 
 
-## 範囲付与の動くブロック（ids）と埋め込み式の台（cells）。プレビューと付与で同じ計算。
+## 旧範囲トークン用のテスト・資料向けの計算。現在のプレイヤー入力からは使わない。
 func range_selection(target: Node3D) -> Dictionary:
 	var center := target.global_position
 	var layer := floori(center.y - 0.5 + 0.001)
@@ -382,83 +384,29 @@ func range_selection(target: Node3D) -> Dictionary:
 	return {"center": center, "radius": radius, "layer": layer, "ids": ids, "cells": cells}
 
 
-## 右クリックを押している間の範囲プレビュー（企画書 8 の要検証項目）。離すと付与、Esc で取り消し。
+## 以前の資料・テストから呼び出されても、プレビューも新規付与も行わない。
 func begin_range_preview() -> void:
-	_range_preview_active = true
-	state_changed.emit()
+	pass
 
 
 func is_range_preview_active() -> bool:
-	return _range_preview_active
+	return false
 
 
-## プレビューの内容。付与できない理由があれば "reason" に入れ、"ids" は空にする。
-## ledger は変更しない。
-func preview_range(target: Node3D) -> Dictionary:
-	var reason := _range_refusal(target)
-	if reason != "":
-		return {"ids": PackedInt32Array(), "reason": reason}
-	var selection := range_selection(target)
-	selection["reason"] = ""
-	return selection
+func preview_range(_target: Node3D) -> Dictionary:
+	return {"ids": PackedInt32Array(), "reason": "能力は一つずつ渡してください"}
 
 
-## 範囲に渡せない理由（渡せるなら空）。
-func _range_refusal(target: Node3D) -> String:
-	var t := WorldQueries.selected_token(self)
-	if t == null:
-		return "ホットバー %d は空です" % (selected_slot + 1)
-	if not t.is_in_vessel() and t.carrier_id != acting_id():
-		return "%sは貸出中です" % t.describe()
-	return _range_target_refusal(target)
-
-
-func _range_target_refusal(target: Node3D) -> String:
-	if target == null:
-		return "ブロックを狙ってください"
-	if not (target is RuleBlock or target is TerrainCell):
-		return "生き物には範囲で渡せません"
-	if not _within_reach(target):
-		return "届きません（%.1fブロック）" % reach()
-	return ""
-
-
-## 毎フレーム、狙っているブロックでプレビューの表示を更新する。
-func update_range_preview(target: Node3D) -> Dictionary:
-	var preview := preview_range(target) if _range_preview_active else {}
-	var ids := preview.get("ids", PackedInt32Array()) as PackedInt32Array
-	var cell_count := (preview.get("cells", []) as Array).size()
-	for block in _previewed:
-		block.set_preview(false)
-	_previewed.clear()
-	for id in ids:
-		blocks[id].set_preview(true)
-		_previewed.append(blocks[id])
-	if _range_preview_visual == null:
-		_range_preview_visual = RangePreview.new()
-		_range_preview_visual.name = "RangePreview"
-		add_child(_range_preview_visual)
-	if ids.is_empty() and cell_count == 0:
-		_range_preview_visual.visible = false
-	else:
-		_range_preview_visual.show_at(
-			preview["center"] as Vector3, float(preview["radius"]), int(preview["layer"])
-		)
-	return preview
+func update_range_preview(_target: Node3D) -> Dictionary:
+	return {}
 
 
 func commit_range_preview(target: Node3D) -> RuleLedger.LendResult:
-	_range_preview_active = false
-	update_range_preview(null)
 	return lend_to(target, true)
 
 
 func cancel_range_preview() -> void:
-	if not _range_preview_active:
-		return
-	_range_preview_active = false
-	update_range_preview(null)
-	_post("範囲付与を取り消しました")
+	pass
 
 
 ## F: 足もとに器が落ちていれば拾う。チェックポイント上なら保存。そうでなければ狙ったブロックから

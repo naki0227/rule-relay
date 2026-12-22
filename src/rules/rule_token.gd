@@ -87,6 +87,14 @@ static func from_dict(data: Dictionary) -> RuleToken:
 	var legacy_lender := RuleLedger.PLAYER_ID if token.is_lent() and token.vessel_id != -1 else -1
 	token.lender_id = int(data.get("lender_id", legacy_lender))
 	token.dropped = bool(data.get("dropped", false))
-	token.fixed = bool(data.get("fixed", false))
+	# fixed が無かった旧セーブでも、器も付与者も無い設置済みの信号は持ち帰れない。
+	var authored_signal := (
+		token.mode == TriggerMode.Kind.SIGNAL
+		and token.is_lent()
+		and not token.is_prohibition
+		and token.vessel_id == -1
+		and token.lender_id == -1
+	)
+	token.fixed = bool(data.get("fixed", authored_signal))
 	token.drop_position = data.get("drop_position", Vector3.ZERO) as Vector3
 	return token

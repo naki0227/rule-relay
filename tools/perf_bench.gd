@@ -268,11 +268,9 @@ func _range_lend() -> float:
 	var target := w.terrain_target(Vector3i(2, -1, 15))
 	_range_cells = (w.range_selection(target)["cells"] as Array).size()
 	var start := Time.get_ticks_usec()
-	var result := w.lend_to(target, true)
-	var spent := (Time.get_ticks_usec() - start) / 1000.0
-	if result != RuleLedger.LendResult.OK:
-		printerr("perf_bench: range lend failed: %s" % result)
-	return spent
+	# 旧セーブの大きな共有トークンを復元する。プレイヤーの範囲入力は使わない。
+	TestCase.seed_legacy_world_range(w, target)
+	return (Time.get_ticks_usec() - start) / 1000.0
 
 
 ## ホストが 1 秒に 20 回配る世界の様子（NetWorld と同じく、前に送った分を覚えて動いた分だけを入れる）。

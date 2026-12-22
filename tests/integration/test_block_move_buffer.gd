@@ -40,7 +40,10 @@ func lend_single(slot: int, targets: Array[RuleBlock], range_spec: Dictionary = 
 	for b in targets:
 		ids.append(b.entity_id)
 	var v := island.ledger.hotbar_vessel(slot)
-	assert_eq(island.ledger.lend(v.id, ids, SINGLE, range_spec), RuleLedger.LendResult.OK)
+	if range_spec.is_empty():
+		assert_eq(island.ledger.lend(v.id, ids, SINGLE), RuleLedger.LendResult.OK)
+	else:
+		seed_legacy_range(island.ledger, v.token_id, v.owner_id, ids, SINGLE, range_spec)
 
 
 func jump_then_w() -> void:

@@ -1,5 +1,5 @@
 extends TestCase
-## 2人のオンライン協力で、範囲の組の1マス移動（docs/adr/0003 決定 6）と、足もとの禁止（決定 7）が両方の画面で
+## 2人のオンライン協力で、旧セーブの範囲の組の1マス移動（docs/adr/0003 決定 6）と、足もとの禁止（決定 7）が両方の画面で
 ## 同じに見える。組の移動はホストが決め、参加者は位置を受け取るだけ。足もとの禁止は、自分のアバターを動かす
 ## 画面（参加者なら参加者の画面）が、受け取った台帳とブロックで判断するので、跳んでから戻されることはない。
 
@@ -54,10 +54,13 @@ func test_a_2x2_group_move_shows_the_same_on_both_screens() -> void:
 		ids.append(b.entity_id)
 	var v := host.world.ledger.hotbar_vessel(3, A)  # D
 	var spec := {"center": hosts[0].global_position, "radius": 5.0, "layer": 0}
+	assert_eq(client.world.lend_to(clients[0], true), RuleLedger.LendResult.RANGE_LENDING_REMOVED)
 	assert_eq(
 		host.world.ledger.lend(v.id, ids, TriggerMode.Kind.SINGLE_SHOT, spec),
-		RuleLedger.LendResult.OK
+		RuleLedger.LendResult.RANGE_LENDING_REMOVED
 	)
+	assert_true(host.world.ledger.player_can(D, A), "new requests leave the host rule in hand")
+	seed_legacy_range(host.world.ledger, v.id, A, ids, TriggerMode.Kind.SINGLE_SHOT, spec)
 	await party.until(func() -> bool: return party.converged(), "ledger synced")
 	host.world.press_action(D)
 	for b in hosts:

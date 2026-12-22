@@ -301,7 +301,7 @@ static func twin(stage: StageDef) -> void:
 		exit.require_all = true
 		VariantKit.hint(stage, Vector3(1.5, 1, -23.5), "push", "D", "転送先の石を東へ。小山の子が板を支えてくれる")
 	else:
-		VariantKit.hint(stage, Vector3(-0.5, 1, 7.5), "range", "右クリック", "石二つをいっしょに進めるか、東の石と小山の子で")
+		VariantKit.hint(stage, Vector3(-0.5, 1, 7.5), "plate", "左クリック", "石を一つずつ運ぶか、東の石と小山の子で")
 
 
 ## 7-6: 祭りと既存の鐘・時限門を保ち、空、川、塔、突風、最後の門の順に合流する。

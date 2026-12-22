@@ -345,7 +345,7 @@ func _scatter_helpers(loadout: StageLoadout) -> void:
 	ledger.move_to_hotbar(world[1].id, 8)
 	var pads := PackedInt32Array([loadout.entity_ids["pad"], loadout.entity_ids["pad2"]])
 	var range_spec := {"center": Vector3(1, 0, 0), "radius": 2.0, "layer": 0}
-	assert_eq(ledger.lend(world[1].id, pads, SINGLE, range_spec), OK)
+	seed_legacy_range(ledger, world[1].token_id, C, pads, SINGLE, range_spec)
 	# 3個目: B が拾ってホットバーへ（受け取った1個と自分の1個と合わせて ×3）
 	ledger.pickup(world[2].id, B)
 	ledger.move_to_hotbar(world[2].id, 7)

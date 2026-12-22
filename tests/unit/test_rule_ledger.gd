@@ -63,9 +63,12 @@ func test_block_lend_requires_supported_mode() -> void:
 	var signal_mode := ledger.lend(
 		jump_vessel.id, PackedInt32Array([BLOCK_A]), TriggerMode.Kind.SIGNAL
 	)
-	assert_eq(signal_mode, RuleLedger.LendResult.OK, "signal mode (with sound sources)")
-	assert_eq(ledger.signal_actions(BLOCK_A), [JUMP] as Array[RuleAction.Kind])
-	assert_true(ledger.repeat_actions(BLOCK_A).is_empty())
+	assert_eq(signal_mode, RuleLedger.LendResult.MODE_NOT_SUPPORTED)
+	assert_true(ledger.signal_actions(BLOCK_A).is_empty())
+	assert_true(ledger.player_can(JUMP), "refusal keeps the token in the hotbar")
+	assert_eq(
+		ledger.lend(jump_vessel.id, PackedInt32Array([BLOCK_A]), REPEAT), RuleLedger.LendResult.OK
+	)
 
 
 func test_creature_receives_ability_without_mode() -> void:
@@ -158,4 +161,9 @@ func test_fixed_survives_a_snapshot_round_trip() -> void:
 	assert_true(copy.fixed)
 	var legacy := signal_jump.to_dict()
 	legacy.erase("fixed")
-	assert_false(RuleToken.from_dict(legacy).fixed, "old snapshots load as not fixed")
+	assert_true(RuleToken.from_dict(legacy).fixed, "old level-authored signal stays fixed")
+	legacy["vessel_id"] = jump_vessel.id
+	legacy["lender_id"] = RuleLedger.PLAYER_ID
+	assert_true(
+		RuleToken.from_dict(legacy).is_recallable(), "old player loan can still be recovered"
+	)

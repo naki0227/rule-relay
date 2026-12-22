@@ -97,6 +97,6 @@ static func apply(w: GameWorld, snapshot: Dictionary) -> void:
 	for id: int in creature_states:
 		w.creatures[id].restore_state(creature_states[id] as Dictionary)
 	w.selected_slot = int(snapshot["selected_slot"])
-	w.lend_mode = int(snapshot["lend_mode"]) as TriggerMode.Kind
+	w.lend_mode = TriggerMode.player_selection(snapshot.get("lend_mode"))
 	w.goal_cleared = bool(snapshot["goal_cleared"])
 	MechanismSet.restore(w, snapshot.get("mechanisms", {}) as Dictionary)

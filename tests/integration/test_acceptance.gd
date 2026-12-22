@@ -58,7 +58,7 @@ func test_1_lending_jump_moves_the_token_and_keeps_the_vessel() -> void:
 func test_2_only_the_prohibited_middle_stays_down() -> void:
 	await place_player(Vector3(4.5, 0.0, -2.5))
 	island.select_slot(JUMP_SLOT)
-	assert_eq(island.lend_to(island.row[0], true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.row[0])
 	island.press_action(JUMP)
 	var takeoff := {}
 	var tops := {}
@@ -101,7 +101,7 @@ func test_3b_range_recall_with_f_from_the_edge() -> void:
 	await place_player(Vector3(4.5, 0.0, -2.5))
 	island.select_slot(JUMP_SLOT)
 	island.set_lend_mode(TriggerMode.Kind.REPEAT)
-	assert_eq(island.lend_to(island.row[0], true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.row[0])
 	var t := island.ledger.token(island.selected_vessel().token_id)
 	assert_gt(t.holder_ids.size(), 2)
 	await place_player(Vector3(0.5, 0.0, -3.0))  # 範囲の中心から3.4ほど離れた端
@@ -132,14 +132,16 @@ func test_4_single_shot_returns_repeat_and_signal_do_not() -> void:
 	island.ledger.recall(t.id)
 	await wait_physics_frames(80)
 
-	island.set_lend_mode(TriggerMode.Kind.SIGNAL)
-	island.lend_to(block, false)
+	var authored := island.ledger.place_on_entity(
+		JUMP, false, block.entity_id, TriggerMode.Kind.SIGNAL
+	)
 	island.bell.ring()
 	await wait_physics_frames(int(60 * Tuning.REPEAT_PERIOD * 2.0))
-	assert_true(t.is_lent(), "signal keeps it while sounding")
+	assert_true(authored.is_lent(), "signal keeps it while sounding")
 	await wait_physics_frames(int(60 * Tuning.BELL_RING_TIME))
 	assert_false(island.is_receiving_signal(block.entity_id))
-	assert_true(t.is_lent(), "the sound stopped, the signal token stays")
+	assert_true(authored.is_lent(), "the sound stopped, the signal token stays")
+	assert_false(island.ledger.recall(authored.id), "level-authored signal cannot be taken")
 
 
 ## 4 の補足（2026-11-19 本人の判断）: 発動できない単発（ジャンプ禁止のブロックに渡した）も、
@@ -244,13 +246,13 @@ func test_7b_goal_by_riding_the_bouncer_while_prohibited() -> void:
 	assert_true(island.goal_cleared)
 
 
-## 2026-11-19 本人の判断: 禁止も範囲で渡せる。F は範囲のどこからでも全部回収する。
+## 古い範囲禁止も、F は対象のどこからでも全部回収できる。
 func test_range_prohibition_and_f_takes_everything() -> void:
 	await place_player(Vector3(4.5, 0.0, -2.5))
 	var ban := island.ledger.give_player_item(JUMP, true, 8)
 	assert_false(island.ledger.player_can(JUMP))
 	island.select_slot(8)
-	assert_eq(island.lend_to(island.row[0], true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.row[0])
 	assert_true(island.ledger.player_can(JUMP), "the prohibition left the player")
 	for b in island.row:
 		assert_true(island.ledger.entity_prohibited(b.entity_id, JUMP), b.name)

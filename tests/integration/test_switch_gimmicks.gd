@@ -162,10 +162,7 @@ func test_the_two_plate_door_needs_both_plates() -> void:
 
 func test_a_plate_with_a_radius_is_a_held_bell_for_signal_blocks() -> void:
 	var pusher := _block("pusher")
-	await _place(pusher.global_position + Vector3(0.0, -0.5, 1.6))
-	w.select_slot(JUMP_SLOT)
-	assert_true(w.set_lend_mode(TriggerMode.Kind.SIGNAL))
-	assert_eq(w.lend_to(pusher, false), RuleLedger.LendResult.OK)
+	w.ledger.place_on_entity(RuleAction.Kind.JUMP, false, pusher.entity_id, TriggerMode.Kind.SIGNAL)
 	await _place(Vector3(-2.5, 0.0, 6.5))
 	assert_false(w.is_receiving_signal(pusher.entity_id), "silent while nobody is on the plate")
 	await _place(Demo.PULSE_PLATE)
@@ -230,10 +227,7 @@ func test_the_timed_bell_rings_for_its_own_time_and_holds_its_door() -> void:
 
 func test_the_timed_bell_drives_a_signal_block_only_for_its_time() -> void:
 	var chime := _block("chime")
-	await _place(chime.global_position + Vector3(-1.6, -0.5, 1.0))
-	w.select_slot(JUMP_SLOT)
-	assert_true(w.set_lend_mode(TriggerMode.Kind.SIGNAL))
-	assert_eq(w.lend_to(chime, false), RuleLedger.LendResult.OK)
+	w.ledger.place_on_entity(RuleAction.Kind.JUMP, false, chime.entity_id, TriggerMode.Kind.SIGNAL)
 	await _place(Demo.CLOCK + Vector3(0.0, 0.0, 1.4))
 	w.interact(m.timed_bells[0])
 	assert_true(w.is_receiving_signal(chime.entity_id))

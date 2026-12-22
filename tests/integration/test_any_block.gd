@@ -69,7 +69,7 @@ func test_range_on_the_ground_layer_reaches_every_ground_cell_in_the_circle() ->
 	var selection := island.range_selection(island.terrain_target(center))
 	var cells := selection["cells"] as Array
 	assert_gt(cells.size(), 40, "a radius-5 circle of ground")
-	assert_eq(island.lend_to(island.terrain_target(center), true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.terrain_target(center))
 	var t := island.ledger.token(island.selected_vessel().token_id)
 	assert_eq(t.holder_ids.size(), cells.size() + (selection["ids"] as PackedInt32Array).size())
 	assert_eq(t.mode, TriggerMode.Kind.REPEAT, "still one token")

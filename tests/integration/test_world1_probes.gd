@@ -246,10 +246,10 @@ func test_gate_path_ground_and_cliff_stay_solid() -> void:
 	await _walk_to(Vector3(2.5, 0.0, 0.5), 0.25)
 	w.select_slot(_slot_of(JUMP))
 	for cell: Vector3i in [Vector3i(2, -1, 0), Vector3i(2, 1, -1)]:
-		for ranged: bool in [false, true]:
-			assert_eq(
-				w.lend_to(w.terrain_target(cell), ranged), RuleLedger.LendResult.UNKNOWN_TARGET
-			)
+		assert_eq(w.lend_to(w.terrain_target(cell)), RuleLedger.LendResult.UNKNOWN_TARGET)
+		assert_eq(
+			w.lend_to(w.terrain_target(cell), true), RuleLedger.LendResult.RANGE_LENDING_REMOVED
+		)
 		assert_eq(WorldQueries.resolve_target(w, {"kind": "cell", "cell": cell}), null)
 		var hit := {
 			"collider": w.terrain._body,
@@ -270,7 +270,7 @@ func test_range_only_releases_inlaid_blocks_and_reset_restores_them() -> void:
 	var pair := Vector3i(-2, 1, -1)
 	var saved := WorldSnapshot.capture(w)
 	w.select_slot(_slot_of(BACK))
-	assert_eq(w.lend_to(w.terrain_target(edge), true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(w, w.terrain_target(edge))
 	assert_eq(w.promoted.size(), 2)
 	for cell: Vector3i in [edge, pair]:
 		assert_true(w.promoted.has(cell))

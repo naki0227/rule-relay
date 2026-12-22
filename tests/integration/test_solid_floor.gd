@@ -106,7 +106,7 @@ func test_a_range_jump_on_the_ground_leaves_no_hole_to_the_sky() -> void:
 	await wait_physics_frames(6)
 	island.select_slot(4)
 	island.set_lend_mode(TriggerMode.Kind.SINGLE_SHOT)
-	assert_eq(island.lend_to(island.terrain_target(center), true), RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.terrain_target(center))
 	island.player.global_position = Vector3(5.5, 0.05, 6.5)  # 円の外
 	await wait_physics_frames(4)
 	island.press_action(JUMP)
@@ -124,9 +124,7 @@ func test_range_moves_on_the_ground_do_not_shed_the_floor_off_the_edge() -> void
 	await wait_physics_frames(10)
 	island.select_slot(3)  # D（東 = 島の縁の外へ）
 	island.set_lend_mode(TriggerMode.Kind.REPEAT)
-	assert_eq(
-		island.lend_to(island.terrain_target(Vector3i(11, -1, 0)), true), RuleLedger.LendResult.OK
-	)
+	seed_legacy_world_range(island, island.terrain_target(Vector3i(11, -1, 0)))
 	island.player.global_position = Vector3(12.5, 0.05, 0.5)  # 円の中、縁のすぐ手前に立つ
 	var low := 0.0
 	for i in int(60 * Tuning.REPEAT_PERIOD * 4.0):

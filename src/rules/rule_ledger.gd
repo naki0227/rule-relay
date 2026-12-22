@@ -34,6 +34,7 @@ enum LendResult {
 	NOT_HELD,
 	## 禁止をプレイヤーへ直接渡すかは未決（2026-11-20 時点）。いまは渡せない
 	PROHIBITION_TO_PLAYER,
+	RANGE_LENDING_REMOVED,
 }
 
 enum EquipResult {
@@ -404,7 +405,7 @@ func range_tokens_at(position: Vector3, vertical_reach: float = 3.0) -> Array[Ru
 
 
 ## ホットバーの器から能力・禁止を付与する（器の持ち主が付与する）。
-## range_spec が空でなければ範囲付与: {"center": Vector3, "radius": float, "layer": int}
+## range_spec は古い通信との互換用。空でない新規依頼は受付けない。
 ## プレイヤーへ渡すときは give_to_player を使う（ここではプレイヤーを対象にできない）。
 func lend(
 	vessel_id: int,
@@ -426,14 +427,19 @@ func lend_token(
 	mode: TriggerMode.Kind,
 	range_spec: Dictionary = {}
 ) -> LendResult:
+	# 新規の信号付与は、付与先や能力・禁止の種類に関係なくできない。
+	# レベルの固定トークンは、この操作ではなく place_on_entity で初期配置する。
+	if not range_spec.is_empty():
+		return LendResult.RANGE_LENDING_REMOVED
+	if mode == TriggerMode.Kind.SIGNAL:
+		return LendResult.MODE_NOT_SUPPORTED
 	var t := token(token_id)
 	if t == null:
 		return LendResult.NO_SUCH_VESSEL
 	var source := _lend_source(t, by_player)
 	if source != LendResult.OK:
 		return source
-	var is_range := not range_spec.is_empty()
-	var check := _validate_targets(t, target_ids, mode, is_range)
+	var check := _validate_targets(t, target_ids, mode)
 	if check != LendResult.OK:
 		return check
 	t.carrier_id = -1
@@ -441,11 +447,7 @@ func lend_token(
 	t.holder_ids = target_ids.duplicate()
 	var uses_mode := _all_blocks(target_ids) and _needs_mode(t)
 	t.mode = mode if uses_mode else TriggerMode.Kind.NONE
-	t.is_range = is_range
-	if is_range:
-		t.range_center = range_spec["center"] as Vector3
-		t.range_radius = float(range_spec["radius"])
-		t.range_layer = int(range_spec["layer"])
+	t.is_range = false
 	changed.emit()
 	return LendResult.OK
 
@@ -713,16 +715,14 @@ func _deliver(t: RuleToken, player_id: int) -> void:
 
 
 func _validate_targets(
-	t: RuleToken, target_ids: PackedInt32Array, mode: TriggerMode.Kind, is_range: bool
+	t: RuleToken, target_ids: PackedInt32Array, mode: TriggerMode.Kind
 ) -> LendResult:
-	if target_ids.is_empty() or (not is_range and target_ids.size() != 1):
+	if target_ids.size() != 1:
 		return LendResult.NO_TARGETS
 	var known := _validate_known_targets(target_ids)
 	if known != LendResult.OK:
 		return known
 	var all_blocks := _all_blocks(target_ids)
-	if is_range and not all_blocks:
-		return LendResult.RANGE_ONLY_FOR_BLOCKS
 	if all_blocks and _needs_mode(t):
 		return _validate_block_mode(mode)
 	return LendResult.OK
@@ -745,7 +745,7 @@ func _validate_known_targets(target_ids: PackedInt32Array) -> LendResult:
 func _validate_block_mode(mode: TriggerMode.Kind) -> LendResult:
 	if mode == TriggerMode.Kind.NONE:
 		return LendResult.MODE_REQUIRED_FOR_BLOCK
-	if not TriggerMode.is_supported(mode):
+	if not TriggerMode.is_player_selectable(mode):
 		return LendResult.MODE_NOT_SUPPORTED
 	return LendResult.OK
 

@@ -65,8 +65,7 @@ func test_single_shot_jump_lifts_rider_then_returns() -> void:
 func test_range_single_shot_skips_only_the_prohibited_block() -> void:
 	await place_player(Vector3(4.5, 0.0, -2.5))
 	island.select_slot(JUMP_SLOT)
-	var result := island.lend_to(island.row[0], true)
-	assert_eq(result, RuleLedger.LendResult.OK)
+	seed_legacy_world_range(island, island.row[0])
 	var t := island.ledger.token(island.selected_vessel().token_id)
 	assert_true(t.holder_ids.has(island.row[1].entity_id), "middle block is in range")
 	island.press_action(JUMP)

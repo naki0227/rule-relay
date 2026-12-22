@@ -41,7 +41,6 @@ const NAMES: Dictionary[StringName, String] = {
 	&"inventory": "持ち物",
 	&"restore_checkpoint": "メニュー",
 	&"toggle_reach": "触る／投げる",
-	&"lend_range": "まとめて渡す",
 	&"cycle_mode": "方式の切り替え",
 	&"radial_menu": "円形メニュー",
 	&"store_item": "かばんへ",

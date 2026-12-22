@@ -196,3 +196,41 @@ func place_probe_pad(world: GameWorld, cell: Vector3i) -> RuleBlock:
 ## 通しプレイで歩行の補正間隔を広げ、崖で跳ぶタイミングを遅らせる任意の検査。
 func coarse_input() -> bool:
 	return "--coarse" in OS.get_cmdline_user_args()
+
+
+## 旧セーブに残る付与を用意する。プレイヤーが新しく範囲を貸す経路は使わない。
+static func seed_legacy_range(
+	ledger: RuleLedger,
+	token_id: int,
+	lender: int,
+	ids: PackedInt32Array,
+	mode: TriggerMode.Kind,
+	spec: Dictionary
+) -> void:
+	var token := ledger.token(token_id)
+	assert(token != null and not ids.is_empty())
+	token.carrier_id = -1
+	token.lender_id = lender
+	token.holder_ids = ids.duplicate()
+	token.is_range = true
+	token.mode = mode if not token.is_prohibition else TriggerMode.Kind.NONE
+	token.range_center = spec["center"] as Vector3
+	token.range_radius = float(spec["radius"])
+	token.range_layer = int(spec["layer"])
+	ledger.changed.emit()
+
+
+## 旧範囲に含まれていた地形を復元するための結合テスト用フィクスチャ。
+static func seed_legacy_world_range(world: GameWorld, target: Node3D) -> void:
+	var selection := world.range_selection(target)
+	var ids := selection["ids"] as PackedInt32Array
+	for block in TerrainPromotion.promote_many(world, selection["cells"] as Array):
+		ids.append(block.entity_id)
+	seed_legacy_range(
+		world.ledger,
+		world.selected_vessel().token_id,
+		world.acting_id(),
+		ids,
+		world.lend_mode,
+		selection
+	)

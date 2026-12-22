@@ -26,10 +26,14 @@ func test_range_lend_shares_one_token_and_respects_individual_ban() -> void:
 	ledger.place_on_entity(JUMP, true, 11)  # 中央だけジャンプ禁止
 	var jump := ledger.give_player_item(JUMP, false, 0)
 	var spec := {"center": Vector3(1.5, 0, 0.5), "radius": 5.0, "layer": 0}
-	var result := ledger.lend(
-		jump.id, PackedInt32Array([10, 11, 12]), TriggerMode.Kind.SINGLE_SHOT, spec
+	seed_legacy_range(
+		ledger,
+		jump.token_id,
+		RuleLedger.PLAYER_ID,
+		[10, 11, 12],
+		TriggerMode.Kind.SINGLE_SHOT,
+		spec
 	)
-	assert_eq(result, RuleLedger.LendResult.OK)
 	var attempts: Array[BlockRules.Attempt] = []
 	for id: int in [10, 11, 12]:
 		attempts.append(BlockRules.attempt(ledger, id, JUMP, true))
@@ -45,7 +49,7 @@ func test_range_lend_shares_one_token_and_respects_individual_ban() -> void:
 	assert_true(ledger.validate().is_empty(), str(ledger.validate()))
 
 
-func test_range_rejects_creatures_and_prohibitions() -> void:
+func test_new_range_rejects_abilities_and_prohibitions() -> void:
 	var ledger := RuleLedger.new()
 	ledger.register_entity(10, EntityKind.Kind.BLOCK)
 	ledger.register_entity(20, EntityKind.Kind.CREATURE)
@@ -54,15 +58,15 @@ func test_range_rejects_creatures_and_prohibitions() -> void:
 	var spec := {"center": Vector3.ZERO, "radius": 5.0, "layer": 0}
 	assert_eq(
 		ledger.lend(jump.id, PackedInt32Array([10, 20]), TriggerMode.Kind.REPEAT, spec),
-		RuleLedger.LendResult.RANGE_ONLY_FOR_BLOCKS
+		RuleLedger.LendResult.RANGE_LENDING_REMOVED
 	)
 	assert_eq(
 		ledger.lend(ban.id, PackedInt32Array([10]), TriggerMode.Kind.NONE, spec),
-		RuleLedger.LendResult.OK,
-		"prohibitions can be range-lent (2026-11-19)"
+		RuleLedger.LendResult.RANGE_LENDING_REMOVED,
+		"player-created range prohibitions are also refused"
 	)
-	assert_true(ledger.entity_prohibited(10, JUMP))
-	assert_false(ledger.player_prohibited(JUMP), "lent away: no longer binds the player")
+	assert_false(ledger.entity_prohibited(10, JUMP))
+	assert_true(ledger.player_prohibited(JUMP), "the refused prohibition stays with the player")
 
 
 func test_range_recall_from_anywhere_inside() -> void:
@@ -71,7 +75,10 @@ func test_range_recall_from_anywhere_inside() -> void:
 		ledger.register_entity(id, EntityKind.Kind.BLOCK)
 	var jump := ledger.give_player_item(JUMP, false, 0)
 	var spec := {"center": Vector3(0, 0, 0), "radius": 5.0, "layer": 0}
-	ledger.lend(jump.id, PackedInt32Array([10, 11]), TriggerMode.Kind.REPEAT, spec)
+	seed_legacy_range(
+		ledger, jump.token_id, RuleLedger.PLAYER_ID, [10, 11], TriggerMode.Kind.REPEAT, spec
+	)
+	ledger.restore(ledger.snapshot())
 	assert_eq(ledger.range_tokens_at(Vector3(4.0, 1.0, 0.0)).size(), 1, "inside")
 	assert_eq(ledger.range_tokens_at(Vector3(6.0, 1.0, 0.0)).size(), 0, "outside")
 	var token_id := ledger.range_tokens_at(Vector3(3.0, 1.0, 3.0))[0].id

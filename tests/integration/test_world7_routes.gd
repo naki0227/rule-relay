@@ -429,23 +429,19 @@ func test_summit_5_bell_and_arrival_without_a_supported_link_are_not_enough() ->
 	assert_false(w.def.clear_condition.is_met(snap))
 
 
-## ひとりの道 1: 2 つの石に範囲で W を繰り返しで渡し、2 枚の板に一度に乗せる（二つ板の扉）。
-func test_summit_5_range_slides_both_stones_onto_the_plates() -> void:
+## ひとりの道 1: 西石から W を回収して東石へ貸し直す。二つの板は石が押し続ける。
+func test_summit_5_slides_both_stones_onto_the_plates_one_at_a_time() -> void:
 	await _enter(World7Finale.SUMMIT_5)
-	await _walk_to(Vector3(0.5, 1.0, 7.8), 0.3)
-	w.select_slot(_slot_of(FORWARD))
-	w.set_lend_mode(TriggerMode.Kind.REPEAT)
-	assert_eq(w.lend_to(_block("west_stone"), true), RuleLedger.LendResult.OK, "range lend")
-	assert_true(await _wait_block_at("west_stone", World7Finale.WEST_PLATE), "west stone slid")
-	assert_true(await _wait_block_at("east_stone", World7Finale.EAST_PLATE), "east stone slid")
+	await _slide_north("west_stone", Vector3(-1.5, 1.0, 7.8), World7Finale.WEST_PLATE)
+	await _slide_north("east_stone", Vector3(2.5, 1.0, 7.8), World7Finale.EAST_PLATE)
+	assert_eq(
+		_block("west_stone").cell(), World7Finale.WEST_PLATE, "west stone stayed on the plate"
+	)
+	assert_eq(
+		_block("east_stone").cell(), World7Finale.EAST_PLATE, "east stone stayed on the plate"
+	)
 	assert_true(await _wait_door_open("twin_gate"), "both plates down")
 	await _back_to(Vector3(0.5, 1.0, 3.6))
-	for i in 120:
-		if w.ledger.player_can(FORWARD, _me().player_id):
-			break
-		if i % 10 == 0:
-			w.interact(_block("west_stone"))
-		await tree.physics_frame
 	assert_true(w.ledger.player_can(FORWARD, _me().player_id), "my W is back")
 	await _summit_5_through_the_cage(-0.5)
 

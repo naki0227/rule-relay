@@ -143,12 +143,12 @@ func test_lend_still_refuses_player_targets() -> void:
 	assert_eq(result, RuleLedger.LendResult.CANNOT_TARGET_PLAYER, "players use give_to_player")
 
 
-func test_range_lend_of_received_token_is_for_blocks() -> void:
+func test_range_lend_of_received_token_is_refused() -> void:
 	ledger.give_to_player(_jump_token(A), A, B)
 	var spec := {"center": Vector3.ZERO, "radius": 2.0, "layer": 0}
 	var targets := PackedInt32Array([BLOCK, CREATURE])
 	var result := ledger.lend_token(_jump_token(A), B, targets, SINGLE, spec)
-	assert_eq(result, RuleLedger.LendResult.RANGE_ONLY_FOR_BLOCKS)
+	assert_eq(result, RuleLedger.LendResult.RANGE_LENDING_REMOVED)
 
 
 # --- 5. F で回収した人が受け取る -----------------------------------------------

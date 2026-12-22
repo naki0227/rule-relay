@@ -1,8 +1,6 @@
 extends TestCase
 ## 信号方式と鐘（企画書 5.2・5.4。2026-11-19 本人の判断: 音源は鐘で、F で鳴らす）。
-## 鐘が鳴っている間だけ発動し、鳴りやむと休止、また鳴らすと再開。トークンは自動で戻らない（手動回収）。
-
-const JUMP_SLOT := 4
+## 最初から置かれたトークンは、鐘の間だけ動き、鳴りやむと休止する。手元へ回収はできない。
 
 var island: PrototypeIsland
 
@@ -18,16 +16,10 @@ func after_each() -> void:
 	await tree.process_frame
 
 
-func lend_signal(block: RuleBlock, slot: int) -> RuleToken:
-	island.player.global_position = block.global_position + Vector3(-1.6, -0.5, 1.0)
-	island.player.velocity = Vector3.ZERO
-	await wait_physics_frames(4)
-	island.select_slot(slot)
-	assert_true(island.set_lend_mode(TriggerMode.Kind.SIGNAL))
-	assert_eq(island.lend_to(block, false), RuleLedger.LendResult.OK)
-	var t := island.ledger.token(island.selected_vessel().token_id)
-	assert_eq(t.mode, TriggerMode.Kind.SIGNAL)
-	return t
+func place_signal(block: RuleBlock) -> RuleToken:
+	return island.ledger.place_on_entity(
+		RuleAction.Kind.JUMP, false, block.entity_id, TriggerMode.Kind.SIGNAL
+	)
 
 
 func ring_bell_with_f() -> void:
@@ -47,7 +39,7 @@ func max_height(block: RuleBlock, seconds: float) -> float:
 
 func test_silent_bell_means_no_action() -> void:
 	var block := island.row[0]
-	var t := await lend_signal(block, JUMP_SLOT)
+	var t := place_signal(block)
 	assert_false(island.is_receiving_signal(block.entity_id))
 	assert_lt(await max_height(block, 3.0), 0.6, "nothing rings yet")
 	assert_true(t.is_lent())
@@ -55,18 +47,19 @@ func test_silent_bell_means_no_action() -> void:
 
 func test_f_rings_the_bell_and_only_blocks_in_reach_act() -> void:
 	var inside := island.row[0]
-	var t := await lend_signal(inside, JUMP_SLOT)
+	var t := place_signal(inside)
 	await ring_bell_with_f()
 	assert_true(island.bell.is_ringing())
 	assert_true(island.is_receiving_signal(inside.entity_id))
 	assert_false(island.is_receiving_signal(island.mover.entity_id), "too far from the bell")
 	assert_gt(await max_height(inside, 3.0), 1.5, "jumps while the bell rings")
 	assert_true(t.is_lent(), "signal never returns by itself")
+	assert_true(island.ledger.recall_from_entity(inside.entity_id).is_empty())
 
 
 func test_pauses_when_the_bell_stops_and_resumes_when_rung_again() -> void:
 	var block := island.row[0]
-	var t := await lend_signal(block, JUMP_SLOT)
+	var t := place_signal(block)
 	await ring_bell_with_f()
 	await wait_physics_frames(int(60 * (Tuning.BELL_RING_TIME + 1.0)))
 	assert_false(island.bell.is_ringing())
@@ -78,7 +71,7 @@ func test_pauses_when_the_bell_stops_and_resumes_when_rung_again() -> void:
 
 func test_prohibition_still_wins_in_signal_mode() -> void:
 	var middle := island.row[1]  # ジャンプ禁止のブロック（鐘の届く範囲）
-	await lend_signal(middle, JUMP_SLOT)
+	place_signal(middle)
 	await ring_bell_with_f()
 	assert_true(island.is_receiving_signal(middle.entity_id))
 	assert_lt(await max_height(middle, 3.0), 0.6)

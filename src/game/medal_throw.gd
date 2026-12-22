@@ -8,7 +8,7 @@ extends RefCounted
 ##   （人が崖の上へは山なりに投げるのと同じ。肩越しのカメラと手の位置の差で、見えている相手に届かないことを防ぐ）。
 ##   どれも遮られるなら低い弧で投げ、手前の物が受け取る。手を離した後に動いた物・入ってきた物も、当たれば受け取る
 ## - 当たった物: ブロック（地形から作ったものも）・生き物・仲間（渡せる能力なら）・地形のセル（その場で動くブロックに）
-##   範囲で投げたら、当たったブロック・セルを中心に範囲で付与する。禁止が上位なのは今までどおり（台帳が決める）
+##   メダルが当たった一つの対象だけへ付与する。禁止が上位なのは今までどおり（台帳が決める）。
 ## - 鐘は付与先にならないので、当たったら戻る（鳴らさない。遠くから鐘を鳴らせると関所が変わるため）
 ## - 外れたら、メダルは投げた人の手元へ戻る（能力は飛んでいる間も手元にあり、台帳は変わらない）
 ## GameWorld が長くならないよう、投げる処理はここと ThrownMedal に置く。
@@ -44,6 +44,8 @@ static var _next_serial: int = 1
 ## token_id のメダルを、w.player（参加者の代わりならその人のアバター）が target へ投げる。
 ## 付与は当たったときに land が行う。ここでは届く距離・付与先の確認を済ませた前提。
 static func start(w: GameWorld, target: Node3D, use_range: bool, token_id: int) -> ThrownMedal:
+	if use_range:
+		return null
 	var t := w.ledger.token(token_id)
 	var thrower := w.player
 	var medal := ThrownMedal.new()
