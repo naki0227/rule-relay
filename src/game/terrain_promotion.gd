@@ -20,6 +20,7 @@ static func build(
 	w.terrain.sandbox = w is PrototypeIsland
 	w.terrain.style_lookup = style_lookup
 	w.add_child(w.terrain)
+	w.terrain.solid = w is StageWorld and (w as StageWorld).def.solid_terrain
 	w.terrain.build(boxes, fixed_cells, inlays)
 	var sorted := w.terrain.cells.keys()
 	sorted.sort()

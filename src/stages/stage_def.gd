@@ -60,6 +60,8 @@ var checkpoints: Array[Vector3] = []
 var return_pads: Array[Vector3] = []
 ## 広場（オーバーワールド）の見た目と小さな発見（広場だけ。Overworld が作る）。
 var overworld: OverworldLayout = null
+## 地形のセルを動くブロックにしない大きな山か（TerrainGrid.solid。立体迷路の採石場は、行ごとの箱だと 1,500 個を超える）。
+var solid_terrain := false
 ## 風・水と流れ（NatureLayout。氷は terrain_boxes の種類 "ice"）。
 var nature: NatureLayout = NatureLayout.new()
 ## 目安のクリア時間（分。ひとりで初めて遊ぶ想定。仮の値で、本人の試遊で調整する）。

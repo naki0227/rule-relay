@@ -133,6 +133,9 @@ static func build_chunk(
 			if ctx.solid(cell + n):
 				continue
 			_add_face(ctx, ctx.cells, cell, n, sink)
+		# 洞くつの天井・張り出しの裏（岩の道の下をくぐるステージで、上の草が透けて見えないように）
+		if not ctx.solid(cell + Vector3i.DOWN):
+			_add_face(ctx, ctx.cells, cell, Vector3i.DOWN, sink)
 		_add_edge_details(ctx, cell, sink)
 	for cell in floors:
 		_add_face(ctx, ctx.foundation, cell, Vector3i.UP, sink)
@@ -144,6 +147,18 @@ static func build_chunk(
 		if not ctx.foundation.has(cell + Vector3i.DOWN):
 			_add_underside(ctx, cell, sink)
 	return _to_mesh(sink)
+
+
+## 大きさ size の、草をかぶった岩の柱（最小の角が原点）。
+static func build_box(size: Vector3i) -> ArrayMesh:
+	var ctx := Context.new()
+	for x in size.x:
+		for y in size.y:
+			for z in size.z:
+				ctx.cells[Vector3i(x, y, z)] = "grass" if y == size.y - 1 else "rock"
+	var surface: Array[Vector3i] = []
+	surface.assign(ctx.cells.keys())
+	return build_chunk(ctx, [], surface, [])
 
 
 ## 動くブロックになった地形のセルの見た目（その地形のひとかたまり。草の「かさ」をかぶった土、岩なら岩）。

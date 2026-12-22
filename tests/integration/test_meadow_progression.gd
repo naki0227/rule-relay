@@ -277,81 +277,6 @@ func test_hill_cross_from_the_east_only_after_carving_the_bridge_weight() -> voi
 	assert_true(await _cleared())
 
 
-func _quarry_take_jump() -> void:
-	await _walk_to(Vector3(1.5, 0, 2.7))
-	await _recall_all_from("quarry_jump")
-
-
-func _quarry_lower_stone() -> void:
-	await _walk_to(Vector3(-7.5, 0, 0.5))
-	await _push_block("low_load", RIGHT)
-	await _push_block("low_load", RIGHT)
-	await _walk_to(Vector3(-6.5, 0, 0.5))
-	await _push_block("low_load", FORWARD)
-	await _push_block("low_load", FORWARD)
-	assert_true(await _wait_door("south_span", true))
-	assert_true(_rests_on("lower_socket"))
-
-
-func _quarry_terraces() -> void:
-	await _lift_up("quarry_lower", Vector3(2.5, 0, -3.5), Vector3(2.5, 2, -6.6))
-	await _lift_up("quarry_upper", Vector3(2.5, 2, -8.5), Vector3(2.5, 4, -11.6))
-
-
-func _quarry_high_stone() -> void:
-	await _walk_to(Vector3(1.5, 4, -12.2))
-	await _push_block("high_load", LEFT)
-	await _push_block("high_load", LEFT)
-	assert_true(await _wait_door("north_span", true))
-	assert_true(_rests_on("upper_socket"))
-
-
-func _quarry_finish() -> void:
-	await _walk_into_goal([Vector3(-0.5, 4, -16.5), Vector3(-0.5, 4, -23.5)])
-	assert_true(await _cleared())
-
-
-func test_quarry_two_heights_make_two_physical_sections() -> void:
-	await _enter(StageCatalog.QUARRY_ID)
-	await _quarry_lower_stone()
-	await _quarry_take_jump()
-	await _route([Vector3(-6.5, 0, -1.7), Vector3(-5.5, 2, -3.5)])
-	await _walk_to(Vector3(-5.5, 1, -2.5), 0.25)
-	assert_true(_rests_on("lower_socket"))
-	assert_false(_rests_on("upper_socket"))
-	assert_eq(director.last_clear_text, "", "one load and an ordinary hop don't finish the quarry")
-	await _quarry_terraces()
-	await _quarry_high_stone()
-	await _quarry_finish()
-
-
-func test_quarry_top_first_and_cut_an_unmarked_weight_from_the_floor() -> void:
-	await _enter(StageCatalog.QUARRY_ID)
-	await _quarry_take_jump()
-	await _quarry_terraces()
-	await _walk_to(Vector3(-1.5, 4, -15.1))
-	await _push_block("high_spare", BACK)
-	await _push_block("high_spare", RIGHT)
-	assert_true(_rests_on("upper_socket"))
-	# Drop from the upper shelf, then work the marked edge from above.
-	await _route(
-		[
-			Vector3(-6.5, 4, -12.5),
-			Vector3(-6.5, 2, -8.5),
-			Vector3(-6.5, 2, -6.5),
-		]
-	)
-	await _route([Vector3(-3.5, 2, -6.5), Vector3(-3.5, 0, -2.55), Vector3(-5.5, 0, -1.85)])
-	await wait_physics_frames(6)
-	assert_eq(await _carve(Vector3i(-6, 1, -4), BACK), Vector3i(-6, 0, -3))
-	assert_true(await _wait_door("south_span", true))
-	assert_true(_rests_on("lower_socket"))
-	assert_eq(_block("low_load").cell(), Vector3i(-8, 0, -1))
-	await _route([Vector3(-5.5, 1, -2.5), Vector3(2.5, 0, -2.5)])
-	await _quarry_terraces()
-	await _quarry_finish()
-
-
 func test_relay_returned_jump_stays_strong_but_does_not_skip_the_second_side() -> void:
 	await _enter(StageCatalog.RELAY_ID)
 	await _walk_to(Vector3(-3.5, 0, -0.6))
@@ -372,24 +297,3 @@ func test_relay_returned_jump_stays_strong_but_does_not_skip_the_second_side() -
 	_me().move_intent = Vector2.ZERO
 	assert_gt(high, 4.4, "high returned jump is still possible")
 	assert_eq(director.last_clear_text, "", "one chain from the first launch does not finish")
-
-
-func test_quarry_old_weight_as_step_can_reach_the_flag_but_not_replace_upper_span() -> void:
-	await _enter(StageCatalog.QUARRY_ID)
-	await _quarry_lower_stone()
-	await _quarry_take_jump()
-	await _walk_to(Vector3(-6.5, 0, -1.8))
-	await _walk_to(Vector3(-5.5, 1, -2.5), 0.25)
-	assert_true(_rests_on("lower_socket"))
-	assert_eq(director.last_clear_text, "", "the old counterweight/front hop is not a finish")
-	await _quarry_terraces()
-	await _walk_to(Vector3(-0.5, 4, -16.5))
-	var leap := await _run_and_jump(
-		Vector3(-0.5, 4, -17.5), Vector3(-0.5, 4, -18.96), Vector3(-0.5, 4, -22.85), 160
-	)
-	print("    quarry one-span leap landed=", leap, " at ", _me().position)
-	assert_true(leap, "the runner actually crossed past the missing upper span")
-	await _walk_into_goal()
-	assert_true(_goal().has_point(_me().position), "the expert route really landed in goal")
-	assert_false(_rests_on("upper_socket"))
-	assert_eq(director.last_clear_text, "", "a leap cannot substitute for keeping both spans")

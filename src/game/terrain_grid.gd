@@ -35,6 +35,8 @@ var cells: Dictionary[Vector3i, String] = {}
 var foundation: Dictionary[Vector3i, String] = {}
 ## 動かせない縁のセル（能力を渡せない。build の fixed_cells）。
 var sandbox := false  # 旧仕様の物理検証用 PrototypeIsland のみ
+## セルを抜かない大きな山（StageDef.solid_terrain）。当たり判定を行ごとではなく大きな箱にまとめる。
+var solid := false
 var inlays: Dictionary[Vector3i, Node3D] = {}
 var fixed: Dictionary[Vector3i, bool] = {}
 ## セル → 見た目の値（BiomeStyle）。build の前に入れる（StageWorld）。空なら草原。見た目だけ。
@@ -103,8 +105,12 @@ func build(boxes: Array, fixed_cells: Array[Vector3i] = [], sockets: Array = [])
 	remove_child(_body)
 	for cell in cells:
 		_index(cell, true)
-	for row: Vector2i in _row_xs:
-		_build_row(row, _row_xs[row].keys())
+	if solid:
+		assert(inlays.is_empty() and not sandbox, "solid terrain cannot give cells away")
+		_build_merged()
+	else:
+		for row: Vector2i in _row_xs:
+			_build_row(row, _row_xs[row].keys())
 	_add_foundation_and_bedrock()
 	add_child(_body)
 	_index_foundation()
@@ -376,6 +382,44 @@ func _build_row(row: Vector2i, found: Array) -> void:
 		shapes.append(_add_box(Vector3(start, row.x, row.y), Vector3(xs[i] - start + 1, 1, 1)))
 		i += 1
 	_rows[row] = shapes
+
+
+## 東西に続く列が同じ行どうしを、上下 → 南北につないだ箱にする。
+func _build_merged() -> void:
+	# Vector4i(x の始まり, x の終わり, y, z) → まだ箱に入れていない
+	var runs: Dictionary[Vector4i, bool] = {}
+	for row: Vector2i in _row_xs:
+		var xs: Array = _row_xs[row].keys()
+		xs.sort()
+		var i := 0
+		while i < xs.size():
+			var start := int(xs[i])
+			while i + 1 < xs.size() and int(xs[i + 1]) == int(xs[i]) + 1:
+				i += 1
+			runs[Vector4i(start, int(xs[i]), row.x, row.y)] = true
+			i += 1
+	var order: Array[Vector4i] = runs.keys()
+	order.sort()
+	for run in order:
+		if not runs.has(run):
+			continue
+		var height := 1
+		while runs.has(run + Vector4i(0, 0, height, 0)):
+			height += 1
+		var depth := 1
+		while _has_runs(runs, run + Vector4i(0, 0, 0, depth), height):
+			depth += 1
+		for y in height:
+			for z in depth:
+				runs.erase(run + Vector4i(0, 0, y, z))
+		_add_box(Vector3(run.x, run.z, run.w), Vector3(run.y - run.x + 1, height, depth))
+
+
+static func _has_runs(runs: Dictionary, from: Vector4i, height: int) -> bool:
+	for y in height:
+		if not runs.has(from + Vector4i(0, 0, y, 0)):
+			return false
+	return true
 
 
 func _add_box(corner: Vector3, size: Vector3) -> CollisionShape3D:

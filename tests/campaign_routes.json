@@ -4,7 +4,7 @@
   "w1_lift_steps": "test_meadow_progression::test_steps_keep_and_return_a_jump_after_making_two_animal_steps",
   "w1_push_path": "test_meadow_progression::test_path_work_from_below_without_ever_borrowing_the_chicks_jump",
   "hill_top": "test_meadow_progression::test_hill_raise_the_return_route_from_the_west",
-  "quarry": "test_meadow_progression::test_quarry_two_heights_make_two_physical_sections",
+  "quarry": "test_quarry_maze::test_the_long_way_round_reuses_one_stone",
   "bell_valley": "test_world2_basic_progression::test_valley_west_and_east",
   "w2_echo_bells": "test_world2_stages::test_echo_bells_ring_and_ride_the_signal_lifts",
   "three_bells": "test_world2_basic_progression::test_three_hand_bells",

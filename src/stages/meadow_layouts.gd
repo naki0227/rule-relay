@@ -268,6 +268,9 @@ static func hill(stage: StageDef) -> void:
 ## 下の板は南橋、上の板は北橋を物理的に支え、片方だけでは渡り板が切れたまま。
 static func quarry(stage: StageDef) -> void:
 	_plain(stage)
+	if not VariantKit.coop(stage):
+		QuarryMaze.build(stage)
+		return
 	var m := IslandMap.blank(Vector2i(-16, -30), 34, 46)
 	m.fill(-9, -5, 9, 7, 0)
 	m.fill(-9, -12, -2, -6, 2)

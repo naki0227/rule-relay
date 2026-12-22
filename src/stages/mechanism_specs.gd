@@ -54,6 +54,8 @@ class DoorSpec:
 	var mode: DoorMode = DoorMode.HELD
 	var require_all: bool = false
 	var inverted: bool = false
+	## 木の扉ではなく、地形と同じ岩の柱の見た目にする（大きな扉は、扉の模型を並べると部品が増えすぎる）。
+	var rock: bool = false
 
 	func _init(p_key: String, p_cell: Vector3i, p_sources: PackedStringArray) -> void:
 		key = p_key
