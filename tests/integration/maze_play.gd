@@ -16,6 +16,16 @@ func _walk_to(target: Vector3, tolerance: float = 0.35, frames: int = 600) -> bo
 	return get_failures().is_empty() and await super._walk_to(target, tolerance, frames)
 
 
+## 同じ能力を 2 つ持ち、片方を貸している間は、手もとに残っているほうの枠を選ぶ。
+func _slot_of(action: RuleAction.Kind) -> int:
+	for slot in RuleLedger.HOTBAR_SIZE:
+		var v := w.ledger.hotbar_vessel(slot, _me().player_id)
+		var t := w.ledger.token(v.token_id) if v != null else null
+		if t != null and t.action == action and not t.is_prohibition and t.holder_ids.is_empty():
+			return slot
+	return super._slot_of(action)
+
+
 func _route(points: Array[Vector3]) -> void:
 	for at in points:
 		await _walk_to(at)
@@ -131,6 +141,10 @@ func _over(points: Array[Vector2], y: float) -> void:
 				break
 		if not arrived:
 			fail("could not walk over to %s (at %s)" % [at, _me().global_position])
+	for i in 60:
+		if _me().is_on_floor():
+			break
+		await tree.physics_frame
 	assert_almost(_me().global_position.y, y, 0.6, "height at the end of the path")
 
 
@@ -143,3 +157,13 @@ func _until_cell(key: String, cell: Vector3i, frames := 1500) -> bool:
 		await tree.physics_frame
 	print("    %s is at %s" % [key, stone.cell()])
 	return false
+
+
+## 石にジャンプと移動を両方貸し、跳んでいる間に動かす（1 マス先の、2 段まで高い所へ移る）。
+func _hop_block(key: String, action: RuleAction.Kind) -> void:
+	await _lend(_block(key), _slot_of(JUMP), SHOT)
+	await _lend(_block(key), _slot_of(action), SHOT)
+	w.press_action(JUMP)
+	await wait_physics_frames(14)
+	w.press_action(action)
+	await wait_physics_frames(90)

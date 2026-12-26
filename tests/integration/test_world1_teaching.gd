@@ -121,6 +121,21 @@ func test_lift_steps_spot_teaches_pushing_the_stone() -> void:
 	assert_eq(_shown(), PackedStringArray(), "quiet once learned")
 
 
+## 立体迷路の配置でも、動物のそばで「借りられる」、石のそばで「押せる」と出て、慣れたら消える。
+func test_lift_steps_maze_teaches_borrowing_and_pushing() -> void:
+	director.classic_stages = false
+	await _enter("w1_lift_steps")
+	await _attach_hud()
+	await _walk_to(Vector3(-8.0, 0, 1.0))
+	assert_eq(_shown(), PackedStringArray(["どうぶつから跳ぶ力を借りられる。巣へ行くときは返そう"]))
+	_learn("recall")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+	await _walk_to(Vector3(-4.5, 0, -0.5))
+	assert_eq(_shown(), PackedStringArray(["石に動く力を渡すと、その向きへ押せる"]))
+	_learn("push")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+
+
 ## ブロックにジャンプと W/A/S/D の単発を両方渡すと「跳んでから進む」（Space → W の予約）。
 func test_jump_then_move_hint_when_a_block_holds_both() -> void:
 	await _enter("w1_push_path")

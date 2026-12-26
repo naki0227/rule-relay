@@ -9,9 +9,9 @@ extends TestCase
 
 const PROFILE := "zz_test_ux_decisions"
 const BACK := RuleAction.Kind.BACK
-## 1-3 の頂の上の石 2（縁から押し落とす石）。頂は高さ 4、南の縁は z = -8。
-const SUMMIT_Y := 4.0
-const SUMMIT_EDGE_Z := -8.0
+## 1-3 の動物の道の上の石（stone_high）。道は高さ 5、南の縁は z = 0。
+const SUMMIT_Y := 5.0
+const SUMMIT_EDGE_Z := 0.0
 
 var game: GameRoot
 
@@ -85,7 +85,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 ## 崖の縁（南の縁の 0.5 m 手前）で、貸した S を押して石を動かしても、自分は縁へ歩かない。
 func test_pushing_a_stone_at_the_cliff_edge_leaves_the_player_in_place() -> void:
-	await _stand(Vector3(-1.5, SUMMIT_Y, SUMMIT_EDGE_Z - 0.5))
+	await _stand(Vector3(9.0, SUMMIT_Y, SUMMIT_EDGE_Z - 0.5))
 	await _lend_s_to_the_stone()
 	var start := _w().player.global_position
 	var stone_start := _stone().global_position
@@ -102,7 +102,7 @@ func test_pushing_a_stone_at_the_cliff_edge_leaves_the_player_in_place() -> void
 
 ## 押したまま持ち続けると、WALK_AFTER_FIRE 秒の後はふつうに歩く。離して押し直しても歩く。
 func test_holding_the_key_after_the_push_walks() -> void:
-	await _stand(Vector3(-2.5, SUMMIT_Y, -11.5))
+	await _stand(Vector3(9.0, SUMMIT_Y, -3.0))
 	await _lend_s_to_the_stone()
 	var start := _w().player.global_position
 	_key(&"move_back", true)
