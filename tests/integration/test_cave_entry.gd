@@ -233,8 +233,13 @@ func test_the_next_session_starts_at_the_last_world() -> void:
 
 func test_objectives_fill_as_the_bell_rings_the_animal_arrives_and_the_player_reaches_the_goal(
 ) -> void:
-	director.enter_stage(ROLLING)
+	# どうぶつ・重し・鐘・旗の 4 つがそろう、立体迷路より前の「転がる玉」の配置で確かめる
+	StageCatalog.test_stages["four_objectives"] = OpenIslandsW2.rolling_shots
+	StageCatalog.layouts["four_objectives"] = BellLayouts.rolling
+	director.enter_stage("four_objectives")
 	await wait_physics_frames(5)
+	StageCatalog.test_stages.erase("four_objectives")
+	StageCatalog.layouts.erase("four_objectives")
 	var w := director.world
 	assert_eq(
 		StageObjectives.describe_all(director.objectives),
