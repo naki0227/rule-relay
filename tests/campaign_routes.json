@@ -2,7 +2,7 @@
   "intro_jump_lend": "test_maze_intro_jump_lend::test_round_the_outer_ring_and_over_the_hole",
   "relay_carry": "test_maze_relay_carry::test_drop_the_west_stone_and_climb_from_the_valley",
   "w1_lift_steps": "test_maze_w1_lift_steps::test_the_lift_itself_becomes_the_last_step",
-  "w1_push_path": "test_meadow_progression::test_path_work_from_below_without_ever_borrowing_the_chicks_jump",
+  "w1_push_path": "test_maze_w1_push_path::test_mend_all_three_trenches_then_let_the_chick_go",
   "hill_top": "test_meadow_progression::test_hill_raise_the_return_route_from_the_west",
   "quarry": "test_maze_quarry::test_the_long_way_round_reuses_one_stone",
   "bell_valley": "test_world2_basic_progression::test_valley_west_and_east",

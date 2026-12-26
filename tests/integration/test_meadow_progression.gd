@@ -40,61 +40,6 @@ func _carve(cell: Vector3i, action: RuleAction.Kind) -> Vector3i:
 	return w.blocks[w.promoted[cell]].cell() if w.promoted.has(cell) else Vector3i.MAX
 
 
-func _release_kit() -> void:
-	await _walk_to(Vector3(0.8, 0, 3.5))
-	if _me().can(JUMP):
-		await _give_animal("kit", JUMP)
-	await _give_animal("kit", RIGHT)
-
-
-func test_path_work_from_below_without_ever_borrowing_the_chicks_jump() -> void:
-	await _enter("w1_push_path")
-	await _release_kit()
-	await _walk_into_goal()
-	assert_eq(director.last_clear_text, "", "a walk to the flag does not cross for the chick")
-	await _walk_to(Vector3(7.5, 0, 0.5))
-	assert_eq(await _carve(Vector3i(7, 1, -1), BACK), Vector3i(7, 0, 0))
-	await _route([Vector3(8.5, 0, 1.65), Vector3(8.5, 0, -2.5), Vector3(8.5, 0, -7.6)])
-	assert_eq(await _carve(Vector3i(7, 2, -8), BACK), Vector3i(7, 1, -7))
-	assert_true(await _wait_creature_in("kit", w.def.clear_condition.carry_area("kit")))
-	assert_false(_me().can(JUMP), "the chick kept the move all the way")
-	await _route([Vector3(8.5, 0, -1.5), Vector3(7.5, 0, 2.5)])
-	await _walk_into_goal()
-	assert_true(await _cleared())
-
-
-func test_path_west_two_cells_from_different_banks() -> void:
-	await _enter("w1_push_path")
-	await _walk_to(Vector3(0.8, 0, 3.5))
-	w.interact(_creature("kit"))
-	await wait_physics_frames(4)
-	assert_true(_me().can(JUMP), "one J, borrowed to reach the upper bank")
-	await _walk_to(Vector3(-2.6, 0, 0.5))
-	assert_eq(await _carve(Vector3i(-4, 1, -1), BACK), Vector3i(-4, 0, 0))
-	await _walk_to(Vector3(-3.5, 1, 0.5), 0.24)
-	await wait_physics_frames(20)
-	await _route([Vector3(-3.5, 2, -3.5), Vector3(-3.5, 2, -4.9)])
-	assert_eq(await _carve(Vector3i(-4, 1, -6), FORWARD), Vector3i(-4, 1, -7))
-	await _route([Vector3(-3.5, 2, -3.5), Vector3(4.5, 2, -3.5), Vector3(4.5, 2, -5.0)])
-	# The thin east ditch is jumpable by the player. The chick still needs the western two cells.
-	await _jump_across(Vector3(4.5, 2, -5.35), Vector3(4.5, 3, -9.5))
-	await _route([Vector3(-3.5, 3, -10.5), Vector3(-3.5, 3, -10.1)])
-	assert_eq(await _carve(Vector3i(-4, 2, -9), BACK), Vector3i(-4, 1, -8))
-	await _route(
-		[
-			Vector3(-3.5, 3, -9.5),
-			Vector3(-3.5, 2, -7.5),
-			Vector3(-3.5, 2, -3.5),
-			Vector3(-2.5, 2, -1.5),
-			Vector3(-2.5, 0, 2.5),
-		]
-	)
-	await _release_kit()
-	assert_true(await _wait_creature_in("kit", w.def.clear_condition.carry_area("kit")))
-	await _walk_into_goal()
-	assert_true(await _cleared())
-
-
 func _hill_west() -> void:
 	await _lift_up("hill_lower", Vector3(-5.5, 0, 0.5), Vector3(-5.5, 2, -3.6))
 	await _lift_up("hill_upper", Vector3(-5.5, 2, -5.5), Vector3(-5.5, 4, -8.6))

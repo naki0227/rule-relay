@@ -165,6 +165,19 @@ func test_push_path_spot_teaches_lending_to_the_ground() -> void:
 	assert_eq(_shown(), PackedStringArray(), "gone once learned")
 
 
+## 立体迷路の配置に金縁は無い。溝のそばで「向こう岸の下まで押す」と出て、慣れたら消える。
+func test_push_path_maze_teaches_pushing_to_the_far_bank() -> void:
+	director.classic_stages = false
+	await _enter("w1_push_path")
+	await _attach_hud()
+	await _walk_to(Vector3(-12.0, 0, 3.0))
+	assert_eq(_shown(), PackedStringArray(), "quiet on the way")
+	await _walk_to(Vector3(-12.0, 0, -2.5))
+	assert_eq(_shown(), PackedStringArray(["溝の石を、向こう岸の下まで押そう"]))
+	_learn("push")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+
+
 # --- 1-5 丘の上の旗: 投げる ---------------------------------------------------------
 
 
