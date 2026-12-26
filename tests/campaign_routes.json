@@ -41,7 +41,7 @@
   "w7_summit_4": "test_world7_routes::test_summit_4_creature_rings_and_the_float_drifts_to_the_landing",
   "w7_summit_5": "test_world7_routes::test_summit_5_slides_both_stones_onto_the_plates_one_at_a_time",
   "w7_summit_6": "test_world7_finale::test_new_festival_route_flight_river_tower_gust_gate_and_celebration",
-  "o1_1": "test_optional_o1::test_o1_1_cog_crossing_by_sending_the_crate_with_its_tokens",
+  "o1_1": "test_maze_o1_1::test_two_turns_carried_from_the_start",
   "o1_2": "test_optional_o1::test_o1_2_clockwork_corridor_by_holding_the_doorway",
   "o1_3": "test_optional_o1::test_o1_3_weighing_scale_with_the_weight_and_the_launcher",
   "o1_4": "test_optional_o1::test_o1_4_sign_gears_by_parking_the_bans",

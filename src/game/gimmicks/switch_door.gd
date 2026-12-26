@@ -86,7 +86,7 @@ func _build_rock() -> void:
 	var style: BiomeStyle = null
 	if set_node != null and set_node.world != null and set_node.world.terrain != null:
 		style = set_node.world.terrain.style_for(spec.cell)
-	column.mesh = TerrainMesher.build_box(spec.size, style)
+	column.mesh = TerrainMesher.build_box(spec.size, style, spec.skin)
 	column.material_override = TerrainMesher.material()
 	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)
 	_rock.add_child(column)

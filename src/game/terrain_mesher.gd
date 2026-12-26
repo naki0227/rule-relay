@@ -46,6 +46,14 @@ const BARK_DARK := Color("#54392a")
 const BARK_LIGHT := Color("#8a6446")
 const WOOD_DARK := Color("#a57a4d")
 const WOOD_LIGHT := Color("#c99f6b")
+## 機械の床と壁（からくり工房の中）。真ちゅう板と鉄板を、2 マスごとの継ぎ目のある板張りに見せる。
+const METALS: Dictionary[String, Array] = {
+	"brass": [Color("#a77f3f"), Color("#dcb566"), Color("#5e4626")],
+	"enamel": [Color("#d6cbb2"), Color("#f4ebd7"), Color("#9c8f77")],
+	"iron": [Color("#4b5563"), Color("#7d8996"), Color("#272d36")],
+}
+## 継ぎ目の幅（マスの割合）。
+const SEAM: float = 0.07
 
 const NORMALS: Array[Vector3i] = [
 	Vector3i(1, 0, 0),
@@ -157,14 +165,16 @@ static func build_chunk(
 
 
 ## 大きさ size の、草をかぶった岩の柱（最小の角が原点）。style はそのワールドの色（無ければ草原）。
-static func build_box(size: Vector3i, style: BiomeStyle = null) -> ArrayMesh:
+## skin があれば、全部をその種類（"iron" など）で作る。
+static func build_box(size: Vector3i, style: BiomeStyle = null, skin := "") -> ArrayMesh:
 	var ctx := Context.new()
 	if style != null:
 		ctx.style_at = func(_c: Vector3i) -> BiomeStyle: return style
 	for x in size.x:
 		for y in size.y:
 			for z in size.z:
-				ctx.cells[Vector3i(x, y, z)] = "grass" if y == size.y - 1 else "rock"
+				var kind := "grass" if y == size.y - 1 else "rock"
+				ctx.cells[Vector3i(x, y, z)] = kind if skin == "" else skin
 	var surface: Array[Vector3i] = []
 	surface.assign(ctx.cells.keys())
 	return build_chunk(ctx, [], surface, [])
@@ -261,6 +271,10 @@ static func _add_face(
 	var b_list := _samples(low_v, high_v, side and not is_base, side)
 	var nf := Vector3(n)
 	var kind := String(kinds[cell])
+	var metal := METALS.has(kind)
+	if metal:
+		a_list = _seamed(a_list)
+		b_list = _seamed(b_list)
 	var style := ctx.style(cell)
 	var fixed := ctx.fixed.has(cell)
 	var top := float(cell.y + 1)
@@ -324,7 +338,8 @@ static func _add_face(
 				var flat := Vector3(out.x, 0.0, out.z).normalized()
 				var bulge := 4.0 * out.y * (1.0 - out.y)
 				q += flat * cap_here * bulge * (0.7 + 0.6 * wv.x)
-			if not (bottom_row and b <= 0.0):
+			# 機械の板は揺らさない（まっすぐな継ぎ目に見せる）
+			if not metal and not (bottom_row and b <= 0.0):
 				var relief := 1.0 - clampf(out.y * 2.0, 0.0, 1.0)
 				if (a <= 0.0 and concave_low_u) or (a >= 1.0 and concave_high_u):
 					relief = 0.0
@@ -343,7 +358,11 @@ static func _add_face(
 				q.y -= 0.09
 			sink.verts.append(q)
 			sink.normals.append(out)
-			var color := _color(has_below, kind, style, fixed, n, q, wv, p.y, top, out, open_top)
+			var color := (
+				_metal_color(METALS[kind], cell, n, u, v, Vector2(a, b))
+				if metal
+				else _color(has_below, kind, style, fixed, n, q, wv, p.y, top, out, open_top)
+			)
 			sink.colors.append(_shade(color, nf, out, ao, a, b))
 	var w := a_list.size()
 	# 側面だけが持つ中央の頂点を、上面と接する辺では両端を結ぶ直線に戻す。
@@ -391,6 +410,16 @@ static func _samples(low: bool, high: bool, tall: bool, mid: bool) -> PackedFloa
 		list.append_array([1.0 - RADIUS, 1.0 - RADIUS * 2.0 / 3.0, 1.0 - RADIUS / 3.0])
 	list.append(1.0)
 	return list
+
+
+## 板の継ぎ目を描くために、辺のすぐ内側にも分割を足す。
+static func _seamed(list: PackedFloat32Array) -> PackedFloat32Array:
+	var result := list.duplicate()
+	if result[1] > SEAM:
+		result.insert(1, SEAM)
+	if result[result.size() - 2] < 1.0 - SEAM:
+		result.insert(result.size() - 1, 1.0 - SEAM)
+	return result
 
 
 ## そのセルの上面の「かさ」の量（m）。上面が草・雪・砂の種類のときだけ。岩・動かせない縁・土台は 0。
@@ -519,6 +548,26 @@ static func _wood_color(n: Vector3i, q: Vector3, wv: Vector3, out: Vector3) -> C
 	var along := q.z if n.x != 0 else q.x
 	var ridge := 0.5 + 0.5 * sin(along * 6.7 + sin(q.y * 0.55 + along) * 0.9)
 	return BARK_DARK.lerp(BARK_LIGHT, clampf(0.15 + 0.7 * ridge + 0.12 * wv.y, 0.0, 1.0))
+
+
+## 真ちゅう・鉄: 2 マス四方の板ごとに少し明るさを変え、板の境目を暗い溝にする。横の面は暗め。
+static func _metal_color(
+	tones: Array, cell: Vector3i, n: Vector3i, u: Vector3i, v: Vector3i, at: Vector2
+) -> Color:
+	var along := cell.x * u.x + cell.z * u.z
+	var across := cell.y * v.y + cell.z * v.z
+	var on_seam := (
+		(at.x < SEAM * 0.5 and posmod(along, 2) == 0)
+		or (at.x > 1.0 - SEAM * 0.5 and posmod(along, 2) == 1)
+		or (at.y < SEAM * 0.5 and posmod(across, 2) == 0)
+		or (at.y > 1.0 - SEAM * 0.5 and posmod(across, 2) == 1)
+	)
+	if on_seam:
+		return tones[2] as Color
+	var panel := Vector3i(floori(along * 0.5), floori(across * 0.5), n.x + n.y * 2 + n.z * 3)
+	var mix := 0.35 + 0.5 * _hash(panel + Vector3i(cell.y if n.y != 0 else 0, 3, 5))
+	var tone := (tones[0] as Color).lerp(tones[1] as Color, mix + (0.25 if n.y > 0 else 0.0))
+	return tone.darkened(0.0 if n.y > 0 else (0.16 if n.y == 0 else 0.4))
 
 
 static func _base_color(

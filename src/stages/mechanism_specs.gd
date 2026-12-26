@@ -56,6 +56,8 @@ class DoorSpec:
 	var inverted: bool = false
 	## 木の扉ではなく、地形と同じ岩の柱の見た目にする（大きな扉は、扉の模型を並べると部品が増えすぎる）。
 	var rock: bool = false
+	## 岩の柱の材質（TerrainMesher の種類 "iron" "brass" "wood" など）。空なら草をかぶった岩。
+	var skin: String = ""
 
 	func _init(p_key: String, p_cell: Vector3i, p_sources: PackedStringArray) -> void:
 		key = p_key
