@@ -20,7 +20,7 @@
   "w4_nut_toss": "test_maze_w4_nut_toss::test_borrow_the_throw_back_and_shoot_the_home_bell",
   "w4_creature_ladder": "test_maze_w4_creature_ladder::test_around_the_bark_while_the_bunny_holds_the_root",
   "creature_nest": "test_maze_creature_nest::test_lower_raise_and_lower_the_same_pillar",
-  "w4_weight_plates": "test_forest_solo::test_only_one_heavy_is_enough_for_both_crossings",
+  "w4_weight_plates": "test_maze_w4_weight_plates::test_send_the_stone_through_before_the_lamb_sits",
   "w4_herd_path": "test_world4_playthroughs::test_herd_path_hold_the_gate_yourself",
   "w4_deep_forest": "test_world4_forest::test_deep_forest_the_kits_nut_and_the_heavy_wish",
   "w5_first_signs": "test_world5_stages::test_first_garden_route_parks_the_signs_and_leaves_the_stone_on_the_plate",
