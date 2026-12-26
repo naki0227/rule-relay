@@ -10,7 +10,7 @@
   "three_bells": "test_maze_three_bells::test_free_the_bridge_stone_and_use_it_again",
   "w2_rolling_shots": "test_maze_w2_rolling_shots::test_ring_while_the_stone_rolls",
   "w2_timed_bells": "test_maze_w2_timed_bells::test_leave_the_stone_pushing_at_the_door",
-  "windy_ridge": "test_world2_basic_progression::test_ridge_j_and_weight",
+  "windy_ridge": "test_maze_windy_ridge::test_lend_the_way_back_before_ringing",
   "w3_dash_beach": "test_world3_playthroughs::test_dash_beach_west_over_the_islet",
   "w3_shuttle_cove": "test_world3_playthroughs::test_shuttle_cove_west_by_the_twin_shuttles",
   "floating_isles": "test_open_islands::test_floating_isles_alone",

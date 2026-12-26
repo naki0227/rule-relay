@@ -115,7 +115,6 @@
   "tests/integration/test_world1_stages.gd": 4603,
   "tests/integration/test_world1_teaching.gd": 3408,
   "tests/integration/test_world2_basic_coop.gd": 126269,
-  "tests/integration/test_world2_basic_progression.gd": 5987,
   "tests/integration/test_world2_coop.gd": 24634,
   "tests/integration/test_world2_probes.gd": 7293,
   "tests/integration/test_world2_stages.gd": 2907,

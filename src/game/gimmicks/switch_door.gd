@@ -92,7 +92,11 @@ func _build_rock() -> void:
 	_rock.add_child(column)
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = TerrainGrid.INLAY_COLOR
-	for y: float in [size.y - 1.5, 1.2]:
+	# 高さ 1 の段では、帯が柱の上に浮かないよう真ん中に 1 本だけ
+	var bands: Array[float] = [size.y - 1.5, 1.2]
+	if spec.size.y < 2:
+		bands = [0.5]
+	for y in bands:
 		var band := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(size.x + 0.02, 0.3, size.z + 0.02)

@@ -257,7 +257,7 @@ func test_objectives_fill_as_the_bell_rings_the_animal_arrives_and_the_player_re
 	assert_eq(director.objectives[3].describe(), "[x] ゴールへ", "at the goal")
 	assert_eq(director.objectives[1].describe(), "[ ] 鐘の島への橋を支える")
 	assert_eq(director.last_clear_text, "", "a bell and an animal do not replace the bridge")
-	# 表示だけを分離するテスト。橋への道は test_world2_basic_progression で実際に歩く。
+	# 表示だけを分離するテスト。ソロの道は test_maze_<stage_id> で実際に歩く。
 	var stone: RuleBlock = w.blocks[int(w.entity_ids["rolling_rock"])]
 	stone.teleport(Vector3(7.5, 0.05, -0.5), 0.0)
 	await wait_physics_frames(15)
