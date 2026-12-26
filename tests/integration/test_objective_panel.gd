@@ -41,8 +41,13 @@ func test_hidden_in_the_overworld() -> void:
 
 
 func test_entering_a_stage_shows_the_objectives_big_then_in_the_corner() -> void:
-	game.director.enter_stage(ROLLING)
+	# 目的が 4 つ並ぶ、立体迷路より前の「転がる玉」の配置を、検査用のステージとして開く
+	StageCatalog.test_stages["four_objectives"] = OpenIslandsW2.rolling_shots
+	StageCatalog.layouts["four_objectives"] = BellLayouts.rolling
+	game.director.enter_stage("four_objectives")
 	await wait_physics_frames(3)
+	StageCatalog.test_stages.erase("four_objectives")
+	StageCatalog.layouts.erase("four_objectives")
 	var panel := _panel()
 	assert_true(panel.visible)
 	assert_true(panel.is_big(), "big right after entering")

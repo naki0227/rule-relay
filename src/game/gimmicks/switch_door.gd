@@ -82,13 +82,21 @@ func _build_rock() -> void:
 	add_child(_rock)
 	var size := Vector3(spec.size)
 	var column := MeshInstance3D.new()
-	column.mesh = TerrainMesher.build_box(spec.size)
+	var set_node := get_parent() as MechanismSet
+	var style: BiomeStyle = null
+	if set_node != null and set_node.world != null and set_node.world.terrain != null:
+		style = set_node.world.terrain.style_for(spec.cell)
+	column.mesh = TerrainMesher.build_box(spec.size, style)
 	column.material_override = TerrainMesher.material()
 	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)
 	_rock.add_child(column)
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = TerrainGrid.INLAY_COLOR
-	for y: float in [size.y - 1.5, 1.2]:
+	# 高さ 1 の段では、帯が柱の上に浮かないよう真ん中に 1 本だけ
+	var bands: Array[float] = [size.y - 1.5, 1.2]
+	if spec.size.y < 2:
+		bands = [0.5]
+	for y in bands:
 		var band := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(size.x + 0.02, 0.3, size.z + 0.02)

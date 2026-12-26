@@ -67,6 +67,26 @@ func mound(x: int, z: int, radius: int, height: int, base: int, kind := "rock") 
 		fill(x - r + 1, base + h, z - r, x + r - 1, base + h, z + r, kind)
 
 
+## 山のふちを崩す: 外の辺から width マスを、外ほど低く（ふちで高さ low）、grain マスごとの段にして削る。
+## 輪かくを四角い箱に見せない。中の部屋・道には届かない幅にする。
+func crumble(x0: int, z0: int, x1: int, z1: int, width: int, low: int, grain := 4) -> void:
+	var limits: Dictionary[Vector2i, int] = {}
+	for cell: Vector3i in _cells.keys():
+		if cell.x < x0 or cell.x > x1 or cell.z < z0 or cell.z > z1:
+			continue
+		var patch := Vector2i(floori(float(cell.x) / grain), floori(float(cell.z) / grain))
+		if not limits.has(patch):
+			var mid := (Vector2(patch) + Vector2.ONE * 0.5) * grain
+			var inside := minf(minf(mid.x - x0, x1 + 1 - mid.x), minf(mid.y - z0, z1 + 1 - mid.y))
+			var rough := float(posmod(patch.x * 7919 + patch.y * 5167 + patch.x * patch.y * 31, 97))
+			var share := inside / width * (0.65 + rough / 97.0 * 0.7)
+			limits[patch] = (
+				SKY if inside >= width else low + roundi(maxf(0.0, share) * (_top + 1 - low))
+			)
+		if cell.y >= limits[patch]:
+			_cells.erase(cell)
+
+
 ## 丸い塔・切り株・木の幹（幹は kind = "wood"、葉の茂みは "leaf"）。
 func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: fill(a, y0, b, a, y1, b, kind))
@@ -178,6 +198,12 @@ static func riser(
 	var door := pillar(stage, key, cell, size, sources)
 	door.inverted = true
 	return door
+
+
+## riser を床と同じ高さに沈めておく穴（床を 1 マス分だけ抜く。沈んだ柱の上面がそのまま床になる）。
+func socket(door: MechanismSpecs.DoorSpec) -> void:
+	var low := door.cell
+	carve(low.x, low.y - 1, low.z, low.x + door.size.x - 1, low.y - 1, low.z + door.size.z - 1)
 
 
 ## 床と同じ高さの窪みに入れた持ち上げ台。top は立つ高さ（まわりの床の高さ）。
