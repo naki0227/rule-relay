@@ -99,7 +99,8 @@ func _build_rock() -> void:
 	for y in bands:
 		var band := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(size.x + 0.02, 0.3, size.z + 0.02)
+		# 岩の面は波打つ（TerrainMesher.MEANDER）ので、帯が途切れない太さにする
+		box.size = Vector3(size.x + 0.26, 0.3, size.z + 0.26)
 		box.material = paint
 		band.mesh = box
 		band.position.y = y
