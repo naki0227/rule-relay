@@ -2,7 +2,7 @@
 
 - 日付: 2026-12-22 / 状態: **試作。本人の試遊待ち**（main へは入れていない）
 - 対象: `quarry` のソロ配置だけ。協力の配置と、ほかのステージは変えていない。
-- 実装: `src/stages/quarry_maze.gd` / 検査: `tests/integration/test_quarry_maze.gd`
+- 実装: `src/stages/mazes/quarry.gd` / 検査: `tests/integration/test_maze_quarry.gd`
 
 ## なぜ
 

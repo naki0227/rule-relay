@@ -131,7 +131,7 @@ static func _item_step(
 ## いまの高さから上下 0.5 以内の上面にだけ移る（崖の下へは落とさない・壁は越えない）。
 static func _item_landing(w: GameWorld, field: NatureField, at: Vector3, dest: Vector3) -> Vector3:
 	var cell := Vector2i(floori(dest.x), floori(dest.z))
-	var heights := w.survey_heights(cell, 0)
+	var heights := w.survey_heights(cell, 0, at.y)
 	var dest_water := field.water_at(Vector3(dest.x, at.y - 0.6, dest.z))
 	if heights.has(cell) and absf(float(heights[cell]) - at.y) <= 0.5:
 		return Vector3(dest.x, float(heights[cell]), dest.z)

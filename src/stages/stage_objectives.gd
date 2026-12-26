@@ -29,7 +29,7 @@ const GUIDE := {
 	"w1_lift_steps": "石を落とす向きを選び、借りた跳ぶ力をどうぶつに返そう",
 	"w1_push_path": "東は溝一列、西は二列。ひなに一段ずつ続く道を作ろう",
 	"hill_top": "西の台か東の尾根で登り、どちらかの板に石を残そう",
-	"quarry": "重しを置いたときと、どけたときで、通れる所を見比べる",
+	"quarry": "底の板は橋の手前、高い板は橋の奥を支える",
 	"bell_valley": "手前の鐘で橋を開け、次の橋を石で支えよう",
 	"w2_echo_bells": "鐘の合図で動く石に乗ろう",
 	"three_bells": "左右の鐘で道を開け、石を板に残して北の鐘へ",
@@ -112,6 +112,13 @@ class Item:
 
 
 ## 定義から一覧を作る（数はまだ 0。measure で数える）。クリア条件が無ければ空。
+## ヒント欄の一文。立体迷路の配置では、答えを書かないその迷路の文を出す。
+static func guide_for(def: StageDef, stage_id: String) -> String:
+	if def != null and def.solid_terrain:
+		return StageMazes.guide(stage_id)
+	return str(GUIDE.get(stage_id, ""))
+
+
 static func build(def: StageDef) -> Array[Item]:
 	var items: Array[Item] = []
 	if def == null or def.is_hub():

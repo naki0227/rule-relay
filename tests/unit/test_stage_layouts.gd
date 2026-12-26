@@ -42,7 +42,7 @@ func test_every_layout_has_a_stable_identity_and_a_valid_start_for_each_party() 
 		assert_eq(StageCatalog.by_id(key).terrain_boxes, original.terrain_boxes, key + " classic")
 
 
-## 地形自体が関門の面（ソロの採石場は立体迷路。関門は test_quarry_maze が見る）以外は、初期状態のまま全員がゴールに立っても目的は満たせない。
+## 地形自体が関門の面（ソロの採石場は立体迷路。関門は test_maze_quarry が見る）以外は、初期状態のまま全員がゴールに立っても目的は満たせない。
 func _check_empty_goal(stage: StageDef, ids: PackedInt32Array, label: String) -> void:
 	var positions := {}
 	var entities := {}

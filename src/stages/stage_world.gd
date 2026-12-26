@@ -110,7 +110,7 @@ func _ready() -> void:
 		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
 		creature.dress_for_world(Biome.for_stage(def.stage_id))
 		creature.survey = func(at: Vector2i, radius: int) -> Dictionary:
-			return def.creature_heights(survey_heights(at, radius), at)
+			return def.creature_heights(survey_heights(at, radius, creature.global_position.y), at)
 		creature.held_item = c.held_item
 		creature.nest_throw_direction = c.nest_throw_direction
 		creature.nest_offset = c.nest_offset

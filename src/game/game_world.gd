@@ -235,9 +235,12 @@ func add_creature(at: Vector3, look: String = Creature.MODEL_WISH) -> Creature:
 	_next_creature_id += 1
 	creature.setup(id, at)
 	creature.ledger = ledger
-	creature.survey = survey_heights
+	creature.survey = func(c: Vector2i, r: int) -> Dictionary:
+		return survey_heights(c, r, creature.global_position.y)
 	creature.floor_ban_survey = func() -> Dictionary: return FloorBans.survey(ledger, blocks)
 	creature.ground_survey = func(c: Vector2i, r: int) -> Dictionary:
+		if terrain != null and terrain.solid:
+			return LayeredSurvey.heights(self, c, r, creature.global_position.y, false)
 		return WorldQueries.ground_heights(terrain, c, r)
 	creature.avoid_survey = func(c: Vector2i, r: int) -> Dictionary:
 		return WorldQueries.creature_avoid(self, c, r)
@@ -264,7 +267,10 @@ func _player_positions() -> Array[Vector3]:
 
 
 ## マスごとの立てる高さ（地形とブロックの上面）。生き物の判断とブロックの登るに使う。穴のマスは入れない。
-func survey_heights(center: Vector2i, radius: int) -> Dictionary:
+## 重なった道のあるステージ（TerrainGrid.solid）では、feet（調べる人の足もとの高さ）と同じ段の床を返す。
+func survey_heights(center: Vector2i, radius: int, feet := NAN) -> Dictionary:
+	if terrain != null and terrain.solid and not is_nan(feet):
+		return LayeredSurvey.heights(self, center, radius, feet, true)
 	return WorldQueries.survey(get_world_3d().direct_space_state, center, radius)
 
 

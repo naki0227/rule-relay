@@ -220,7 +220,9 @@ func _fill(
 		note.theme_type_variation = &"Note"
 		note.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var guide := str(StageObjectives.GUIDE.get(director.stage_id, ""))
+		var guide := StageObjectives.guide_for(
+			director.world.def if director.world != null else null, director.stage_id
+		)
 		note.text = guide + "\n%s で目的を確認" % InputMode.key(&"show_objectives")
 		rows.add_child(note)
 

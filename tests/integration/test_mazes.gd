@@ -1,0 +1,54 @@
+extends "res://tests/integration/maze_play.gd"
+## 立体迷路に作り替えた全ステージに共通の決まり（docs/stage-redesign/maze-guide.md）。
+## 解けることは、それぞれの test_maze_<stage_id>.gd が操作だけで確かめる。
+
+const MIN_SPAN := 45
+const MIN_HEIGHT := 14
+const MIN_STACKED := 150
+const MAX_NODES := 1000
+const MAX_SURFACES := 400
+
+
+func _maze_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for slot in CampaignPlan.slots():
+		if StageMazes.has_maze(slot.stage_id, true):
+			ids.append(slot.stage_id)
+	return ids
+
+
+func _stage(id: String) -> StageDef:
+	return StageCatalog.by_id(id, StageCatalog.layout_for(id, PackedInt32Array([1])))
+
+
+func test_every_maze_is_wide_layered_and_needs_its_mechanisms() -> void:
+	for id in _maze_ids():
+		var stage := _stage(id)
+		assert_true(stage.problems().is_empty(), "%s %s" % [id, stage.problems()])
+		assert_ne(StageMazes.guide(id), "", id + " has a guide line")
+		var found := MazeAudit.measure(stage)
+		print("    ", id, " ", found)
+		var size := found["size"] as Vector3i
+		assert_true(maxi(size.x, size.z) >= MIN_SPAN, "%s is wide enough %s" % [id, size])
+		assert_true(size.y >= MIN_HEIGHT, "%s is tall enough %s" % [id, size])
+		assert_true(int(found["stacked_columns"]) >= MIN_STACKED, "%s paths overlap" % id)
+		assert_false(bool(found["goal_without_mechanisms"]), id + " cannot be walked to the flag")
+
+
+func test_every_maze_stays_in_the_budget() -> void:
+	for id in _maze_ids():
+		director.enter_stage(id)
+		await wait_physics_frames(3)
+		var counts := PerfCounts.of(director.world)
+		assert_lt(counts["nodes"], MAX_NODES, "%s %s" % [id, counts])
+		assert_lt(counts["surfaces"], MAX_SURFACES, "%s %s" % [id, counts])
+
+
+## 天井の下の動物は、天井の上ではなく、自分のいる段の床を見る。
+func test_a_creature_in_a_cave_sees_its_own_floor() -> void:
+	director.enter_stage(StageCatalog.QUARRY_ID)
+	w = director.world
+	await wait_physics_frames(3)
+	var here := Vector2i(0, -25)
+	assert_eq(w.survey_heights(here, 1, 0.0).get(here), 0.0, "the cave floor, not the mountain top")
+	assert_eq(w.survey_heights(here, 0, 11.0).get(here), 11.0, "the tower path above it")

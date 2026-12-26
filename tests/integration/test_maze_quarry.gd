@@ -1,16 +1,5 @@
-extends "res://tests/integration/test_meadow_progression.gd"
+extends "res://tests/integration/maze_play.gd"
 ## 採石場（ソロ）の立体迷路。広間の石を外から外す遠回りと、離れて動かす近道の両方を、操作だけで通す。
-
-
-## 一度つまずいたら、その先を歩き続けて時間を使わない。
-func _walk_to(target: Vector3, tolerance: float = 0.35, frames: int = 600) -> bool:
-	return get_failures().is_empty() and await super._walk_to(target, tolerance, frames)
-
-
-func _shove(key: String, action: RuleAction.Kind, times: int, beside: Vector3) -> void:
-	for i in times:
-		await _walk_to(_block(key).global_position + beside, 0.4)
-		await _push_block(key, action)
 
 
 func _take_jump() -> void:
@@ -96,31 +85,3 @@ func test_stones_cannot_hop_the_walls() -> void:
 	_me().global_position = Vector3(-1.5, 9.2, 1.0)
 	await wait_physics_frames(10)
 	assert_lt(await _ride_height("terrace_stone"), 11.5, "terrace to the mountain top")
-
-
-func _ride_height(key: String) -> float:
-	var stone := _block(key)
-	if _me().global_position.y < stone.global_position.y:
-		await _walk_to(stone.global_position + Vector3(0, -0.5, 1.6), 0.4)
-	w.press_action(JUMP)
-	await _try_walk_to(stone.global_position + Vector3(0, 0.5, 0), 0.25, 240)
-	assert_gt(_me().global_position.y, stone.global_position.y + 0.3, "on the stone")
-	await _lend(stone, _slot_of(JUMP), SHOT)
-	w.press_action(JUMP)
-	var peak := 0.0
-	for i in 120:
-		peak = maxf(peak, _me().global_position.y)
-		if i == 12:
-			w.press_action(JUMP)
-		await tree.physics_frame
-	print("    ride peak %s %.2f" % [key, peak])
-	return peak
-
-
-## 大きなステージでも、性能の予算（test_perf_budget と同じ数）に収める。読み込みは 1 つのステージで約 1.4 秒。
-func test_the_big_mountain_stays_in_the_budget() -> void:
-	await _enter(StageCatalog.QUARRY_ID)
-	var counts := PerfCounts.of(w)
-	print("    ", counts)
-	assert_lt(counts["surfaces"], 400)
-	assert_lt(counts["nodes"], 1000)

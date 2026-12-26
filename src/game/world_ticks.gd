@@ -13,7 +13,7 @@ static func climbers(w: GameWorld) -> void:
 			block.set_climb_target(NAN)
 			continue
 		var c := block.cell()
-		var heights := w.survey_heights(Vector2i(c.x, c.z), 1)
+		var heights := w.survey_heights(Vector2i(c.x, c.z), 1, float(c.y))
 		var top := -INF
 		for dir: Vector2i in CreatureMind.DIRECTIONS:
 			var n := Vector2i(c.x, c.z) + dir
