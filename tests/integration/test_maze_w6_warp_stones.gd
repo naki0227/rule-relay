@@ -130,3 +130,20 @@ func test_the_gap_and_the_eaves_hold() -> void:
 		var top := await _jump_against(foot, foot + Vector3(0, 0, -30), 600)
 		assert_gt(top, 12.0, "climbs the ice")
 		assert_lt(top, 19.0, "stopped under the eaves from %s" % foot)
+
+
+## 天井の下: ワープで着いた石も人も棚の床に立ち、登る力を貸した石は天井で止まる（山の上へ抜けない）。
+func test_a_climbing_stone_stops_at_the_ceiling() -> void:
+	await _enter(ID)
+	await _route([Vector3(-5.5, 16, 14.5), Vector3(-5.5, 0, 9.0), Vector3(-10.5, 0, -8.0)])
+	await _route([Vector3(-10.5, 0, -24.0), Vector3(-8.5, 0, -29.5)])
+	await _pick(Vector3(-7.5, 0, -30.5), CLIMB)
+	await _route([Vector3(-8.5, 0, -25.0), Vector3(-10.0, 0, -20.0), Vector3(-10.0, 0, -8.0)])
+	assert_true(await _step_warp(Vector3(-3.5, 0, -8.5)))
+	await _send_the_crate_and_follow()
+	assert_almost(_me().global_position.y, 8.0, 0.1, "stands on the ledge, not on the cliff")
+	await _shove(CRATE, FORWARD, 2, Vector3(-1.4, -0.5, 0))
+	await _lend(_block(CRATE), _slot_of(CLIMB), TriggerMode.Kind.NONE)
+	await wait_physics_frames(400)
+	assert_gt(_block(CRATE).global_position.y, 11.0, "climbed the back wall")
+	assert_lt(_block(CRATE).global_position.y, 14.0, "stopped under the ceiling")

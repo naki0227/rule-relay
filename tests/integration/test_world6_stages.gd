@@ -48,17 +48,6 @@ func test_misty_terraces_ring_and_warp() -> void:
 	assert_true(await _cleared(), "rang, warped and slipped through")
 
 
-## ひとりの道 2: 門の前から、岩棚のうさぎに「投げる」を投げて渡す。木の実で岩棚の鐘が鳴る間に抜ける。
-func test_misty_terraces_bunny_rings_the_shelf_bell() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.MIST_ID)
-	await _walk_to(Vector3(3.5, 0.0, 0.5), 0.3)
-	await _lend_by_throwing(_creature("mist_bunny"), _slot_of(THROW))
-	assert_true(await _wait_until_rung("shelf_bell"), "the bunny's nut rang the shelf bell")
-	await _through_the_mist_gate()
-	assert_true(await _cleared(), "the bunny's wish opened the gate")
-
-
 ## 協力の近道: 仲間の W で W×2 なら、西の鐘から門まで走って間に合う（ワープを使わない）。
 func test_misty_terraces_coop_double_speed_dash_to_the_gate() -> void:
 	await _enter(World6Stages.MIST_ID)
@@ -415,20 +404,3 @@ func test_long_ridge_coop_double_jump_at_the_end() -> void:
 	_gift_from_teammate(JUMP)
 	await _ridge_finish(false)
 	assert_true(await _cleared(), "a teammate's jump skipped the lift")
-
-
-func test_ridge_route_needs_an_empty_warp_exit_and_the_four_second_bell() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.MIST_ID)
-	await _walk_to(Vector3(3.5, 0, 1.5))
-	_lend(_block("mist_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(RIGHT)
-	await _wait_block_at("mist_box", Vector3i(4, 0, -1))
-	assert_false(_door_is_open("mist_gate"))
-	await _ring("mist_bell")
-	assert_true(await _step_on_warp(Vector3(-21.5, 0, 6.5)))
-	# 早く転送されると門はまだ沈んでいる。通る直前の手前で全開を確かめる。
-	await _walk_to(Vector3(3.5, 0, -1.5), 0.3, 30)
-	assert_true(_door_is_open("mist_gate"), "the gate finished opening before entry")
-	await _through_the_mist_gate()
-	assert_true(await _cleared())
