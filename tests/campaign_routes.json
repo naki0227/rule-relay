@@ -11,7 +11,7 @@
   "w2_rolling_shots": "test_world2_basic_progression::test_rolling_j_and_weight",
   "w2_timed_bells": "test_world2_basic_progression::test_timed_island_relay",
   "windy_ridge": "test_world2_basic_progression::test_ridge_j_and_weight",
-  "w3_dash_beach": "test_world3_playthroughs::test_dash_beach_west_over_the_islet",
+  "w3_dash_beach": "test_maze_w3_dash_beach::test_a_flying_stone_opens_the_stump",
   "w3_shuttle_cove": "test_maze_w3_shuttle_cove::test_the_pier_rock_is_a_second_boat",
   "floating_isles": "test_maze_floating_isles::test_take_the_throw_back_from_inside",
   "w3_wind_path": "test_world3_playthroughs::test_wind_path_ride_the_gust_over_the_gap",

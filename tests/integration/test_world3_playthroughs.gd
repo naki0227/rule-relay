@@ -12,55 +12,6 @@ func before_each() -> void:
 	director.classic_stages = false
 
 
-# --- 3-1 ダッシュの浜 -------------------------------------------------------------
-
-
-## ジャンプを持つうさぎに D を渡して砂丘へ上げ、ふもとから F で取り戻す。
-func _beach_bunny() -> void:
-	await _walk_to(Vector3(-1.0, 0.0, 2.5), 0.4)
-	await _give_creature("bunny", [_slot_of(RIGHT)])
-	assert_false(w.ledger.player_can(JUMP, _me().player_id), "the bunny holds the only jump")
-	assert_true(await _wait_wish("bunny"), "the bunny hopped to the top of its dune")
-	await _walk_to(Vector3(-2.5, 0.0, 2.5), 0.3)
-	await _recall_creature("bunny")
-	assert_true(w.ledger.player_can(JUMP, _me().player_id), "my jump is back")
-
-
-func _beach_goal() -> void:
-	await _walk_into_goal(
-		[Vector3(5.5, 0.0, -7.5), Vector3(7.5, 1.0, -8.5), Vector3(7.5, 2.0, -10.5)]
-	)
-	assert_true(await _cleared(), "the bunny is on its dune and everyone is at the goal")
-
-
-## 西の道: 浜 → 幅 5 → 西の小島 → 幅 5 → ゴールの島（どちらも空中ダッシュ）。
-func test_dash_beach_west_over_the_islet() -> void:
-	await _enter(World3Stages.DASH_BEACH_ID)
-	await _beach_bunny()
-	await _pick(Vector3(1.5, 0.0, 2.5), DASH)
-	assert_true(
-		await _dash_jump_across(Vector3(-3.5, 0.0, -0.7), Vector3(-3.5, 0.0, -7.5)), "to the islet"
-	)
-	assert_true(
-		await _dash_jump_across(Vector3(-1.3, 0.0, -9.5), Vector3(4.6, 0.0, -9.0)),
-		"to the goal isle"
-	)
-	await _beach_goal()
-
-
-## 東の道: 浜の東の崖（高さ 1）から、北へ幅 6 を空中ダッシュで越える（1 段降りる）。
-func test_dash_beach_east_from_the_bluff() -> void:
-	await _enter(World3Stages.DASH_BEACH_ID)
-	await _pick(Vector3(1.5, 0.0, 2.5), DASH)
-	await _beach_bunny()
-	await _walk_to(Vector3(5.5, 1.0, 2.5))
-	assert_true(
-		await _dash_jump_across(Vector3(5.5, 1.0, 0.3), Vector3(5.5, 0.0, -7.5)),
-		"over the gap of 6"
-	)
-	await _beach_goal()
-
-
 # --- 3-4 風の通り道 ---------------------------------------------------------------
 
 

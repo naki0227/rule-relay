@@ -1,6 +1,49 @@
 extends "res://tests/integration/maze_play.gd"
 ## 空と風（W3）の立体迷路を操作だけで通すテストの共通部品（これ自体は実行されない）。
 
+## W1・W2 で教え終わっている操作（案内の検査で、慣れたことにする）。
+const LEARNED: PackedStringArray = [
+	"move",
+	"look",
+	"jump",
+	"select",
+	"lend",
+	"fire",
+	"recall",
+	"push",
+	"jump_then_move",
+	"ground",
+	"creature_move",
+	"ban",
+	"equip",
+	"save",
+]
+
+var hud: Hud
+
+
+func after_each() -> void:
+	if hud != null:
+		hud.queue_free()
+		hud = null
+	await super.after_each()
+
+
+## 画面の案内を、いまの島につなぐ。
+func _attach_hud() -> void:
+	hud = Hud.new()
+	hud.world = w
+	tree.root.add_child(hud)
+	await wait_physics_frames(2)
+	for key in LEARNED:
+		for i in HintMemory.LEARN_AFTER:
+			hud.hints.used(key)
+
+
+func _shown() -> PackedStringArray:
+	hud.update_context(null, false, false)
+	return hud.context_actions()
+
 
 ## 同じ能力を 2 つ持っているときは、まだ貸していないほうの枠を選ぶ。
 func _slot_of(action: RuleAction.Kind) -> int:
@@ -145,3 +188,33 @@ func _send(key: String, action: RuleAction.Kind, cell: Vector3i) -> void:
 	w.interact(stone)
 	await wait_physics_frames(20)
 	assert_eq(stone.cell(), cell, "%s sent %s" % [key, action])
+
+
+## 縁から跳び、すぐ空中ダッシュで land へ。
+func _fly(edge: Vector3, land: Vector3) -> void:
+	if get_failures().is_empty():
+		var landed := await _dash_jump_across(edge, land)
+		assert_true(landed, "flew %s to %s, at %s" % [edge, land, _me().global_position])
+
+
+## 石で跳ね、いちばん高い所の手前で横へ出て、空中ダッシュで onto へ。
+func _vault_dash(key: String, onto: Vector3) -> bool:
+	var stone := _block(key)
+	if _me().global_position.y < stone.global_position.y + 0.3:
+		await _walk_to(stone.global_position + Vector3(0, -0.5, 1.6), 0.4)
+		w.press_action(JUMP)
+	await _try_walk_to(stone.global_position + Vector3(0, 0.5, 0), 0.25, 240)
+	await _lend(stone, _slot_of(JUMP), SHOT)
+	w.press_action(JUMP)
+	for i in 300:
+		var flat := _face(onto)
+		if flat.length() < 0.6 and _me().is_on_floor():
+			break
+		if i == 12:
+			w.press_action(JUMP)
+		if i > 12 and _me().velocity.y < 1.0 and _me().global_position.y > onto.y - 1.0:
+			w.press_action(DASH)
+		_me().move_intent = Vector2(0, 1) if _me().velocity.y < 8.0 and i > 20 else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	return _me().is_on_floor() and _me().global_position.y > onto.y - 0.3
