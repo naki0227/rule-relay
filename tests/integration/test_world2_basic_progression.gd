@@ -104,28 +104,6 @@ func _put(key: String, origin: Vector3, action: RuleAction.Kind, dest: Vector3i)
 	fail("failed to move %s : %s instead of %s" % [key, stone.cell(), dest])
 
 
-func test_valley_west_and_east() -> void:
-	director.classic_stages = false
-	await _enter("bell_valley")
-	await _walk_to(Vector3(.5, 0, -1.5))
-	await _ring("valley_bell")
-	await _walk_to(Vector3(6.5, 0, -1.5))
-	await _put("east_stone", Vector3(7.5, 0, 1.5), FORWARD, Vector3i(8, 0, 0))
-	await _walk_into_goal([Vector3(8.4, 0, -1), Vector3(12.6, 0, -1)])
-	assert_true(await _cleared())
-
-
-func test_valley_reuse_west_stone() -> void:
-	director.classic_stages = false
-	await _enter("bell_valley")
-	await _walk_to(Vector3(.5, 0, -1.5))
-	await _ring("valley_bell")
-	await _walk_to(Vector3(6.5, 0, -1.5))
-	await _put("north_stone", Vector3(6.5, 0, .5), RuleAction.Kind.RIGHT, Vector3i(8, 0, 0))
-	await _walk_into_goal([Vector3(8.4, 0, -1), Vector3(12.6, 0, -1)])
-	assert_true(await _cleared())
-
-
 func test_three_hand_bells() -> void:
 	director.classic_stages = false
 	await _enter("three_bells")

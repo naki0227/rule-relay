@@ -63,3 +63,35 @@ func _ride_height(key: String) -> float:
 		await tree.physics_frame
 	print("    ride peak %s %.2f" % [key, peak])
 	return peak
+
+
+## 石に「跳ぶ」と横の移動を単発で貸し、跳んでいる間に進ませて、段を上げる（人が乗ったままでもよい）。
+func _hop_block(key: String, action: RuleAction.Kind) -> void:
+	await _lend(_block(key), _slot_of(JUMP), SHOT)
+	await _lend(_block(key), _slot_of(action), SHOT)
+	w.press_action(JUMP)
+	await wait_physics_frames(20)
+	w.press_action(action)
+	await wait_physics_frames(70)
+
+
+## 石に乗って跳ね、昇りながら自分も跳んで、同じ高さか下の land へ届くか（関所の検査）。
+func _ride_leap(key: String, land: Vector3) -> bool:
+	var stone := _block(key)
+	var beside := stone.global_position - (land - stone.global_position).normalized() * 1.6
+	await _walk_to(Vector3(beside.x, stone.global_position.y - 0.5, beside.z), 0.4)
+	w.press_action(JUMP)
+	await _try_walk_to(stone.global_position + Vector3(0, 0.5, 0), 0.25, 240)
+	await _lend(stone, _slot_of(JUMP), SHOT)
+	w.press_action(JUMP)
+	for i in 240:
+		_face(land)
+		_me().move_intent = Vector2(0.0, 1.0) if i > 8 else Vector2.ZERO
+		if i == 12:
+			w.press_action(JUMP)
+		await tree.physics_frame
+		if i > 20 and _me().is_on_floor():
+			break
+	_me().move_intent = Vector2.ZERO
+	print("    ride leap %s ended at %s" % [key, _me().global_position])
+	return _me().global_position.y > land.y - 0.3 and absf(_me().global_position.x - land.x) < 2.0

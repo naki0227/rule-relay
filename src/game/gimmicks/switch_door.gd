@@ -82,7 +82,11 @@ func _build_rock() -> void:
 	add_child(_rock)
 	var size := Vector3(spec.size)
 	var column := MeshInstance3D.new()
-	column.mesh = TerrainMesher.build_box(spec.size)
+	var set_node := get_parent() as MechanismSet
+	var style: BiomeStyle = null
+	if set_node != null and set_node.world != null and set_node.world.terrain != null:
+		style = set_node.world.terrain.style_for(spec.cell)
+	column.mesh = TerrainMesher.build_box(spec.size, style)
 	column.material_override = TerrainMesher.material()
 	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)
 	_rock.add_child(column)

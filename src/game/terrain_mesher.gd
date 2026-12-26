@@ -149,9 +149,11 @@ static func build_chunk(
 	return _to_mesh(sink)
 
 
-## 大きさ size の、草をかぶった岩の柱（最小の角が原点）。
-static func build_box(size: Vector3i) -> ArrayMesh:
+## 大きさ size の、草をかぶった岩の柱（最小の角が原点）。style はそのワールドの色（無ければ草原）。
+static func build_box(size: Vector3i, style: BiomeStyle = null) -> ArrayMesh:
 	var ctx := Context.new()
+	if style != null:
+		ctx.style_at = func(_c: Vector3i) -> BiomeStyle: return style
 	for x in size.x:
 		for y in size.y:
 			for z in size.z:
