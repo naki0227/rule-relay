@@ -102,7 +102,8 @@ func canopy(x: int, y: int, z: int, radius: int) -> void:
 		for b in range(-radius, radius + 1):
 			for c in range(-radius / 2, radius / 2 + 1):
 				var cell := Vector3i(x + a, y + c, z + b)
-				if a * a + b * b + c * c * 4 <= radius * radius + 1 and not _cells.has(cell):
+				var tier := floori(absi(c) / 2.0) * 2  # 2 段ずつ同じ形（当たり判定の箱を減らす）
+				if a * a + b * b + tier * tier * 5 <= radius * radius + 1 and not _cells.has(cell):
 					fill(cell.x, cell.y, cell.z, cell.x, cell.y, cell.z, "leaf")
 
 

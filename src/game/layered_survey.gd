@@ -66,7 +66,8 @@ static func _top(extra: Dictionary, at: Vector2i, y: int) -> float:
 	return float(extra.get(Vector3i(at.x, y, at.y), y + 1))
 
 
-## 地形のほかに立てる物（ブロックと、上がっている扉・柱）: {マス: 上面の高さ}。
+## 地形のほかに立てる物（ブロックと、扉・柱）: {マス: 上面の高さ}。扉と柱は沈んでも消えず、上面が cell.y の
+## 高さに残る（水や谷の上では、沈んだ柱が飛び石になる）。
 static func _extra(w: GameWorld, center: Vector2i, radius: int) -> Dictionary:
 	var result := {}
 	for block: RuleBlock in w.blocks.values():
@@ -86,6 +87,6 @@ static func _extra(w: GameWorld, center: Vector2i, radius: int) -> Dictionary:
 				maxi(door.spec.cell.z, center.y - radius),
 				mini(door.spec.cell.z + door.spec.size.z, center.y + radius + 1)
 			):
-				for y in range(door.spec.cell.y, ceili(top - 0.05)):
+				for y in range(floori(top) - door.spec.size.y, ceili(top - 0.05)):
 					result[Vector3i(x, y, z)] = minf(y + 1.0, snappedf(top, 0.05))
 	return result

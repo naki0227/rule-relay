@@ -52,3 +52,16 @@ func test_a_creature_in_a_cave_sees_its_own_floor() -> void:
 	var here := Vector2i(0, -25)
 	assert_eq(w.survey_heights(here, 1, 0.0).get(here), 0.0, "the cave floor, not the mountain top")
 	assert_eq(w.survey_heights(here, 0, 11.0).get(here), 11.0, "the tower path above it")
+
+
+## 沈みきった柱も床として残るので、水の上では動物の飛び石になる。
+func test_a_creature_sees_a_sunken_pillar_over_water_as_a_step() -> void:
+	director.enter_stage(StageCatalog.NEST_ID)
+	w = director.world
+	await wait_physics_frames(3)
+	var on_the_pillar := Vector2i(0, 5)
+	assert_eq(w.survey_heights(on_the_pillar, 0, 8.0).get(on_the_pillar), 8.0, "raised: a bridge")
+	for door in MechanismSet.of(w).doors:
+		if door.spec.key == "spring_pillar":
+			door.open_amount = 1.0
+	assert_eq(w.survey_heights(on_the_pillar, 0, 0.0).get(on_the_pillar), 0.0, "sunken: a step")

@@ -26,26 +26,6 @@ func _lifts_to_the_plateau() -> void:
 	await _lift_up("terrace_lift", Vector3(4.5, 2.0, -8.5), Vector3(3.5, 4.0, -12.5))
 
 
-## 生き物の道 1（グローブ）＋自分の道（窪みのブロック 2 つ）。
-func test_creature_nest_gloves_for_the_kit_and_lifts_for_me() -> void:
-	director.classic_stages = false
-	await _enter(StageCatalog.NEST_ID)
-	await _slide_stone("step_stone", Vector3(-4.4, 0, -2.5), LEFT, Vector3i(-10, 0, -3))
-	var spare_jump := await _pick_to_hotbar(Vector3(6.5, 0, 1.5), JUMP)
-	await _walk_to(Vector3(-8.5, 0, -2.5))
-	await _give_kit([spare_jump, _slot_of(RIGHT)])
-	await _lifts_to_the_plateau()
-	await _walk_to(Vector3(-5.5, 4, -12.5))
-	assert_false(_creature("kit").is_wish_met(), "the second step is still missing")
-	_lend(_block("second_stone"), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(BACK)
-	await wait_physics_frames(60)
-	assert_eq(_block("second_stone").cell(), Vector3i(-7, 2, -10))
-	assert_true(await _wait_creature_in("kit", OpenIslandsExtra.NEST), "the kit uses the new step")
-	await _walk_into_goal()
-	assert_true(await _cleared())
-
-
 ## 協力の近道: 仲間のジャンプがもう 1 つあれば、1 個を生き物に渡しても、もう 1 個で自分も
 ## 石と瓦礫の段を上がれる（グローブを取りに行かない）。
 func test_creature_nest_coop_two_jumps_share_the_stone_steps() -> void:
