@@ -123,8 +123,6 @@
   "tests/integration/test_world2_timed_bells_probes.gd": 3700,
   "tests/integration/test_world34_sightlines.gd": 35762,
   "tests/integration/test_world3_coop.gd": 38854,
-  "tests/integration/test_world3_corridor.gd": 3262,
-  "tests/integration/test_world3_playthroughs.gd": 5741,
   "tests/integration/test_world3_probes.gd": 7088,
   "tests/integration/test_world4_coop.gd": 59942,
   "tests/integration/test_world4_playthroughs.gd": 4680,
