@@ -40,6 +40,8 @@ const TAPER_MAX: float = 13.0
 ## 根と小石を足す縁の、下の空きの高さ（下のとなりが空いているときだけ）。
 const ROOT_LENGTH := Vector2(0.3, 0.85)
 ## 巨木のセル（"wood"）の樹皮と、歩ける木肌（切り口・枝の上）の色。どのワールドでも木に見えるように共通。
+const LEAF_DARK := Color(0.26, 0.47, 0.22)
+const LEAF_LIGHT := Color(0.45, 0.66, 0.3)
 const BARK_DARK := Color("#54392a")
 const BARK_LIGHT := Color("#8a6446")
 const WOOD_DARK := Color("#a57a4d")
@@ -466,8 +468,8 @@ static func _color(
 		"wood":
 			return _wood_color(n, q, wv, out)
 		"leaf":
-			# 葉の茂み: どの面も葉の色。下ほど暗い
-			var leaf := style.top_color(0.45 + 0.4 * wv.y)
+			# 葉の茂み: どの面も葉の色（砂浜の世界でも緑）。下ほど暗い
+			var leaf := LEAF_DARK.lerp(LEAF_LIGHT, fine)
 			return leaf.darkened(0.05 if n.y > 0 else (0.18 if n.y == 0 else 0.34))
 		"ice":
 			return style.ice.lerp(style.ice.lightened(0.25), fine * 0.5)

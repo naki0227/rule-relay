@@ -13,22 +13,7 @@ func _nut_goal() -> void:
 	assert_true(await _cleared(), "the bell rang, the kit is on its stump, all at the goal")
 
 
-## 道 1: 子どもに D を投げ渡して切り株へ上げ、「投げる」を投げ渡す → 北の鐘を木の実で鳴らす。
-func test_nut_toss_the_kit_throws_its_nut() -> void:
-	director.classic_stages = false
-	await _enter(World4Stages.NUT_TOSS_ID)
-	await _walk_to(Vector3(-1.5, 0.0, -1.6), 0.3)
-	await _give_creature("kit", [_slot_of(RIGHT)], true)
-	assert_true(await _wait_wish("kit"), "the kit hopped onto its stump")
-	assert_eq(_creature("kit").facing, Vector2i(0, -1), "still facing north")
-	await _give_creature("kit", [_slot_of(THROW)], true)
-	assert_true(await _wait_until_rung("nut_bell"), "the nut rang the bell")
-	await _walk_to(Vector3(0.5, 0, -1.5))
-	await _walk_to(Vector3(0.5, 0, 2.5))
-	await _nut_goal()
-
-
-## 道 2: 子どもに D だけ投げ渡して切り株へ。発射台に S を単発で投げ渡して 1 マス押し、「投げる」を投げ渡す。
+## 前からの共通配置: 子どもに D だけ投げ渡して切り株へ。発射台に S を単発で投げ渡して 1 マス押し、「投げる」を投げ渡す。
 func test_nut_toss_push_the_launcher_into_line() -> void:
 	await _enter(World4Stages.NUT_TOSS_ID)
 	await _walk_to(Vector3(5.5, 0.0, -1.6), 0.3)

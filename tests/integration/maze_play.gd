@@ -84,3 +84,11 @@ func _leap_from(key: String, onto: Vector3) -> void:
 		await tree.physics_frame
 	_me().move_intent = Vector2.ZERO
 	assert_gt(_me().global_position.y, onto.y - 0.4, "leapt from %s to %s" % [key, onto])
+
+
+## MazeKit.spiral の棚を、1 段ずつ歩いて上がる（引数は同じ。radius は歩く半径）。
+func _climb_spiral(middle: Vector3, radius: float, at: float, turn: float, steps: Vector2i) -> void:
+	for i in steps.y - steps.x + 1:
+		var angle := deg_to_rad(at + turn * i)
+		var spot := middle + Vector3(cos(angle), 0, sin(angle)) * radius
+		await _walk_to(Vector3(spot.x, steps.x + i, spot.z), 0.5)

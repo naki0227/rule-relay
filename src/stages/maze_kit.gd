@@ -77,6 +77,25 @@ func shaft(x: int, z: int, radius: int, y0: int, y1: int) -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: carve(a, y0, b, a, y1, b))
 
 
+## 丸い壁に沿って巻き上がる棚。中心 middle（x, z）からの距離 ring.x〜ring.y、角度 at 度（0 = 東、90 = 南）から
+## 1 段ごとに turn 度ずつ回り、steps.x から steps.y の高さまで 1 段ずつ。厚み 2 なので、下の段の上も歩ける。
+func spiral(
+	middle: Vector2i, ring: Vector2, at: float, turn: float, steps: Vector2i, kind := "rock"
+) -> void:
+	var span := ceili(ring.y)
+	for a in range(-span, span + 1):
+		for b in range(-span, span + 1):
+			var far := Vector2(a, b).length()
+			if far < ring.x or far > ring.y:
+				continue
+			var angle := rad_to_deg(atan2(b, a))
+			for h in range(steps.x, steps.y + 1):
+				var off := absf(wrapf(angle - at - turn * (h - steps.x), -180.0, 180.0))
+				if off <= absf(turn) * 0.5 + 0.01:
+					var cell := Vector3i(middle.x + a, h, middle.y + b)
+					fill(cell.x, h - 2, cell.z, cell.x, h - 1, cell.z, kind)
+
+
 ## 葉の茂み（登れない飾り。まんなかの高さ y、半径 radius、厚みは半分）。もうあるマスには重ねない。
 func canopy(x: int, y: int, z: int, radius: int) -> void:
 	for a in range(-radius, radius + 1):

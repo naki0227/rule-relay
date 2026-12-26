@@ -17,7 +17,7 @@
   "w3_wind_path": "test_world3_playthroughs::test_wind_path_ride_the_gust_over_the_gap",
   "w3_gap_relay": "test_world3_playthroughs::test_gap_relay_launcher_keeps_the_bridge_up",
   "w3_cloud_corridor": "test_world3_corridor::test_cloud_corridor_signal_shuttles_and_the_nut",
-  "w4_nut_toss": "test_world4_playthroughs::test_nut_toss_the_kit_throws_its_nut",
+  "w4_nut_toss": "test_maze_w4_nut_toss::test_borrow_the_throw_back_and_shoot_the_home_bell",
   "w4_creature_ladder": "test_maze_w4_creature_ladder::test_around_the_bark_while_the_bunny_holds_the_root",
   "creature_nest": "test_open_islands_extra::test_creature_nest_gloves_for_the_kit_and_lifts_for_me",
   "w4_weight_plates": "test_forest_solo::test_only_one_heavy_is_enough_for_both_crossings",
