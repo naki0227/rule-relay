@@ -16,6 +16,10 @@ static func build(w: GameWorld, layout: NatureLayout) -> void:
 		var water := WaterVisual.new()
 		water.setup(spec)
 		w.add_child(water)
+	for spec in layout.falls:
+		var fall := FallVisual.new()
+		fall.setup(spec)
+		w.add_child(fall)
 	if w.terrain != null and w.terrain.cells.values().has("ice"):
 		var frost := IceFrost.new()
 		frost.terrain = w.terrain
