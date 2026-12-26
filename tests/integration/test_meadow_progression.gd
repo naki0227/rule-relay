@@ -34,66 +34,6 @@ func _rests_on(key: String) -> bool:
 	return (w.clear_snapshot(ids, ids).supported as PackedStringArray).has(key)
 
 
-func test_relay_recall_reuses_the_same_jump_in_the_other_cove() -> void:
-	await _enter(StageCatalog.RELAY_ID)
-	assert_false(_me().can(JUMP))
-	await _walk_to(Vector3(-3.5, 0, -0.6))
-	await _recall_all_from("bouncer")
-	assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 1)
-	assert_false(await _try_walk_to(Vector3(-5.5, 2, -3.8), 0.3, 120))
-	await _lift_up("bouncer", Vector3(-3.5, 0, -0.6), Vector3(-3.5, 2, -3.6))
-	await _route([Vector3(-3.5, 2, -9.5), Vector3(4.5, 2, -10.5)])
-	assert_false(
-		await _try_walk_to(Vector3(5.5, 4, -14.5), 0.3, 180), "a normal jump is not enough"
-	)
-	assert_eq(director.last_clear_text, "")
-	for n in range(3):
-		await _walk_to(Vector3(5.7, 2, float(-9 - n) + 0.5))
-		await _push_block("turn_lift", FORWARD)
-	assert_eq(_block("turn_lift").cell(), Vector3i(4, 2, -12))
-	await _route([Vector3(4.5, 2, -10.6), Vector3(4.5, 3, -11.5), Vector3(4.5, 4, -13.6)])
-	await _walk_into_goal()
-	assert_true(await _cleared())
-
-
-func test_relay_ride_live_repeater_and_recall_from_its_upper_lip() -> void:
-	await _enter(StageCatalog.RELAY_ID)
-	await _walk_to(Vector3(-3.5, 0, -0.5))
-	await _walk_to(Vector3(-3.5, 0, -1.5), 0.20)
-	var at := Vector3(-3.5, 2, -3.55)
-	for frame in 360:
-		var ready := _me().position.y >= 2.0
-		_face(at)
-		_me().move_intent = Vector2.UP * -1.0 if ready else Vector2.ZERO
-		if _me().position.z < -3.28:
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_gt(_me().position.y, 1.9)
-	assert_false(_me().can(JUMP), "the rising tile, not the player, still owns J")
-	await _walk_to(Vector3(-3.5, 2, -3.55))
-	await _recall_all_from("bouncer")
-	await _route([Vector3(-3.5, 2, -9.5), Vector3(4.5, 2, -10.5)])
-	# Two moves, then rising from the stone instead of moving it all the way to the cliff.
-	for n in range(2):
-		await _walk_to(Vector3(5.7, 2, float(-9 - n) + 0.5))
-		await _push_block("turn_lift", FORWARD)
-	await _walk_to(Vector3(4.5, 3, -10.5))
-	_lend(_block("turn_lift"), _slot_of(JUMP), SHOT)
-	w.press_action(JUMP)
-	var target := Vector3(4.5, 4, -13.6)
-	for frame in 110:
-		_face(target)
-		var moving := _me().position.y >= 3.8 and _me().position.z >= -13.45
-		_me().move_intent = Vector2(0, 1) if moving else Vector2.ZERO
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_gt(_me().position.y, 3.9)
-	assert_eq(_block("turn_lift").cell(), Vector3i(4, 2, -11))
-	await _walk_into_goal()
-	assert_true(await _cleared())
-
-
 func _steps_borrow() -> void:
 	await _walk_to(Vector3(-2.2, 0, 3.5))
 	w.interact(_creature("critter"))
@@ -275,25 +215,3 @@ func test_hill_cross_from_the_east_only_after_carving_the_bridge_weight() -> voi
 	assert_true(_rests_on("east_socket"))
 	await _walk_into_goal([Vector3(5.5, 4, -16.5), Vector3(6.5, 4, -22.5)])
 	assert_true(await _cleared())
-
-
-func test_relay_returned_jump_stays_strong_but_does_not_skip_the_second_side() -> void:
-	await _enter(StageCatalog.RELAY_ID)
-	await _walk_to(Vector3(-3.5, 0, -0.6))
-	await _recall_all_from("bouncer")
-	await _walk_to(Vector3(-3.5, 0, -1.5), 0.2)
-	_lend(_block("bouncer"), _slot_of(JUMP), SHOT)
-	w.press_action(JUMP)
-	await wait_physics_frames(3)
-	assert_true(_me().can(JUMP), "the lift returned J at the start of its jump")
-	w.press_action(JUMP)
-	var high := _me().position.y
-	var goal := _goal().get_center()
-	for frame in 110:
-		_face(goal)
-		_me().move_intent = Vector2(0, 1)
-		high = maxf(high, _me().position.y)
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_gt(high, 4.4, "high returned jump is still possible")
-	assert_eq(director.last_clear_text, "", "one chain from the first launch does not finish")

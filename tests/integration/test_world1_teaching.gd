@@ -39,14 +39,22 @@ func _shown(target: Node3D = null) -> PackedStringArray:
 # --- 1-2 みんなで回す: F で取り戻す ------------------------------------------------
 
 
-## F のほかに段へ上がる方法は無い（誰もジャンプを持たず、段は高さ 1 でも歩いては上がれない）。
-func test_relay_the_shelf_needs_a_jump_taken_with_f() -> void:
+## 立体迷路の配置でも、はねる台のそばで「取れる」と出て、F で取ると持て、慣れたら消える
+## （取らずに上がれないことは test_maze_relay_carry）。
+func test_relay_maze_teaches_taking_the_jump() -> void:
 	director.classic_stages = false
 	await _enter(RELAY)
+	await _attach_hud()
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "nobody starts with a jump")
-	assert_eq(w.ledger.world_vessels().size(), 0, "no jump lies on the ground")
-	assert_false(await _try_walk_to(Vector3(0.5, 1.0, -3.5), 0.4, 240), "the shelf is a wall")
-	assert_lt(_me().global_position.y, 0.5, "still on the ground")
+	await _walk_to(Vector3(-0.5, 0, 2))
+	assert_eq(_shown(), PackedStringArray(), "quiet on the way")
+	await _walk_to(Vector3(-4.5, 0, -13.5))
+	assert_eq(_shown(), PackedStringArray(["はねる台から一つだけの跳ぶ力を取れる"]))
+	assert_eq(hud.context_keys(), PackedStringArray(["F"]))
+	await _recall_all_from("bouncer")
+	assert_true(w.ledger.player_can(JUMP, _me().player_id), "took the jump with F")
+	_learn("recall")
+	assert_false(_shown().has("はねる台から一つだけの跳ぶ力を取れる"), "gone once learned")
 
 
 ## 台のジャンプを F で取ると、その枠が選ばれる。空になった台を狙っても「W を渡す」とは出ない

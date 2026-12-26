@@ -116,3 +116,30 @@ func _ride_up(key: String, onto: Vector3) -> void:
 		await tree.physics_frame
 	_me().move_intent = Vector2.ZERO
 	assert_gt(_me().global_position.y, onto.y - 0.3, "rode %s up onto %s" % [key, onto])
+
+
+## 高さを決めずに、x・z の点を順に歩く（らせんや斜面のように、1 段ずつ高さの変わる道）。最後に高さ y を確かめる。
+func _over(points: Array[Vector2], y: float) -> void:
+	for at in points:
+		var arrived := false
+		for i in 40:
+			if not get_failures().is_empty():
+				return
+			var here := Vector3(at.x, _me().global_position.y, at.y)
+			if await _try_walk_to(here, 0.35, 30):
+				arrived = true
+				break
+		if not arrived:
+			fail("could not walk over to %s (at %s)" % [at, _me().global_position])
+	assert_almost(_me().global_position.y, y, 0.6, "height at the end of the path")
+
+
+## 石が cell に止まるまで待つ（繰り返しの移動で滑らせたとき）。
+func _until_cell(key: String, cell: Vector3i, frames := 1500) -> bool:
+	var stone := _block(key)
+	for i in frames:
+		if stone.cell() == cell and stone.is_grounded() and not stone.is_moving_horizontally():
+			return true
+		await tree.physics_frame
+	print("    %s is at %s" % [key, stone.cell()])
+	return false
