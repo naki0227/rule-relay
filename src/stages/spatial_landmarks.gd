@@ -32,6 +32,33 @@ static func corn_row(stage: StageDef, start: Vector3, step: Vector3, count: int)
 			stage.spatial_landmarks.append(["corn_leaf", leaf])
 
 
+## 城の壁に掛けた藍の幕（金の縁と菱形）。at は幕の上の端の真ん中（壁の面の上）、out は壁の向き。
+static func cloth(stage: StageDef, at: Vector3, out: Vector3, size := Vector2(1.6, 4.0)) -> void:
+	var side := Vector3.UP.cross(out)
+	var turn := Basis(side, Vector3.UP, out)
+	var parts: Array[Array] = [
+		["cloth", Vector3(0, -size.y * 0.5, 0.06), Vector3(size.x, size.y, 0.06), 0.0],
+		["cloth_gold", Vector3(0, -0.06, 0.09), Vector3(size.x + 0.3, 0.14, 0.14), 0.0],
+		["cloth_gold", Vector3(0, -size.y + 0.12, 0.07), Vector3(size.x, 0.2, 0.07), 0.0],
+		["cloth_gold", Vector3(0, -size.y * 0.45, 0.07), Vector3(0.6, 0.6, 0.07), PI * 0.25],
+	]
+	for part in parts:
+		var basis := turn * Basis(Vector3.BACK, part[3] as float)
+		stage.spatial_landmarks.append(
+			[part[0], Transform3D(basis.scaled_local(part[2]), at + turn * (part[1] as Vector3))]
+		)
+
+
+## 天井から下がるつらら。at は付け根、length は長さ。
+static func icicle(stage: StageDef, at: Vector3, length: float) -> void:
+	model(
+		stage,
+		"icicle",
+		at - Vector3.UP * length * 0.5,
+		Vector3(length * 0.22, length, length * 0.22)
+	)
+
+
 static func build(parent: Node3D, stage: StageDef) -> void:
 	if stage.spatial_landmarks.is_empty():
 		return
@@ -67,6 +94,22 @@ static func _mesh(key: String) -> Mesh:
 	var tint := Color.WHITE
 	var taper := 0.0
 	match key:
+		"cloth":
+			return _box(Color("#2c4a94"))
+		"cloth_gold":
+			return _box(Color("#d9ab4e"))
+		"icicle":
+			var ice := CylinderMesh.new()
+			ice.radial_segments = 7
+			ice.rings = 1
+			ice.top_radius = 0.5
+			ice.bottom_radius = 0.02
+			ice.height = 1.0
+			var frost := StandardMaterial3D.new()
+			frost.albedo_color = Color("#bfe6f7")
+			frost.roughness = 0.2
+			ice.material = frost
+			return ice
 		"corn_stem":
 			tint = Color("#6b8832")
 			taper = 0.35
@@ -88,3 +131,12 @@ static func _mesh(key: String) -> Mesh:
 	material.albedo_color = tint
 	plant.material = material
 	return plant
+
+
+static func _box(tint: Color) -> Mesh:
+	var box := BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.9
+	box.material = material
+	return box

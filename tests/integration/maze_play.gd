@@ -40,6 +40,22 @@ func _leave_with(key: String, action: RuleAction.Kind, mode := SHOT) -> void:
 	await _lend(_block(key), _slot_of(action), mode)
 
 
+## 石に付いた札（禁止）を F で取る。ステージが付けた合図の力（取れない）は残る。
+func _take_sign(key: String) -> void:
+	var stone := _block(key)
+	for i in 300:
+		if not w.ledger.tokens_on(stone.entity_id).any(_is_sign):
+			return
+		if w.is_within_reach(stone):
+			w.interact(stone)
+		await tree.physics_frame
+	fail("could not take the sign from %s at %s" % [key, _me().global_position])
+
+
+static func _is_sign(t: RuleToken) -> bool:
+	return t.is_prohibition
+
+
 func _rests_on(key: String) -> bool:
 	var ids := PackedInt32Array([1])
 	return (w.clear_snapshot(ids, ids).supported as PackedStringArray).has(key)

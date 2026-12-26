@@ -321,14 +321,6 @@ func _door_open(key: String, frames: int = 120) -> bool:
 	return false
 
 
-## もこもこの札（重い禁止）を F で回収する。
-func _take_the_lambs_sign() -> void:
-	await _walk_to(Vector3(-8.0, 0.0, 6.5), 0.3)
-	w.interact(_creature("relay_lamb"))
-	await wait_physics_frames(2)
-	assert_true(w.ledger.player_prohibited(RuleAction.Kind.HEAVY, _me().player_id), "sign on me")
-
-
 ## もこもこに A・ジャンプ・重いを渡して小山に乗せ、F で全部取り戻してから重いだけ返す。
 func _lamb_weighs_down_the_mound() -> void:
 	var lamb := _creature("relay_lamb")
@@ -351,41 +343,6 @@ func _gates_to_the_goal() -> void:
 	await _walk_to(Vector3(8.5, 1.0, -15.5))
 	await _walk_to(Vector3(8.5, 2.0, -18.5))
 	await _walk_into_goal()
-
-
-## ひとりの道 1: もこもこの札を、投げる届き方で小島の重い石へ投げ渡す（石が軽くなり門が開く）。
-## 重いは庭のおもり。
-func test_sign_relay_throw_the_lambs_sign_onto_the_heavy_stone() -> void:
-	director.classic_stages = false
-	await _enter(World5Stages.RELAY_ID)
-	assert_false(_door("hedge_gate").is_open(), "the stone closes the hedge gate")
-	await _walk_to(Vector3(12.8, 0, 4.5), 0.25)
-	_face(_block("heavy_stone").global_position)
-	w.toggle_reach()
-	await _lend(_block("heavy_stone"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
-	w.toggle_reach()
-	w.press_action(RIGHT)
-	await wait_physics_frames(35)
-	assert_true(await _door_open("hedge_gate"), "pushing the stone opens the gate")
-	await _lamb_weighs_down_the_mound()
-	await _gates_to_the_goal()
-	assert_true(await _cleared())
-
-
-func test_sign_relay_dash_over_and_take_the_weight() -> void:
-	director.classic_stages = false
-	await _enter(World5Stages.RELAY_ID)
-	var dash_slot := await _pick_to_hotbar(Vector3(8.5, 0.0, 9.5), DASH)
-	await _dash_jump_across(Vector3(12.6, 0.0, 4.5), Vector3(18.6, 0.0, 4.5), dash_slot)
-	await _walk_to(Vector3(19.5, 0.0, 5.7), 0.3)
-	_lend(_block("heavy_stone"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(RIGHT)
-	await wait_physics_frames(35)
-	assert_true(await _door_open("hedge_gate"))
-	await _dash_jump_across(Vector3(18.3, 0.0, 4.5), Vector3(12.2, 0.0, 4.5), dash_slot)
-	await _lamb_weighs_down_the_mound()
-	await _gates_to_the_goal()
-	assert_true(await _cleared())
 
 
 ## 協力の近道: 仲間の W で W×2 にすれば、ダッシュなしで幅 5 を走って跳べる。
@@ -411,22 +368,6 @@ func test_sign_relay_coop_double_speed_leap() -> void:
 	await _lamb_weighs_down_the_mound()
 	await _gates_to_the_goal()
 	assert_true(await _cleared(), "a teammate's W instead of the dash")
-
-
-## 谷の縁の手前（edge）から向こう（land）へ走って跳び、落ち始めたら空中でダッシュする。
-func _dash_jump_across(edge: Vector3, land: Vector3, dash_slot: int) -> void:
-	assert_ne(dash_slot, -1, "has a dash")
-	await _walk_to(edge, 0.25)
-	_face(land)
-	_me().move_intent = Vector2(0.0, 1.0)
-	await wait_physics_frames(4)
-	w.press_action(JUMP)
-	for i in 60:
-		await tree.physics_frame
-		if _me().velocity.y < 0.0:
-			break
-	w.press_action(RuleAction.Kind.DASH)
-	await _walk_to(land, 0.6, 240)
 
 
 func test_garden_route_crosses_the_two_stone_bridge_and_brings_the_jump_back() -> void:

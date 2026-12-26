@@ -7,6 +7,9 @@ extends RefCounted
 ## 掘るときに「空まで」を表す高さ。
 const SKY := 60
 
+## 上面も側面も断面も、同じ素材のまま見せる種類（巨木・葉・石積み・屋根）。ほかの岩は上面だけ草や砂になる。
+const WHOLE: Array[String] = ["wood", "leaf", "brick", "slate"]
+
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。
 var grass_from := 0
 
@@ -125,6 +128,95 @@ func canopy(x: int, y: int, z: int, radius: int) -> void:
 				var tier := floori(absi(c) / 2.0) * 2  # 2 段ずつ同じ形（当たり判定の箱を減らす）
 				if a * a + b * b + tier * tier * 5 <= radius * radius + 1 and not _cells.has(cell):
 					fill(cell.x, cell.y, cell.z, cell.x, cell.y, cell.z, "leaf")
+
+
+# --- 城の部品 -----------------------------------------------------------------
+
+
+## 胸壁。(x0, z0) から (x1, z1) への 1 列に、低い壁 rail 段（上に物が落ちない縁）と、
+## 1 マスおきの歯（高さ tall）を立てる。y は歩く床の高さ。
+func battlement(
+	x0: int, z0: int, x1: int, z1: int, y: int, rail := 1, tall := 1, kind := "brick"
+) -> void:
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			var top := y + rail - 1 + (tall if posmod(x + z, 2) == 0 else 0)
+			if top >= y:
+				fill(x, y, z, x, top, z, kind)
+
+
+## アーチの門・廊下。床の高さ y から height の高さまで掘り、上の角を残して丸く見せる。
+## 通り抜ける向きが東西なら through_x = true（幅は z の向き）。
+func arch(
+	x0: int, z0: int, x1: int, z1: int, y: int, height: int, through_x := false, kind := "brick"
+) -> void:
+	carve(x0, y, z0, x1, y + height - 1, z1)
+	var width := (z1 - z0 if through_x else x1 - x0) + 1
+	var curve := PackedInt32Array([1])
+	if width >= 5:
+		curve = PackedInt32Array([2, 1]) if width < 9 else PackedInt32Array([3, 2, 1, 1])
+	for i in curve.size():
+		var row := y + height - 1 - i
+		var in_far := curve[i] - 1
+		if through_x:
+			fill(x0, row, z0, x1, row, z0 + in_far, kind)
+			fill(x0, row, z1 - in_far, x1, row, z1, kind)
+		else:
+			fill(x0, row, z0, x0 + in_far, row, z1, kind)
+			fill(x1 - in_far, row, z0, x1, row, z1, kind)
+
+
+## 細い窓の並び。at から along ごとに count 個、壁を into の向きへ depth マス掘る（高さ tall、幅 1）。
+func windows(
+	at: Vector3i, along: Vector3i, count: int, into: Vector3i, depth := 1, tall := 2
+) -> void:
+	for i in count:
+		var a := at + along * i
+		var b := a + into * (depth - 1) + Vector3i(0, tall - 1, 0)
+		var low := a.min(b)
+		var high := a.max(b)
+		carve(low.x, low.y, low.z, high.x, high.y, high.z)
+
+
+## 丸い塔。y0 から床の高さ y1 まで積み、まわりに 1 マス張り出した胸壁を付ける。
+## roof が正なら、胸壁の内側に藍色のとんがり屋根（高さ roof。上には立てない飾り）。
+func tower(x: int, z: int, radius: int, y0: int, y1: int, roof := 0) -> void:
+	column(x, z, radius, y0, y1 - 1, "brick")
+	column(x, z, radius + 1, y1 - 2, y1 - 1, "brick")
+	if roof == 0:
+		for at in arc(Vector2i(x, z), Vector2(radius + 0.4, radius + 1.4)):
+			fill(
+				at.x, y1, at.y, at.x, y1 + (1 if posmod(at.x + at.y, 2) == 0 else 0), at.y, "brick"
+			)
+		return
+	column(x, z, radius + 1, y1, y1, "slate")
+	for i in roof:
+		column(x, z, roundi(radius * (1.0 - float(i) / roof)), y1 + 1 + i, y1 + 1 + i, "slate")
+
+
+## 中心 middle のまわりの輪（距離 ring.x〜ring.y）のうち、角度 from〜to 度（0 = 東、90 = 南）のマス。
+func arc(middle: Vector2i, ring: Vector2, from := 0.0, to := 360.0) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var span := ceili(ring.y)
+	for a in range(-span, span + 1):
+		for b in range(-span, span + 1):
+			var far := Vector2(a, b).length()
+			if far >= ring.x and far <= ring.y:
+				var turn := fposmod(rad_to_deg(atan2(b, a)) - from, 360.0)
+				if to - from >= 360.0 or turn <= to - from:
+					result.append(middle + Vector2i(a, b))
+	return result
+
+
+## arc のマスを、y0〜y1 の高さで積む・掘る。
+func arc_fill(cells: Array[Vector2i], y0: int, y1: int, kind := "rock") -> void:
+	for at in cells:
+		fill(at.x, y0, at.y, at.x, y1, at.y, kind)
+
+
+func arc_carve(cells: Array[Vector2i], y0: int, y1: int) -> void:
+	for at in cells:
+		carve(at.x, y0, at.y, at.x, y1, at.y)
 
 
 func _disc(x: int, z: int, radius: int, each: Callable) -> void:
@@ -251,6 +343,7 @@ static func clear(stage: StageDef, loadout: Array[RuleAction.Kind]) -> void:
 	stage.start_inventory.clear()
 	stage.hint_spots.clear()
 	stage.annex_cells.clear()
+	stage.spatial_landmarks.clear()
 	stage.terrain_boxes = []
 	stage.mechanisms = MechanismSpecs.new()
 	stage.nature = NatureLayout.new()
@@ -307,8 +400,8 @@ static func _same(left: Dictionary, from: Vector3i, to: Vector3i, kind: String) 
 
 
 func _kind(cell: Vector3i, under_sky: bool) -> String:
-	if _cells[cell] in ["wood", "leaf"] and not _paint.has(cell):
-		return _cells[cell]  # 巨木は中まで木（切り口も洞も樹皮に見せる）
+	if _cells[cell] in WHOLE and not _paint.has(cell):
+		return _cells[cell]  # 巨木は中まで木、城は中まで石積み（切り口も洞も同じ素材に見せる）
 	if _cells.has(cell + Vector3i.UP):
 		return "rock"
 	if _paint.has(cell):
