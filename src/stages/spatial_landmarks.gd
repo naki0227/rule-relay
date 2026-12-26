@@ -94,6 +94,12 @@ static func _mesh(key: String) -> Mesh:
 	var tint := Color.WHITE
 	var taper := 0.0
 	match key:
+		"blossom_a":
+			return _blossom(Color("#f7a9c8"))
+		"blossom_b":
+			return _blossom(Color("#fff3f7"))
+		"blossom_c":
+			return _blossom(Color("#c9a4ee"))
 		"cloth":
 			return _box(Color("#2c4a94"))
 		"cloth_gold":
@@ -131,6 +137,20 @@ static func _mesh(key: String) -> Mesh:
 	material.albedo_color = tint
 	plant.material = material
 	return plant
+
+
+## 生け垣に咲く花（丸い花びらを低い半球で見せる）。
+static func _blossom(tint: Color) -> Mesh:
+	var petals := SphereMesh.new()
+	petals.radius = 0.5
+	petals.height = 0.6
+	petals.radial_segments = 7
+	petals.rings = 3
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.9
+	petals.material = material
+	return petals
 
 
 static func _box(tint: Color) -> Mesh:

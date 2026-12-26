@@ -219,6 +219,24 @@ func arc_carve(cells: Array[Vector2i], y0: int, y1: int) -> void:
 		carve(at.x, y0, at.y, at.x, y1, at.y)
 
 
+## 生け垣（"leaf"）の外から見える横の面に、花を散らす（share は面ごとの割合）。形ができてから呼ぶ。
+func blossoms(stage: StageDef, share := 0.16) -> void:
+	for cell: Vector3i in _cells.keys():
+		if _cells[cell] != "leaf":
+			continue
+		for out: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
+			var roll := posmod(
+				cell.x * 7919 + cell.y * 5167 + cell.z * 3571 + out.x * 97 + out.z * 41, 1009
+			)
+			if roll > share * 1009.0 or _cells.has(cell + out):
+				continue
+			var spread := Vector3(out.z, 0, out.x) * (float(roll % 7) - 3.0) * 0.1
+			var at := Vector3(cell) + Vector3(0.5, 0.25 + float(roll % 5) * 0.12, 0.5)
+			at += Vector3(out) * 0.36 + spread
+			var key := ["blossom_a", "blossom_b", "blossom_c"][roll % 3] as String
+			SpatialLandmarks.model(stage, key, at, Vector3.ONE * (0.26 + float(roll % 4) * 0.05))
+
+
 func _disc(x: int, z: int, radius: int, each: Callable) -> void:
 	for a in range(-radius, radius + 1):
 		for b in range(-radius, radius + 1):
