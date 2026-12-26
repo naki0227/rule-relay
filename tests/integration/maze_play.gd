@@ -217,3 +217,16 @@ func _recall_lent(key: String, action: RuleAction.Kind) -> void:
 			w.interact(_block(key))
 		await tree.physics_frame
 	fail("could not take %s back from %s" % [RuleAction.Kind.keys()[action], key])
+
+
+## かばんの中の力をホットバーの空きへ出す。
+func _to_hotbar(action: RuleAction.Kind) -> void:
+	for v in w.ledger.inventory_vessels(_me().player_id):
+		if w.ledger.token(v.token_id).action == action:
+			assert_true(w.ledger_actions.move_to_hotbar(v.id, _free_slot()), "in hand")
+
+
+## ホットバーの力をかばんへしまう（重い・浮くなど、手にあると自分に効く力を休ませる）。
+func _to_inventory(action: RuleAction.Kind) -> void:
+	var v := w.ledger.hotbar_vessel(_slot_of(action), _me().player_id)
+	assert_true(w.ledger_actions.move_to_inventory(v.id), "in the bag")

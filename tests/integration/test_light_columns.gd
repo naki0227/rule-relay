@@ -53,7 +53,12 @@ func test_every_stage_with_bells_to_ring_gets_the_columns() -> void:
 
 func test_a_choice_extinguishes_both_columns_but_only_one_bell_rings() -> void:
 	director.classic_stages = false
-	await _enter(World6Stages.MIST_ID)
+	# 「どちらかの鐘」で済む、立体迷路より前の「霧の段丘」の配置を、検査用のステージとして開く
+	StageCatalog.test_stages["either_bell"] = World6Stages.misty_terraces
+	StageCatalog.layouts["either_bell"] = RidgeLayouts.mist
+	await _enter("either_bell")
+	StageCatalog.test_stages.erase("either_bell")
+	StageCatalog.layouts.erase("either_bell")
 	assert_eq(_beams().size(), 2)
 	for beam in _beams():
 		assert_true(beam.column.shown)

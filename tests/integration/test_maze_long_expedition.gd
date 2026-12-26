@@ -25,12 +25,6 @@ func _wait_raft(done: Callable) -> void:
 
 
 ## かばんに入った力を、空いた枠へ出して使えるようにする。
-func _to_hotbar(action: RuleAction.Kind) -> void:
-	for v in w.ledger.inventory_vessels(_me().player_id):
-		if w.ledger.token(v.token_id).action == action:
-			assert_true(w.ledger_actions.move_to_hotbar(v.id, _free_slot()), "in hand")
-
-
 func _west() -> void:
 	await _board_the_raft()
 	# 左と前を両方貸すと、岩山にそって角を曲がる

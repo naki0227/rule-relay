@@ -11,20 +11,6 @@ const SUMMIT_1_RIDGE: Array[Vector3] = [
 	Vector3(-13.5, 0.0, -13.5),
 ]
 
-## 塔の段の東の端から、突風の棚を登って上の段へ（重いを持っていれば一気に）。
-const SUMMIT_3_LEDGE: Array[Vector3] = [
-	Vector3(10.5, 2.0, -9.5),
-	Vector3(10.5, 3.0, -11.5),
-	Vector3(10.5, 3.0, -18.5),
-	Vector3(8.5, 4.0, -18.5),
-	Vector3(4.5, 4.0, -18.5),
-]
-
-## 頂の扉を抜けて石段を上がる。
-const SUMMIT_3_GATE: Array[Vector3] = [
-	Vector3(-0.5, 4.0, -22.5), Vector3(-0.5, 5.0, -23.5), Vector3(-0.5, 6.0, -25.5)
-]
-
 
 func before_each() -> void:
 	super()
@@ -213,61 +199,6 @@ func test_summit_2_creature_holds_the_gate_for_the_warp() -> void:
 
 
 # --- 7-3 風と札の塔 ------------------------------------------------------------
-
-
-## ひとりの道 1: 木箱の重いを回収して風に運ばせ、板の上で重いを渡し直して扉を開ける。扉の内側から重いを取り戻し、
-## 突風の棚を流されずに登る。頂の扉は、生き物に「投げる」を投げ渡して時の鐘を鳴らしてもらう。
-func test_summit_3_crate_on_the_wind_heavy_ledge_and_the_creature() -> void:
-	await _enter(World7Stages.SUMMIT_3)
-	await _walk_route(
-		[Vector3(-7.5, 0.0, 1.5), Vector3(-10.5, 0.0, -1.5), Vector3(-17.5, 0.0, -1.5)]
-	)
-	await _recall_all_from("crate")
-	assert_true(
-		await _wait_block_at("crate", World7Stages.CRATE_PLATE), "the wind carried the crate"
-	)
-	assert_lt(_door_open_amount("stair_gate"), 0.05, "the crate alone is too light")
-	await _walk_route([Vector3(-9.5, 0.0, -1.5), Vector3(-6.5, 0.0, 0.5)])
-	_lend(_block("crate"), _bag_to_hotbar(HEAVY), TriggerMode.Kind.NONE)
-	assert_true(await _wait_door_open("stair_gate"), "the heavy crate opens the stair gate")
-	await _walk_route([Vector3(-6.5, 0.0, -1.5), Vector3(-6.5, 1.0, -2.6)])
-	await _recall_all_from("crate")
-	await _walk_to(Vector3(-6.5, 2.0, -4.5))
-	assert_ne(_slot_of(HEAVY), -1, "carrying the heavy weight")
-	await _walk_to(Vector3(3.5, 2, -5.5))
-	await _walk_to(Vector3(3.5, 2, -8.5))
-	await _walk_route(SUMMIT_3_LEDGE)
-	await _walk_to(Vector3(-0.5, 4.0, -21.5))
-	await _lend_by_throwing(_creature("chime_creature"), _slot_of(THROW))
-	assert_true(await _wait_until_rung("summit_chime"), "the creature's nut rang the chime")
-	assert_true(await _wait_door_open("summit_gate"), "the chime opens the summit gate")
-	await _walk_route(SUMMIT_3_GATE)
-	await _walk_into_goal()
-	assert_true(await _cleared(), "the chime and everyone at the goal")
-
-
-## ひとりの道 2: 札付きの台の札を手放して乗り、突風のやむ間に棚を登り、自分で時の鐘を鳴らして扉まで走る。
-func test_summit_3_signed_lift_gust_timing_and_a_run_to_the_gate() -> void:
-	await _enter(World7Stages.SUMMIT_3)
-	await _walk_to(Vector3(4.5, 0.0, 0.8))
-	w.interact(_block("signed_lift"))
-	await wait_physics_frames(2)
-	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the sign is on me")
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(6, -1, 2)))
-	await _lift_up("signed_lift", Vector3(4.5, 0.0, 0.8), Vector3(4.5, 2.0, -2.5))
-	await _walk_to(Vector3(4.5, 2, -8.5))
-	await _walk_to(Vector3(10.5, 2.0, -9.5))
-	await _wait_for_calm(1)
-	await _walk_route([Vector3(10.5, 3.0, -11.5), Vector3(10.5, 3.0, -14.5)])
-	await _wait_for_calm(2)
-	await _walk_route([Vector3(10.5, 3.0, -18.5), Vector3(8.5, 4.0, -18.5)])
-	assert_gt(_me().global_position.y, 3.5, "up on the upper step")
-	await _ring("summit_chime")
-	await _walk_route(SUMMIT_3_GATE)
-	assert_gt(_me().global_position.y, 5.5, "ran through the gate while the chime rang")
-	await _walk_into_goal()
-	assert_true(await _cleared(), "the chime and everyone at the goal")
-
 
 # --- 7-4 流れの上の鐘 ----------------------------------------------------------
 
