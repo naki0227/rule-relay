@@ -14,7 +14,7 @@
   "w3_dash_beach": "test_maze_w3_dash_beach::test_a_flying_stone_opens_the_stump",
   "w3_shuttle_cove": "test_maze_w3_shuttle_cove::test_the_pier_rock_is_a_second_boat",
   "floating_isles": "test_maze_floating_isles::test_take_the_throw_back_from_inside",
-  "w3_wind_path": "test_world3_playthroughs::test_wind_path_ride_the_gust_over_the_gap",
+  "w3_wind_path": "test_maze_w3_wind_path::test_stop_the_stone_then_let_it_go",
   "w3_gap_relay": "test_world3_playthroughs::test_gap_relay_launcher_keeps_the_bridge_up",
   "w3_cloud_corridor": "test_world3_corridor::test_cloud_corridor_signal_shuttles_and_the_nut",
   "w4_nut_toss": "test_world4_playthroughs::test_nut_toss_the_kit_throws_its_nut",

@@ -3,64 +3,10 @@ extends "res://tests/integration/world_playing.gd"
 ## どのステージも、ひとりの道を 2 通り通す（協力の道は test_world34_coop.gd、関所と詰みは
 ## test_world3_probes.gd）。操作はプレイヤーと同じで、瞬間移動しない。部品は world_playing.gd。
 
-const GUST_AT := Vector3(-1.5, 0.5, -2.5)
-const CROSSWIND_AT := Vector3(-9.0, 0.5, -3.0)
-
 
 func before_each() -> void:
 	super()
 	director.classic_stages = false
-
-
-# --- 3-4 風の通り道 ---------------------------------------------------------------
-
-
-## 北の島で、うさぎに D とジャンプを渡して見晴らしへ上げ、取り戻して丘の窪みへ。
-func _wind_bunny_and_goal() -> void:
-	await _walk_to(Vector3(3.5, 0.0, -6.5), 0.25)
-	var crate := _block("wind_box")
-	_lend(crate, _slot_of(FORWARD), TriggerMode.Kind.SINGLE_SHOT)
-	await _fire(FORWARD)
-	for tick in 1200:
-		if crate.cell() == Vector3i(4, 0, -12):
-			break
-		await tree.physics_frame
-	assert_eq(crate.cell(), Vector3i(4, 0, -12), "the wind repairs the step")
-	await _walk_to(Vector3(3.5, 0.0, -10.5), 0.4)
-	await _give_creature("bunny", [_slot_of(RIGHT), _slot_of(JUMP)])
-	assert_true(await _wait_wish("bunny"), "the bunny hopped up to its lookout")
-	await _walk_to(Vector3(5.5, 0.0, -10.5), 0.3)
-	await _recall_creature("bunny")
-	await _walk_into_goal(
-		[Vector3(-3.5, 0.0, -9.5), Vector3(-3.5, 1.0, -10.5), Vector3(-3.5, 2.0, -12.5)]
-	)
-	assert_true(await _cleared(), "the bunny is on its lookout and everyone is at the goal")
-
-
-## 追い風の道: 吹き始めるのを待って、風の中を走って幅 5 を跳ぶ。
-func test_wind_path_ride_the_gust_over_the_gap() -> void:
-	await _enter(World3Stages.WIND_PATH_ID)
-	await _walk_to(Vector3(-1.5, 0.0, 2.5), 0.25)
-	assert_true(await _wait_wind(GUST_AT, false), "calm")
-	assert_true(await _wait_wind(GUST_AT, true), "the gust starts")
-	assert_true(
-		await _run_and_jump(
-			Vector3(-1.5, 0.0, 2.5), Vector3(-1.5, 0.0, 0.2), Vector3(-1.5, 0.0, -6.5)
-		),
-		"the tailwind carried me over the gap of 5"
-	)
-	await _wind_bunny_and_goal()
-
-
-## 横風の橋: 西の橋の手前で、横風が止むのを待ってから渡る。
-func test_wind_path_cross_the_bridge_between_gusts() -> void:
-	await _enter(World3Stages.WIND_PATH_ID)
-	await _walk_to(Vector3(-9.0, 0.0, 0.6), 0.2)
-	assert_true(await _wait_wind(CROSSWIND_AT, true), "a crosswind")
-	assert_true(await _wait_wind(CROSSWIND_AT, false), "it stops")
-	await _walk_to(Vector3(-9.0, 0.0, -6.5), 0.35, 300)
-	await _walk_to(Vector3(-5.5, 0.0, -8.5))
-	await _wind_bunny_and_goal()
 
 
 # --- 3-5 谷越えリレー -------------------------------------------------------------
