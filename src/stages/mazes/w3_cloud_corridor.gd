@@ -1,5 +1,5 @@
 extends RefCounted
-## 雲の回廊（3-6）のソロ配置: 二階建ての長い回廊。下の階を水路の舟で北へ、上の階を歩いて南へ戻る。
+## 雲の回廊（3-6）のソロ配置: 海に立つ、二階建ての白い石の回廊の遺跡。下の階を水路の舟で北へ、上の階を歩いて南へ戻る。
 ## 考え方と解き方は docs/stage-redesign/w3-6-w3-cloud-corridor.md。
 ##
 ## 段: 0 = 下の雲、4 = 下の階（舟と船着き場。水路のわきは 5）、12 = 上の階と旗。旗は出発点の真上に見える。
@@ -31,6 +31,7 @@ func _build(stage: StageDef) -> void:
 	_north_hall(stage)
 	_upper(stage)
 	_creature(stage)
+	_ruin()
 	m.finish(stage)
 	stage.spawn_points = CampaignKit.spawns(Vector3(-2.0, DOCK, 16.5))
 	stage.checkpoints = [
@@ -52,18 +53,13 @@ func _shell() -> void:
 	m.crag(0, 14, 7, 6, -1, DOCK, 0)
 	m.crag(0, -21, 9, 9, -1, UPPER, 0)
 	m.fill(-7, -1, -14, 8, UPPER - 1, 9)
-	# 壁を波うたせる控え壁
-	for z in range(-12, 9, 6):
-		m.fill(-9, -1, z, -8, UPPER - 4, z + 1)
-		m.fill(9, -1, z, 10, UPPER - 4, z + 1)
 	# 下の階。水路のわきは船着き場より 1 段高い
 	m.carve(-5, DOCK + 1, -13, 6, UPPER - 3, 9)
-	# 雲の見えるアーチ
-	for z in range(-10, 8, 6):
-		m.carve(-9, DOCK + 1, z, -6, DOCK + 3, z + 2)
-		m.carve(7, DOCK + 1, z, 10, DOCK + 3, z + 2)
-		m.carve(-9, DOCK + 4, z + 1, -6, DOCK + 4, z + 1)
-		m.carve(7, DOCK + 4, z + 1, 10, DOCK + 4, z + 1)
+	# 海の見える丸いアーチの列
+	for z in range(-12, 7, 6):
+		for i in 3:
+			m.carve(-9, DOCK + 1, z + i, -6, DOCK + 4 - i, z + 4 - i)
+			m.carve(7, DOCK + 1, z + i, 10, DOCK + 4 - i, z + 4 - i)
 
 
 ## 幅 2 の水路と舟 2 そう。舟は鐘の音が聞こえるあいだだけ北へ進み、北の端まで行くと落ちて元へ戻る。
@@ -118,17 +114,6 @@ func _upper(stage: StageDef) -> void:
 	m.isle(0, 7, 6, 3, UPPER + 1, 3)
 	m.fill(-3, UPPER - 2, 5, 3, UPPER - 1, 5)
 	m.carve(-7, UPPER, 5, 7, SkyKit.SKY, 5)
-	# くずれた列柱
-	for at: Vector3i in [
-		Vector3i(-7, 3, -9),
-		Vector3i(7, 4, -9),
-		Vector3i(-7, 2, -3),
-		Vector3i(7, 3, -3),
-		Vector3i(-8, 4, -20),
-		Vector3i(8, 3, -20),
-		Vector3i(6, 5, -27)
-	]:
-		m.fill(at.x, UPPER - 1, at.z, at.x + 1, UPPER + at.y, at.z + 1)
 	VariantKit.launcher(stage, "launcher", Vector3i(-3, UPPER, -21), Vector3i(0, 0, 1))
 	CampaignKit.stone(stage, "deck_stone", Vector3i(-2, UPPER, -5))
 	# 橋は下の階の床がせり上がった壁。鐘の列（x = 2）の東
@@ -148,3 +133,95 @@ func _creature(stage: StageDef) -> void:
 		stage, "cloud_wish", Vector3(4.5, UPPER, -22.5), Creature.MODEL_WISH, [], "木の実"
 	)
 	child.nest_throw_direction = Vector2i.DOWN
+
+
+# --- 遺跡の飾り（道・玉の通り道・穴の幅は変えない） -----------------------------
+
+
+func _ruin() -> void:
+	_cornice()
+	_colonnade()
+	_arch(-28, -4, 6, UPPER, 7, 99)
+	_arch(-7, -7, 8, UPPER, 7, 1)
+	# 正面の門。出発の広場から、旗の下に見える
+	_arch(10, -6, 7, DOCK, 7, 99)
+	_piers()
+
+
+## 上の階のふちの張り出し。ところどころ欠けている。穴（z = -18〜-10 と 0〜4）には張り出さない。
+func _cornice() -> void:
+	for z in range(-9, 10):
+		if z in [0, 1, 2, 3, 4]:
+			continue
+		for side: int in [-1, 1]:
+			if side > 0 and z < 0:
+				continue  # 東の船着き場の空をふさがない
+			var x := -8 if side < 0 else 9
+			if posmod(z, 5) > 0:
+				m.fill(x, UPPER - 1, z, x, UPPER - 1, z)
+	# 北の広間は、丸い壁に半分うまった柱と、柱の頭をつなぐ輪
+	for x in range(-11, 12):
+		for z in range(-32, -18):
+			var r := Vector2(x, z + 21).length()
+			var a := rad_to_deg(atan2(float(z + 21), float(x)))
+			if r > 8.5 and r <= 10.6 and posmod(roundi(a), 47) > 9:
+				m.fill(x, UPPER - 2, z, x, UPPER - 1, z)
+	for i in 8:
+		var a := deg_to_rad(8.0 - 28.0 * i)
+		m.column(roundi(cos(a) * 9.5), -21 + roundi(sin(a) * 9.5), 1, 0, UPPER - 2)
+
+
+## 折れた丸い柱。高さをそろえず、まっすぐなのは一部だけ。
+func _colonnade() -> void:
+	# [x, z, 足もと, 高さ, 頭があるか]
+	for post: Array in [
+		[-7, -20, UPPER, 5, false],
+		[8, -20, UPPER, 6, true],
+		[8, -25, UPPER, 3, false],
+		[-7, -3, UPPER, 2, false],
+		[8, -2, UPPER, 5, true],
+		[-6, 8, UPPER, 4, true],
+		[7, 8, UPPER, 6, true],
+		[6, 14, DOCK, 5, true],
+		[4, 18, DOCK, 2, false],
+	]:
+		_post(post[0], post[1], post[2], post[3], post[4])
+	# 下の階の広間を支える柱と、外のアーチのあいだの柱
+	for z in range(-7, 9, 6):
+		m.column(-4, z, 1, DOCK + 1, DOCK + 4)
+	for z in range(-13, 10, 6):
+		m.column(-9, z, 1, -1, DOCK + 5)
+		m.fill(-10, DOCK + 5, z - 1, -8, DOCK + 5, z + 1, "grass")
+		if z not in [-7, -1]:
+			m.column(10, z, 1, -1, DOCK + 5)
+			m.fill(9, DOCK + 5, z - 1, 11, DOCK + 5, z + 1, "grass")
+	# 倒れた柱
+	m.fill(-14, 0, -9, -13, 1, -4)
+	m.fill(-14, 0, -2, -13, 1, -1)
+	m.fill(12, 0, 6, 13, 1, 9)
+
+
+func _post(x: int, z: int, foot: int, height: int, whole: bool) -> void:
+	m.fill(x - 1, foot, z - 1, x + 1, foot, z + 1, "grass")
+	m.column(x, z, 1, foot, foot + height - 1, "grass")
+	if whole:
+		m.fill(x - 1, foot + height, z - 1, x + 1, foot + height, z + 1, "grass")
+
+
+## 東西の柱 2 本と、そのあいだの丸いアーチ。x が broken を越えた所から崩れて無い。
+func _arch(z: int, x0: int, x1: int, foot: int, height: int, broken: int) -> void:
+	_post(x0, z, foot, height, true)
+	_post(x1, z, foot, height if broken > x1 else 3, broken > x1)
+	for x in range(x0 - 1, mini(x1 + 1, broken) + 1):
+		var side := mini(x - x0, x1 - x)
+		var under := foot + height + clampi((side + 1) / 2, 0, 3)
+		m.fill(x, under, z, x, foot + height + 3, z + 1, "grass")
+
+
+## 海へ続いていた水道橋の跡。島の外に、だんだん低くなって立つ。
+func _piers() -> void:
+	for pier: Array in [[19, -15, 8], [25, -17, 6], [-20, -2, 5]]:
+		m.column(pier[0], pier[1], 2, -6, 0)
+		m.column(pier[0], pier[1], 1, 0, pier[2])
+		if pier[2] > 4:
+			m.fill(pier[0] - 2, pier[2], pier[1] - 1, pier[0] + 2, pier[2] + 1, pier[1] + 1)
