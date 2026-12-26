@@ -1,14 +1,16 @@
 class_name BrickMesher
 extends RefCounted
-## 石積みの面を作る（TerrainMesher の "brick" と "slate"。W5 札の城）。当たり判定は箱のまま、見た目だけ。
+## 石積みの面を作る（TerrainMesher の "brick"・"slate"・"frost"。W5 札の城）。当たり判定は箱のまま、見た目だけ。
 
-## 城の石積み（"brick"）と、屋根の石板（"slate"）。目地の奥に、1 段ごとに半分ずらした石を並べる。
+## 城の石積み（"brick"）と、屋根の石板（"slate"）と、切り出した氷（"frost"。すべらない）。目地の奥に、1 段ごとに半分ずらした石を並べる。
 ## どのワールドでも城に見えるように色は共通。壁は青みの灰、床は暖かい敷石、屋根は藍。
 const KINDS := {
 	"brick":
 	[Color("#6d7084"), Color("#a3a5b2"), Color("#a08f7d"), Color("#c0ae8d"), Color("#3f4152")],
 	"slate":
 	[Color("#2b3d72"), Color("#48619f"), Color("#2f437b"), Color("#4a63a3"), Color("#1d2a50")],
+	"frost":
+	[Color("#8fc6e0"), Color("#b9e2f0"), Color("#a3cfe9"), Color("#e6f6fb"), Color("#5f9cc0")],
 }
 ## 目地の深さと、石のまわりの目地の幅の半分（m）。
 const MORTAR_DEPTH: float = 0.06
