@@ -45,7 +45,10 @@ class WindSpec:
 
 ## 水。セルの範囲が水で満ち、その下には何も無い（底なし。沈んだら落ちたのと同じ）。
 ## current が ZERO でなければ、水の中のものを current_speed（m/秒）で流す。
+## liquid が &"poison"（毒の沼）・&"lava"（溶岩）なら、人と生き物は泳ぐ・浮くを持っていても落ちたのと同じ。
+## 石だけは水と同じで、浮くを貸せば浮いて足場や筏になる。底があり（min_cell.y）、下に洞くつを作れる。
 class WaterSpec:
+	var liquid: StringName = &"water"
 	var min_cell: Vector3i
 	var max_cell: Vector3i
 	var current: Vector3i = Vector3i.ZERO
@@ -67,7 +70,10 @@ class WaterSpec:
 	func contains(p: Vector3) -> bool:
 		if p.x < min_cell.x or p.x >= max_cell.x + 1 or p.z < min_cell.z or p.z >= max_cell.z + 1:
 			return false
-		return p.y < surface_y()
+		return p.y < surface_y() and (not is_deadly() or p.y >= min_cell.y)
+
+	func is_deadly() -> bool:
+		return liquid != &"water"
 
 	## 流れの速さ（m/秒）。
 	func flow() -> Vector3:
@@ -143,7 +149,7 @@ func problems(terrain_boxes: Array) -> PackedStringArray:
 			errors.append("current direction must be north, south, east or west")
 		if spec.current != Vector3i.ZERO and spec.current_speed <= 0.0:
 			errors.append("current speed must be positive")
-		if _has_ground_under(spec, terrain_boxes):
+		if not spec.is_deadly() and _has_ground_under(spec, terrain_boxes):
 			errors.append("water must be bottomless (terrain found under the water)")
 	return errors
 

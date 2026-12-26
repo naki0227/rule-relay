@@ -82,7 +82,7 @@ static func _creature(w: GameWorld, field: NatureField, c: Creature) -> void:
 	if water != null:
 		push += water.flow()
 		var swims := BodyTraits.swim_level(w.ledger, c.entity_id) > 0
-		if weight < 0 or (weight == 0 and swims):
+		if not water.is_deadly() and (weight < 0 or (weight == 0 and swims)):
 			c.surface_hold = water.surface_y() - NatureTuning.AFLOAT_DEPTH * 0.6
 	if weight <= 0:
 		push += field.wind_at(c.global_position)

@@ -614,7 +614,89 @@ def build_glass_frame():
     ])
 
 
+# --- 沼（W4 の奥）・火の山（W7）・城（W5） ---------------------------------------------
+
+
+def build_dead_tree():
+    """ねじれた枯れ木（沼）。葉は無く、枝から苔が垂れる。"""
+
+    def build(bm):
+        points = [(0, 0, 0), (0.12, 0.05, 0.7), (-0.06, 0.02, 1.4), (0.1, -0.05, 2.1), (0.02, 0, 2.8)]
+        for k in range(4):
+            pal.capsule(bm, 0.27 - k * 0.05, points[k], points[k + 1], 9, 0)
+        for k in range(5):
+            a = math.tau * k / 5
+            pal.capsule(bm, 0.09, (math.cos(a) * 0.12, math.sin(a) * 0.12, 0.3),
+                        (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.0), 7, 0)
+        for k in range(6):
+            a = k * 2.4
+            z = 1.5 + k * 0.22
+            elbow = (math.cos(a) * 0.55, math.sin(a) * 0.55, z + 0.25)
+            tip = (math.cos(a + 0.6) * 0.95, math.sin(a + 0.6) * 0.95, z + 0.75)
+            pal.capsule(bm, 0.07, (0, 0, z), elbow, 7, 0)
+            pal.capsule(bm, 0.04, elbow, tip, 6, 0)
+            pal.capsule(bm, 0.035, elbow, (elbow[0], elbow[1], z - 0.25), 5, 1)
+
+    export("decor_dead_tree", "DecorDeadTree", build, [
+        lambda: mat("DeadBark", pal.SWAMP_BARK, 0.95),
+        lambda: mat("HangingMoss", pal.SWAMP_MOSS, 0.95),
+    ], smooth=50)
+
+
+def build_basalt():
+    """六角の岩の柱の束（火の山）。"""
+
+    def build(bm):
+        spots = ((0, 0, 1.9), (0.42, 0.05, 1.4), (-0.38, 0.12, 1.6), (0.18, 0.4, 1.1),
+                 (-0.18, -0.38, 1.25), (0.3, -0.36, 0.75), (-0.5, -0.28, 0.6))
+        for k, (x, y, h) in enumerate(spots):
+            base.add_cylinder(bm, 0.24, 0.22, h, 6, (x, y, h / 2), k % 2)
+
+    export("decor_basalt", "DecorBasalt", build, [
+        lambda: mat("Basalt", pal.BASALT, 0.85),
+        lambda: mat("BasaltLight", pal.BASALT_LIGHT, 0.85),
+    ], smooth=None)
+
+
+def build_banner():
+    """城の旗ざお（石の台・木のさお・藍の旗と金の縁）。"""
+
+    def build(bm):
+        pal.rounded_box(bm, (0.6, 0.6, 0.3), (0, 0, 0.15), 0.05, 2, 0)
+        base.add_cylinder(bm, 0.05, 0.05, 2.6, 8, (0, 0, 1.5), 1)
+        pal.rounded_box(bm, (0.95, 0.07, 0.07), (0, 0.08, 2.65), 0.02, 2, 1)
+        pal.rounded_box(bm, (0.78, 0.04, 1.35), (0, 0.1, 1.95), 0.01, 1, 2)
+        pal.rounded_box(bm, (0.78, 0.05, 0.1), (0, 0.1, 1.27), 0.01, 1, 1)
+        pal.ellipsoid(bm, 0.09, (0, 0, 2.85), (1, 1, 1), (10, 6), 1)
+
+    export("decor_banner", "DecorBanner", build, [
+        lambda: mat("CastleStone", pal.CASTLE_STONE, 0.85),
+        lambda: mat("BannerGold", pal.CASTLE_GOLD, 0.5),
+        lambda: mat("BannerCloth", pal.CASTLE_BLUE, 0.85),
+    ])
+
+
+def build_topiary():
+    """城の庭の刈り込んだ木（石の鉢・球を三つ重ねる）。"""
+
+    def build(bm):
+        pal.lathe(bm, [(0, 0), (0.36, 0), (0.44, 0.45), (0.38, 0.45), (0, 0.4)], 16, 0)
+        base.add_cylinder(bm, 0.06, 0.05, 1.5, 8, (0, 0, 1.1), 1)
+        for z, r in ((0.85, 0.5), (1.5, 0.38), (1.98, 0.26)):
+            pal.ellipsoid(bm, r, (0, 0, z), (1, 1, 0.92), (16, 10), 2)
+
+    export("decor_topiary", "DecorTopiary", build, [
+        lambda: mat("CastleStone", pal.CASTLE_STONE, 0.85),
+        lambda: mat("Bark", pal.FOREST_BARK, 0.9),
+        lambda: mat("Clipped", pal.CASTLE_HEDGE, 0.9),
+    ])
+
+
 BUILDERS = {
+    "dead_tree": build_dead_tree,
+    "basalt": build_basalt,
+    "banner": build_banner,
+    "topiary": build_topiary,
     "cactus": build_cactus,
     "sand_arch": build_sand_arch,
     "sand_pillar": build_sand_pillar,

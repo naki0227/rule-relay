@@ -616,13 +616,18 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	WorldTicks.rescue_lost(self)
-	if player.global_position.y < Tuning.FALL_LIMIT_Y and not networked:
+	if has_fallen(player.global_position) and not networked:
 		restore_checkpoint()
 	if not goal_cleared and goal_box.has_volume() and goal_box.has_point(player.global_position):
 		goal_cleared = true
 		_post("ゴールに着きました！")
 		_ui_sound(&"goal")
 		goal_reached.emit()
+
+
+## 島の外へ落ちきったか、毒・溶岩に沈んだか。
+func has_fallen(at: Vector3) -> bool:
+	return at.y < Tuning.FALL_LIMIT_Y or (nature != null and nature.is_lost_in_liquid(at))
 
 
 func _high(id: int) -> bool:

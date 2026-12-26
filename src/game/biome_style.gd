@@ -57,7 +57,7 @@ extends Resource
 ## 水の色（WaterVisual の水面と、底へ向かう濃い色）。
 @export var water: Color = Color("#7cc4e4")
 @export var water_deep: Color = Color("#4f8fc0")
-## 島の下: &"haze"（霧だけ）・&"water"（水面。島が水から立つ）・&"clouds"（雲の海）。
+## 島の下: &"haze"（霧だけ）・&"water"（水面。島が水から立つ）・&"clouds"（雲の海）・&"lava"（溶岩の海）・&"poison"（毒の沼）。
 @export var below: StringName = &"haze"
 ## 下の水面・雲の海の色。
 @export var below_color: Color = Color("#c4def0")
