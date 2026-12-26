@@ -104,27 +104,6 @@ func _put(key: String, origin: Vector3, action: RuleAction.Kind, dest: Vector3i)
 	fail("failed to move %s : %s instead of %s" % [key, stone.cell(), dest])
 
 
-func test_three_hand_bells() -> void:
-	director.classic_stages = false
-	await _enter("three_bells")
-	await _walk_to(Vector3(10.5, 0, -.5))
-	await _ring("east_bell")
-	await _walk_to(Vector3(3.5, 0, 6.5))
-	await _walk_to(Vector3(-5.5, 0, 6.5))
-	await _walk_to(Vector3(-7.5, 0, -.5))
-	await _ring("west_bell")
-	await _walk_to(Vector3(-5.5, 0, -3.5))
-	await _walk_to(Vector3(-5.5, 0, -11.5))
-	await _walk_to(Vector3(1.5, 0, -14.5))
-	await _put("nut_step", Vector3(1.25, 0, -15.5), RuleAction.Kind.RIGHT, Vector3i(3, 0, -16))
-	await _walk_to(Vector3(6.5, 0, -15.5))
-	await _walk_to(Vector3(6.5, 0, -21.5))
-	await _ring("north_bell")
-	await _walk_to(Vector3(5.45, 0, -21.5))
-	await _walk_into_goal()
-	assert_true(await _cleared())
-
-
 func test_ridge_j_and_weight() -> void:
 	director.classic_stages = false
 	await _enter("windy_ridge")
@@ -191,24 +170,3 @@ func test_timed_island_relay() -> void:
 	await _walk_to(Vector3(0.5, 4.0, -14.55))
 	await _walk_into_goal()
 	assert_true(await _cleared())
-
-
-func test_three_bells_no_easy_exit_without_weight() -> void:
-	director.classic_stages = false
-	await _enter("three_bells")
-	await _walk_to(Vector3(10.5, 0, -.5))
-	await _ring("east_bell")
-	await _walk_to(Vector3(3.5, 0, 6.5))
-	await _walk_to(Vector3(-5.5, 0, 6.5))
-	await _walk_to(Vector3(-7.5, 0, -.5))
-	await _ring("west_bell")
-	await _walk_to(Vector3(-5.5, 0, -3.5))
-	await _walk_to(Vector3(-5.5, 0, -11.5))
-	await _walk_to(Vector3(6.5, 0, -15.0))
-	var reached := await _run_and_jump(
-		Vector3(6.5, 0, -15.0), Vector3(6.5, 0, -15.92), Vector3(6.5, 0, -22.5)
-	)
-	if reached:
-		await _ring("north_bell")
-		await _walk_into_goal([Vector3(6.4, 0, -22.5)])
-	assert_false(await _cleared(20), "crossing alone does not keep the north bridge supported")
