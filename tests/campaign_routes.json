@@ -44,7 +44,7 @@
   "o1_1": "test_maze_o1_1::test_two_turns_carried_from_the_start",
   "o1_2": "test_maze_o1_2::test_one_box_rolls_from_the_plate_into_the_gate",
   "o1_3": "test_maze_o1_3::test_the_launcher_leaves_with_its_shot",
-  "o1_4": "test_optional_o1::test_o1_4_sign_gears_by_parking_the_bans",
+  "o1_4": "test_maze_o1_4::test_the_far_landing_turns_the_gate_into_a_bridge",
   "o1_5": "test_optional_o1::test_o1_5_grand_contraption",
   "o2_1": "test_optional_o2::test_o2_1_vane_steps_by_the_tailwind",
   "o2_2": "test_optional_o2::test_o2_2_cloud_raft_heavy_then_float",
