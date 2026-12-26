@@ -63,3 +63,24 @@ func _ride_height(key: String) -> float:
 		await tree.physics_frame
 	print("    ride peak %s %.2f" % [key, peak])
 	return peak
+
+
+## 石に乗り、貸したジャンプで昇りながら自分も跳んで、onto へ移る（測った上限は石の床から 6.94 m）。
+func _leap_from(key: String, onto: Vector3) -> void:
+	var stone := _block(key)
+	w.press_action(JUMP)
+	await _try_walk_to(stone.global_position + Vector3(0, 0.5, 0), 0.25, 240)
+	assert_gt(_me().global_position.y, stone.global_position.y + 0.3, "on the stone")
+	await _lend(stone, _slot_of(JUMP), SHOT)
+	w.press_action(JUMP)
+	for i in 150:
+		if i == 12:
+			w.press_action(JUMP)
+		var high := _me().global_position.y > onto.y - 0.1
+		var flat := _face(onto)
+		_me().move_intent = Vector2(0.0, 1.0) if high and flat.length() > 0.3 else Vector2.ZERO
+		if _me().is_on_floor() and i > 30:
+			break
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	assert_gt(_me().global_position.y, onto.y - 0.4, "leapt from %s to %s" % [key, onto])
