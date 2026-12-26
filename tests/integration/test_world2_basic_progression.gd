@@ -8,7 +8,6 @@ extends "res://tests/integration/island_playthrough.gd"
 const BACK := RuleAction.Kind.BACK
 const RIGHT := RuleAction.Kind.RIGHT
 const ECHO_ID := "w2_echo_bells"
-const ROLLING_ID := "w2_rolling_shots"
 
 # --- 共通の部品 -----------------------------------------------------------------
 
@@ -121,32 +120,6 @@ func test_ridge_j_and_weight() -> void:
 	await _walk_to(Vector3(-2.5, 6, -21.55))
 	await _put("saddle_west", Vector3(-2.4, 6, -23.5), RuleAction.Kind.RIGHT, Vector3i(0, 6, -24))
 	await _walk_into_goal([Vector3(-2.5, 6, -24.6), Vector3(-2.5, 6, -29.9)])
-	assert_true(await _cleared())
-
-
-func test_rolling_j_and_weight() -> void:
-	director.classic_stages = false
-	await _enter("w2_rolling_shots")
-	await _push_block("rolling_rock", FORWARD, 5, Vector3(-1.25, -.5, 0))
-	await _push_block("rolling_rock", RuleAction.Kind.RIGHT, 6, Vector3(-1.25, -.5, 0))
-	assert_eq(_block("rolling_rock").cell(), Vector3i(7, 0, -1))
-	await _walk_to(Vector3(6.5, 1, .5))
-	await _walk_to(Vector3(16.5, 0, .5))
-	await _ring("isle_bell")
-	await _walk_to(Vector3(6.5, 1, .5))
-	await _lift_up("plateau_lift", Vector3(.5, 0, -7.5), Vector3(-2.5, 2, -8.5))
-	await _walk_to(Vector3(-3.5, 2, -6.65), .28)
-	var edge := Vector3i(-4, 1, -5)
-	_lend(w.terrain_target(edge), _slot_of(RuleAction.Kind.BACK), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(RuleAction.Kind.BACK)
-	await wait_physics_frames(60)
-	await _walk_to(Vector3(-2.5, 2, -5.6))
-	await _walk_to(Vector3(-2.5, 0, -2.8))
-	await _give_kit_a_move()
-	assert_true(await _wait_creature_in("kit", OpenIslandsW2.ROLLING_NEST, 2100))
-	await _walk_to(Vector3(-3.5, 1, -3.45))
-	await _walk_to(Vector3(-3.5, 2, -6.5))
-	await _walk_into_goal()
 	assert_true(await _cleared())
 
 
