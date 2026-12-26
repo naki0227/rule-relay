@@ -67,6 +67,81 @@ func _hop_to(onto: Vector3, frames := 700) -> void:
 func _sees(target: Node3D) -> bool:
 	var from := _me().global_position + Vector3(0, 1.5, 0)
 	var query := PhysicsRayQueryParameters3D.create(
-		from, target.global_position, Tuning.LAYER_TERRAIN
+		from, target.global_position + Vector3(0, 0.6, 0), Tuning.LAYER_TERRAIN
 	)
 	return w.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## らせんの道（SkyKit.helix）を、向き start から高さ from → to まで歩く。段は自分のジャンプで上がる。
+func _climb_helix(center: Vector3, radius: float, start: float, from: float, to: float) -> void:
+	for i in range(0, int(to - from) + 1):
+		var a := start + TAU * i / 8.0
+		await _walk_to(center + Vector3(cos(a) * radius, from + i, sin(a) * radius), 0.6, 240)
+
+
+## 発射台に「投げる」を貸す・取り戻す。
+func _arm(key: String) -> void:
+	await _lend(_block(key), _slot_of(THROW), TriggerMode.Kind.NONE)
+
+
+func _disarm(key: String) -> void:
+	var target := _block(key)
+	assert_true(w._within_touch(target), "%s is within reach %s" % [key, _me().global_position])
+	w.interact(target)
+	await wait_physics_frames(2)
+	assert_true(w.ledger.player_can(THROW, _me().player_id), "the throw is back")
+
+
+## 石に乗り、貸したジャンプと自分のジャンプを重ねて、onto（石の床から 6.9 m まで）へ跳び移る。
+func _vault(key: String, onto: Vector3) -> void:
+	if get_failures().is_empty():
+		var landed := await _vault_reaches(key, onto)
+		assert_true(landed, "vaulted from %s to %s, %s" % [key, onto, _me().global_position])
+
+
+## early は、onto より何 m 低いうちから横へ動き出すか（遠くへ跳ぶとき）。
+func _vault_reaches(key: String, onto: Vector3, early := 0.05) -> bool:
+	var stone := _block(key)
+	if _me().global_position.y < stone.global_position.y + 0.3:
+		await _walk_to(stone.global_position + Vector3(0, -0.5, 1.6), 0.4)
+		w.press_action(JUMP)
+	await _try_walk_to(stone.global_position + Vector3(0, 0.5, 0), 0.25, 240)
+	assert_gt(_me().global_position.y, stone.global_position.y + 0.3, "on the stone")
+	await _lend(stone, _slot_of(JUMP), SHOT)
+	w.press_action(JUMP)
+	for i in 240:
+		var flat := _face(onto)
+		if flat.length() < 0.5 and _me().is_on_floor():
+			break
+		if i == 12:
+			w.press_action(JUMP)
+		var high := _me().global_position.y > onto.y - early
+		_me().move_intent = Vector2(0, 1) if high else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	return _me().is_on_floor() and _me().global_position.y > onto.y - 0.3
+
+
+## 石に action をくり返しで貸し、ついて歩いて、cell の手前で取り戻して止める。
+func _send(key: String, action: RuleAction.Kind, cell: Vector3i) -> void:
+	if not get_failures().is_empty():
+		return
+	var stone := _block(key)
+	var dir := Vector3(cell - stone.cell()).normalized()
+	await _walk_to(stone.global_position + Vector3(0, -0.5, 0) - dir * 1.8, 0.4)
+	await _lend(stone, _slot_of(action), REPEAT)
+	for i in 3600:
+		if stone.cell() == cell:
+			break
+		var flat := _face(stone.global_position - dir * 1.8)
+		_me().move_intent = Vector2.ZERO
+		if flat.dot(dir) > 0.3:
+			# W を貸しているあいだは前へ歩けないので、横を向いて D で歩く
+			var sideways := action == FORWARD
+			_me().view_yaw += PI / 2.0 if sideways else 0.0
+			_me().move_intent = Vector2(1, 0) if sideways else Vector2(0, 1)
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	w.interact(stone)
+	await wait_physics_frames(20)
+	assert_eq(stone.cell(), cell, "%s sent %s" % [key, action])
