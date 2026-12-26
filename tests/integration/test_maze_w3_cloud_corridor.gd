@@ -147,3 +147,40 @@ func test_gate_nobody_rides_the_bridge_up() -> void:
 	w.interact(w.bells_by_key["north_bell"])
 	await wait_physics_frames(200)
 	assert_lt(_me().global_position.y, 7.0, "the bridge is not a lift")
+
+
+## 詰み防止: 発射台を北の穴へ落としても、広間の舟の落ち口へ押しこめば屋上の元の場所へ戻る。
+func test_a_dropped_launcher_comes_back_through_the_chute() -> void:
+	await _steer_for_the_jump()
+	await _to_the_roof()
+	await _shove("launcher", RIGHT, 5, Vector3(0, -0.5, 1.6))
+	await _shove("launcher", BACK, 3, Vector3(1.6, -0.5, 0))
+	await wait_physics_frames(120)
+	assert_eq(_block("launcher").cell(), Vector3i(2, 4, -18), "it fell to the hall")
+	await _route([Vector3(4.0, 12, -18.5), Vector3(4.0, 5, -16.5), Vector3(2.5, 4, -16.3)])
+	await _shove("launcher", LEFT, 1, Vector3(0, -0.5, 1.6))
+	await wait_physics_frames(300)
+	assert_eq(_block("launcher").cell(), Vector3i(-3, 12, -21), "back on the roof")
+
+
+## 詰み防止: 橋の途中で落ちて水路のわきに残った発射台も、水路を通せば同じ落ち口へ戻せる。
+func test_the_canal_carries_a_stranded_launcher_back() -> void:
+	await _steer_for_the_jump()
+	await _to_the_roof()
+	await _child_up()
+	await _shove("launcher", RIGHT, 8, Vector3(0, -0.5, 1.6))
+	await _shove("launcher", BACK, 2, Vector3(-1.6, -0.5, 0))
+	await _walk_to(Vector3(3.5, 12, -22.8), 0.4)
+	await _lend(_creature("cloud_wish"), _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("north_bell"), "the nut rang it")
+	await _recall_creature("cloud_wish")
+	assert_true(await _wait_door("north_bridge", true), "the bridge rose")
+	await _send("launcher", BACK, Vector3i(5, 12, -14))
+	assert_true(await _wait_door("north_bridge", false, 1500), "the bell fell silent")
+	await wait_physics_frames(120)
+	assert_eq(_block("launcher").cell(), Vector3i(5, 5, -14), "stranded beside the canal")
+	await _walk_to(Vector3(5.5, 5, -15.2), 0.4)
+	await _shove("launcher", LEFT, 4, Vector3(0, -0.5, -1.6))
+	await _shove("launcher", FORWARD, 4, Vector3(1.6, 0.5, 0))
+	await wait_physics_frames(300)
+	assert_eq(_block("launcher").cell(), Vector3i(-3, 12, -21), "back on the roof")

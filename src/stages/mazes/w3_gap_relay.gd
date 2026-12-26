@@ -89,6 +89,8 @@ func _east_cave(stage: StageDef) -> void:
 	m.fill(5, -3, -5, 14, EAST - 1, 6)
 	m.carve(5, EAST, -5, 13, EAST + 4, 5)
 	m.carve(5, EAST, -4, 9, SkyKit.SKY, -1)
+	# 谷側に 1 段のふち（橋と同じ高さ）。発射台が谷へ落ちて、橋を架ける物が無くなるのを防ぐ
+	m.fill(5, EAST, -5, 5, EAST, 6)
 	m.carve(5, -10, -14, 13, 11, -6)
 	m.fill(10, 0, -16, 12, 4, -15)
 	m.carve(10, 5, -16, 12, 9, -14)

@@ -12,7 +12,7 @@ func _over_the_first_bridge() -> void:
 	await _lend_by_throwing(_block("launcher"), _slot_of(THROW))
 	assert_true(await _wait_until_rung("first_bell"), "the launcher rang the bell")
 	assert_true(await _wait_door("first_bridge", true), "the bridge rose")
-	await _route([Vector3(-5.5, 8, 1.6), Vector3(4.4, 8, 1.6), Vector3(6.0, 7, 2.4)])
+	await _route([Vector3(-5.5, 8, 1.6), Vector3(4.4, 8, 1.6), Vector3(6.8, 7, 2.4)])
 
 
 ## 岩の中の段で東の崖の上へ出て、レバーで 2 本目の橋を架け、西へ渡る。
@@ -48,9 +48,9 @@ func test_relay_the_stone_and_keep_the_launcher_shooting() -> void:
 	# 発射台が撃っているあいだに戻って、石を対岸へ
 	await _route([Vector3(4.4, 8, 1.6), Vector3(-6.0, 8, 1.6), Vector3(-10.5, 8, 5.0)])
 	await _shove("west_stone", FORWARD, 1, Vector3(0, -0.5, 1.6))
-	await _shove("west_stone", RIGHT, 16, Vector3(-1.6, -0.5, 0))
-	await _walk_to(Vector3(5.5, 7, 3.6), 0.5)
-	await _shove("west_stone", RIGHT, 7, Vector3(0, -0.5, 1.6))
+	await _shove("west_stone", RIGHT, 17, Vector3(-1.6, -0.5, 0))
+	await _walk_to(Vector3(6.6, 7, 3.6), 0.5)
+	await _shove("west_stone", RIGHT, 6, Vector3(0, -0.5, 1.6))
 	await _shove("west_stone", BACK, 2, Vector3(1.4, -0.5, 0.6))
 	assert_eq(_block("west_stone").cell(), PLATE, "the stone crossed the valley")
 	# 発射台は岩屋の縁へ。奥の鐘を鳴らし続ける
@@ -124,7 +124,7 @@ func test_gate_the_middle_shelf_is_just_out_of_reach() -> void:
 ## せり上がった橋の北へ落ちても、岩の根もとをくぐって西の棚へ戻れる。
 func test_a_fall_behind_the_bridge_is_not_a_trap() -> void:
 	await _over_the_first_bridge()
-	await _route([Vector3(5.6, 7, -1.0), Vector3(2.0, -1, -1.5), Vector3(-5.5, -1, -1.2)])
+	await _route([Vector3(5.6, 8, -1.0), Vector3(2.0, -1, -1.5), Vector3(-5.5, -1, -1.2)])
 	await _route(
 		[
 			Vector3(-5.5, -1, 4.5),
@@ -140,3 +140,15 @@ func test_a_fall_behind_the_bridge_is_not_a_trap() -> void:
 	for i in 5:
 		await _walk_to(Vector3(-3.5, 4 + i, 9.5 - i), 0.4)
 	await _walk_to(Vector3(-6.5, 8, 5.5))
+
+
+## 詰み防止: 発射台を西へ押しても、谷側のふちで止まる。人はふちを跳んで越えられる。
+func test_the_launcher_cannot_be_lost_in_the_valley() -> void:
+	await _over_the_first_bridge()
+	await _walk_to(Vector3(8.6, 7, 1.6), 0.5)
+	await _disarm("launcher")
+	await _shove("launcher", LEFT, 4, Vector3(0, -0.5, 1.6))
+	assert_eq(_block("launcher").cell(), Vector3i(6, 7, 0), "the rim stops it beside the bell")
+	await _shove("launcher", BACK, 2, Vector3(1.6, -0.5, 0))
+	await _shove("launcher", LEFT, 2, Vector3(1.6, -0.5, 0))
+	assert_eq(_block("launcher").cell(), Vector3i(6, 7, 2), "and where the bridge lands")
