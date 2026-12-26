@@ -74,6 +74,13 @@ func _glide(edge: Vector3, land: Vector3, frames := 900) -> bool:
 	return absf(at.y - land.y) < 0.6 and Vector2(at.x - land.x, at.z - land.z).length() < 1.5
 
 
+## 遠くの石に移動を投げ渡し、1 マス動かす。
+func _throw_push(key: String, action: RuleAction.Kind) -> void:
+	await _throw_lend(_block(key), _slot_of(action), SHOT)
+	w.press_action(action)
+	await wait_physics_frames(45)
+
+
 ## 石が at の範囲に入るまで待つ（流れに運ばれているとき）。
 func _drifts_to(key: String, x: float, z: float, frames := 2400) -> bool:
 	for i in frames:

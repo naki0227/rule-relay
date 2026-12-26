@@ -5,6 +5,7 @@ extends RefCounted
 ## 位置はいつもどおりホストへ送る（ホスト権威の位置同期のまま）。
 ##
 ## - 風: 範囲の中で、風の速さを足す（空中でも）。重い人は流されない。
+##   真上への風（吹き上げ）は、軽い人を範囲の上の端まで持ち上げる。重い人はその中を落ちていける。
 ## - 氷: 床が氷なら、いまの勢いを望む速さへ少しずつしか寄せない（止まれない・曲がれない）。
 ##   氷から跳んだ・落ちたときも勢いは残り、氷でない床に着くと消える。
 ## - 水（底なし）: 浮く人・泳げる人は水面に浮かぶ。泳げる人だけが自分で進め、流れには誰でも運ばれる。
@@ -27,6 +28,8 @@ static func apply(p: PlayerAvatar, delta: float) -> void:
 		var wind := field.wind_at(feet)
 		p.velocity.x += wind.x
 		p.velocity.z += wind.z
+		if wind.y > 0.0 and p.velocity.y < wind.y:
+			p.velocity.y = minf(p.velocity.y + NatureTuning.UPDRAFT_ACCEL * delta, wind.y)
 	if not p.is_on_floor():
 		p.velocity.y = maxf(p.velocity.y, -NatureTuning.fall_limit(-weight))
 

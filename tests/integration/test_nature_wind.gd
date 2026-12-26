@@ -138,3 +138,22 @@ func test_checkpoint_keeps_the_wind_clock() -> void:
 	WorldSnapshot.apply(world, saved)
 	assert_almost(world.nature.clock, 7.25, 0.001)
 	assert_false(world.nature.drift_timers.has(123))
+
+
+## 真上への風（吹き上げ）: 軽い人と石は範囲の上の端まで昇って浮き、重ければ昇らない。範囲の外では普通に落ちる。
+func test_an_updraft_lifts_the_light_and_not_the_heavy() -> void:
+	var updraft := layout.add_wind(Vector3i(-6, 0, 2), Vector3i(0, 5, 3), Vector3i.UP, 6.0)
+	assert_true(updraft.is_updraft())
+	assert_true(layout.problems([]).is_empty(), "up is an allowed direction")
+	world.player.global_position = Vector3(-4.5, 0.0, 2.9)
+	var light := world.add_block(Vector3i(-2, 0, 2))
+	var heavy := world.add_block(Vector3i(0, 0, 2))
+	world.ledger.place_on_entity(HEAVY, false, heavy.entity_id)
+	await wait_physics_frames(150)
+	assert_gt(world.player.global_position.y, 4.5, "the player hovers at the top")
+	assert_eq(light.cell(), Vector3i(-2, 5, 2), "the light stone hovers in the top cell")
+	assert_true(light.is_grounded(), "and can be pushed from there")
+	assert_eq(heavy.cell(), Vector3i(0, 0, 2))
+	world.player.global_position = Vector3(3.0, 3.0, 2.9)
+	await wait_physics_frames(90)
+	assert_almost(world.player.global_position.y, 0.0, 0.05, "falls outside the wind")

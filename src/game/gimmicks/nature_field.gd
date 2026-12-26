@@ -34,12 +34,20 @@ func wind_at(p: Vector3) -> Vector3:
 	return total
 
 
-## p で吹いている風の向き（ブロック・器をマス単位で運ぶ向き）。吹いていなければ ZERO。
+## p で吹いている横の風の向き（ブロック・器をマス単位で運ぶ向き）。吹いていなければ ZERO。
 func wind_direction_at(p: Vector3) -> Vector3i:
 	for spec in layout.winds:
-		if spec.is_blowing(clock) and spec.area().has_point(p):
+		if not spec.is_updraft() and spec.is_blowing(clock) and spec.area().has_point(p):
 			return spec.direction
 	return Vector3i.ZERO
+
+
+## p で吹いている吹き上げ（無ければ null）。
+func updraft_at(p: Vector3) -> NatureLayout.WindSpec:
+	for spec in layout.winds:
+		if spec.is_updraft() and spec.is_blowing(clock) and spec.area().has_point(p):
+			return spec
+	return null
 
 
 ## p を含む水（無ければ null）。

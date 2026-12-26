@@ -35,7 +35,7 @@
   "w6_river_run": "test_maze_w6_river_run::test_the_raft_is_a_step_then_a_weight",
   "w6_long_ridge": "test_maze_w6_long_ridge::test_ride_the_stone_down_the_lava",
   "long_expedition": "test_open_islands_long::test_long_expedition_by_the_lifts_and_the_launcher",
-  "w7_summit_1": "test_world7_routes::test_summit_1_float_on_the_tailwind_and_the_creature",
+  "w7_summit_1": "test_maze_w7_summit_1::test_heavy_through_the_cave_then_light_up_the_tower",
   "w7_summit_2": "test_world7_routes::test_summit_2_dash_then_float_over_the_gap",
   "w7_summit_3": "test_world7_routes::test_summit_3_crate_on_the_wind_heavy_ledge_and_the_creature",
   "w7_summit_4": "test_world7_routes::test_summit_4_creature_rings_and_the_float_drifts_to_the_landing",

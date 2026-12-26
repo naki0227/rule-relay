@@ -8,6 +8,8 @@ extends RefCounted
 const WIND_STRENGTH: float = 3.0
 ## 風・流れがブロックと落ちている器を 1 マス運ぶ間隔（秒）。
 const DRIFT_PERIOD: float = 0.9
+## 吹き上げが、人の上向きの速さを風の速さへ寄せる加速度（m/秒²。重力より大きいこと）。
+const UPDRAFT_ACCEL: float = 45.0
 
 # 氷
 ## 氷の上で、自分の速さを望む速さへ寄せる加速度（m/秒²）。小さいほど止まれない。

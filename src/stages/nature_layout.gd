@@ -18,7 +18,7 @@ var falls: Array[FallSpec] = []
 class WindSpec:
 	var min_cell: Vector3i
 	var max_cell: Vector3i
-	## 東西南北のどれか（ブロックはマス単位で運ぶので斜めは無し）
+	## 東西南北か、真上（吹き上げ）。ブロックはマス単位で運ぶので斜めは無し
 	var direction: Vector3i
 	var strength: float = NatureTuning.WIND_STRENGTH
 	var period: float = 0.0
@@ -39,6 +39,10 @@ class WindSpec:
 		if period <= 0.0:
 			return true
 		return fposmod(clock + phase, period) < on_time
+
+	## 真上への風（吹き上げ）か。軽いものを範囲の上の端まで持ち上げる。
+	func is_updraft() -> bool:
+		return direction == Vector3i.UP
 
 	## 押す速さ（m/秒）。
 	func velocity() -> Vector3:
@@ -172,8 +176,8 @@ func is_empty() -> bool:
 func problems(terrain_boxes: Array) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for spec in winds:
-		if not _is_cardinal(spec.direction):
-			errors.append("wind direction must be north, south, east or west")
+		if not _is_cardinal(spec.direction) and not spec.is_updraft():
+			errors.append("wind direction must be north, south, east, west or up")
 		if spec.strength <= 0.0:
 			errors.append("wind strength must be positive")
 		if spec.period > 0.0 and (spec.on_time <= 0.0 or spec.on_time >= spec.period):

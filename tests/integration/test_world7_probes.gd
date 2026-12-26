@@ -3,68 +3,6 @@ extends "res://tests/integration/world7_playthrough.gd"
 ## 書き方は test_island_probes.gd と同じ（test_gate_* は守られている関所、test_finding_* は見つけた挙動の記録）。
 ## 結果は docs/campaign-plan.md の「W7 空の頂」にまとめた。
 
-# --- 7-1 頂のふもと ------------------------------------------------------------
-
-
-## 浮くだけ（追い風の通り道の外）では、幅 11 の谷の途中で落ちる。
-func test_gate_summit_1_float_alone_falls_short_outside_the_tailwind() -> void:
-	director.classic_stages = false
-	await _enter(World7Stages.SUMMIT_1)
-	await _pick_to_hotbar(Vector3(4.5, 1.0, 4.5), FLOAT)
-	assert_false(
-		await _run_and_jump(
-			Vector3(6.5, 1.0, 3.5), Vector3(6.5, 1.0, 0.3), Vector3(6.5, 0.0, -14.5)
-		),
-		"float alone does not cross the 11-wide gap"
-	)
-	await _wait_respawn()
-	assert_gt(_me().global_position.z, -1.0, "back on the meadow side")
-
-
-## 追い風だけ（浮かない）でも、走って跳ぶと谷に落ちる。
-func test_gate_summit_1_tailwind_alone_is_not_enough() -> void:
-	director.classic_stages = false
-	await _enter(World7Stages.SUMMIT_1)
-	assert_false(
-		await _run_and_jump(
-			Vector3(0.5, 1.0, 3.5), Vector3(0.5, 1.0, 0.3), Vector3(0.5, 0.0, -14.5)
-		),
-		"the tailwind alone does not carry a plain jump over"
-	)
-	await _wait_respawn()
-
-
-## 横風が吹いている間に、おもり無しで尾根をまっすぐ歩くと、西の空へ流されて落ちる。
-func test_gate_summit_1_gust_blows_a_light_walker_off_the_ridge() -> void:
-	director.classic_stages = false
-	await _enter(World7Stages.SUMMIT_1)
-	await _walk_route([Vector3(-8.5, 1.0, 2.5), Vector3(-13.5, 1.0, 2.5), Vector3(-13.5, 1.0, 0.5)])
-	await _wait_for_gust(2)
-	var fell := not await _try_walk_to(Vector3(-13.5, 1.0, -3.5), 0.35, 120)
-	assert_true(fell or _me().global_position.y < 0.5, "the gust pushed me off")
-	await _wait_respawn()
-
-
-## ふもとの段から台（2 段上）へは、ふつうのジャンプでは上がれない。鐘は段から触れない。
-func test_gate_summit_1_plateau_and_bell_from_below() -> void:
-	director.classic_stages = false
-	await _enter(World7Stages.SUMMIT_1)
-	await _pick_to_hotbar(Vector3(-5.5, 1.0, 5.5), HEAVY)
-	await _walk_route(
-		[Vector3(-8.5, 1.0, 2.5), Vector3(-13.5, 1.0, 2.5), Vector3(-13.5, 1.0, -11.5)]
-	)
-	await _walk_to(Vector3(-12.5, 0, -15.4))
-	await _recall_all_from("wind_box")
-	_lend(_block("wind_box"), _slot_of(BACK), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(BACK)
-	assert_true(await _wait_block_at("wind_box", Vector3i(-7, 0, -14)))
-	await wait_physics_frames(40)
-	await _walk_route([Vector3(-7.5, 0, -15.5), Vector3(-7.5, 0, -21.6)])
-	var best := await _jump_against(Vector3(-1.5, 0.0, -23.3), Vector3(-1.5, 2.0, -26.5))
-	assert_lt(best, 1.5, "terrace (0) to the plateau (2)")
-	assert_false(await _try_ring_from("foot_bell", Vector3(-1.5, 0.0, -23.3)), "bell from below")
-
-
 # --- 7-2 雲の階段 --------------------------------------------------------------
 
 
