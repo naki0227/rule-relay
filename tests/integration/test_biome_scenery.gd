@@ -216,11 +216,12 @@ func test_inner_cliff_rim_meets_after_removing_a_cell() -> void:
 func test_campaign_landmarks_and_companions() -> void:
 	var seen := {}
 	for region in CampaignPlan.worlds():
-		var id := Biome.for_world(region.id)
-		var landmark := WorldLandmark.NAMES[id] as String
-		assert_false(seen.has(landmark), "distinct landmark for " + region.id)
-		seen[landmark] = true
+		var usual := WorldLandmark.NAMES[Biome.for_world(region.id)] as String
+		assert_false(seen.has(usual), "distinct landmark for " + region.id)
+		seen[usual] = true
 		for slot in CampaignPlan.built_slots(region):
+			var id := Biome.for_stage(slot.stage_id)
+			var landmark := WorldLandmark.NAMES[id] as String
 			var def := StageCatalog.by_id(slot.stage_id)
 			var world := _world(def)
 			var view := _scenery(world).get_node(landmark) as MeshInstance3D

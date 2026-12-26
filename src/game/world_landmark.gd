@@ -23,6 +23,9 @@ const NAMES := {
 	Biome.Id.CLOCKWORK: "Clocktower",
 	Biome.Id.NIGHT: "Orrery",
 	Biome.Id.GREENHOUSE: "LilyPavilion",
+	Biome.Id.SWAMP: "HollowTree",
+	Biome.Id.VOLCANO: "Crater",
+	Biome.Id.CASTLE: "Castle",
 }
 
 var _st := BiomeSky.surface()
@@ -133,6 +136,12 @@ func _draw(id: int) -> void:
 			_clock()
 		Biome.Id.NIGHT:
 			_orrery()
+		Biome.Id.SWAMP:
+			_dead_tree()
+		Biome.Id.VOLCANO:
+			_crater()
+		Biome.Id.CASTLE:
+			_castle()
 
 
 ## 高さ、半径、色の順。揺らぎなしの円形の塔・鐘・屋根。
@@ -377,3 +386,93 @@ func _orrery() -> void:
 	_orb(p, 2.15, IVORY)
 	for i in 5:
 		_orb(p + Vector3.UP.rotated(Vector3.BACK, TAU * i / 5) * 5.6, .58, ICE if i % 2 else GOLD)
+
+
+## 毒の沼の、うろのある枯れた大木。
+func _dead_tree() -> void:
+	var bark := Color("4f4238")
+	var moss := Color("75844c")
+	_tower(Vector3.ZERO, [[0, 4.4, moss], [1.6, 2.7, bark], [8, 1.9, bark], [13, 1.0, bark]], 9)
+	for i in 8:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var from := Vector3.UP * (5.5 + i)
+		var elbow := from + d * (3.6 - i * 0.15) + Vector3.UP * 0.8
+		BiomeSky.beam(_st, from, elbow, 0.85 - i * 0.05, bark)
+		var tip := elbow + d.rotated(Vector3.UP, 0.7) * 2.2 + Vector3.UP * 2.0
+		BiomeSky.beam(_st, elbow, tip, 0.4, bark)
+		BiomeSky.beam(_st, elbow, elbow + Vector3.DOWN * (1.6 + i % 3), 0.22, moss)
+		BiomeSky.beam(_st, Vector3.UP * 1.6 + d * 1.8, d * 6.4, 0.9, bark)
+
+
+## 火の山: 火口から煙の上がる山と、斜面の溶岩の筋。
+func _crater() -> void:
+	var ash := Color("4b4550")
+	var dark := Color("37313b")
+	var glow := Color("ffc861")
+	_tower(
+		Vector3.ZERO,
+		[
+			[0, 8, dark],
+			[4, 5.9, ash],
+			[9, 3.6, dark],
+			[12.5, 2.4, ash],
+			[11.8, 1.8, glow],
+			[11.6, 0, glow]
+		],
+		14
+	)
+	for i in 4:
+		var d := Vector3.BACK.rotated(Vector3.UP, (i - 1.5) * 0.75)
+		var prev := Vector3.UP * 12.4 + d * 2.45
+		for ring: Array in [[9.0, 3.75], [4.0, 6.05], [0.3, 7.9 + i % 2]]:
+			var at := Vector3.UP * float(ring[0]) + d * float(ring[1])
+			BiomeSky.beam(_st, prev, at, 0.42, glow)
+			prev = at
+	for i in 6:
+		_orb(Vector3(i * 1.3, 14.5 + i * 2.4, i * -0.5), 1.5 + i * 0.42, Color("8b808a"))
+
+
+## 札の城の本丸: 主塔と四つの角塔、胸壁、藍の屋根と金の旗。
+func _castle() -> void:
+	var stone := Color("b9bbc8")
+	var dark := Color("8c8ea2")
+	var roof := Color("35508f")
+	for x: float in [-5.4, 5.4]:
+		for z: float in [-3.4, 3.4]:
+			var at := Vector3(x, 0, z)
+			_tower(
+				at,
+				[
+					[0, 1.7, dark],
+					[7.6, 1.45, stone],
+					[7.9, 1.9, stone],
+					[8.8, 1.9, stone],
+					[8.8, 2.1, roof],
+					[13, 0, roof]
+				],
+				12
+			)
+			_orb(at + Vector3.UP * 13, 0.3, GOLD)
+	_tower(
+		Vector3.ZERO,
+		[
+			[0, 3.1, dark],
+			[12, 2.6, stone],
+			[12.4, 3.2, stone],
+			[13.6, 3.2, stone],
+			[13.6, 3.4, roof],
+			[20, 0, roof]
+		],
+		14
+	)
+	BiomeSky.beam(_st, Vector3.UP * 19.5, Vector3.UP * 23, 0.2, WOOD)
+	BiomeSky.beam(_st, Vector3(0.1, 22.3, 0), Vector3(2.6, 22.0, 0), 1.0, GOLD)
+	for z: float in [-3.4, 3.4]:
+		BiomeSky.beam(_st, Vector3(-5.4, 2.6, z), Vector3(5.4, 2.6, z), 2.4, stone)
+		BiomeSky.beam(_st, Vector3(-5.4, 4.6, z), Vector3(5.4, 4.6, z), 1.6, stone)
+		for i in 7:
+			BiomeSky.box(_st, Vector3(-3.9 + i * 1.3, 5.8, z), Vector3(0.7, 0.8, 0.8), stone)
+	for x: float in [-1.4, 1.4]:
+		BiomeSky.box(_st, Vector3(x * 2.4, 4.1, 4.3), Vector3(1.1, 2.4, 0.12), roof)
+	_arc(Vector3(0, 2.0, 4.4), 1.3, 0.5, dark, PI)
+	BiomeSky.box(_st, Vector3(0, 1.3, 4.25), Vector3(2.1, 2.6, 0.2), WOOD)

@@ -58,7 +58,7 @@ static func _in_water(
 ) -> void:
 	var swim := BodyTraits.swim_level(p.ledger, p.player_id)
 	var flow := water.flow()
-	var buoyant := weight < 0 or (weight == 0 and swim > 0)
+	var buoyant := not water.is_deadly() and (weight < 0 or (weight == 0 and swim > 0))
 	if not buoyant:
 		# 沈む: 自分では進めず、流れにだけ運ばれる
 		p.velocity = Vector3(flow.x, -NatureTuning.SINK_SPEED, flow.z)

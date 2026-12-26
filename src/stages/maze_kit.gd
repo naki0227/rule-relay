@@ -107,6 +107,21 @@ func pool(
 	return stage.nature.add_current(low, high, current)
 
 
+## 毒の沼（&"poison"）・溶岩（&"lava"）。low と high は液体で満たすマス（両端を含む。high.y + 1 が岸の床の高さ、
+## 深さは 2 以上）。水と違って底があり、low.y より下には部屋を作れる。人と生き物は落ちたのと同じ。
+## 石は浮くを貸すと浮く。
+func hazard(
+	stage: StageDef, low: Vector3i, high: Vector3i, liquid: StringName, current := Vector3i.ZERO
+) -> NatureLayout.WaterSpec:
+	carve(low.x, low.y, low.z, high.x, high.y + 3, high.z)
+	var spec := stage.nature.add_water(low, high)
+	spec.liquid = liquid
+	if current != Vector3i.ZERO:
+		spec.current = current
+		spec.current_speed = NatureTuning.CURRENT_SPEED
+	return spec
+
+
 func solid(cell: Vector3i) -> bool:
 	return _cells.has(cell)
 

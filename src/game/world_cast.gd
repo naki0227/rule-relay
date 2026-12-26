@@ -28,6 +28,9 @@ const REGIONS := {
 	Biome.Id.CLOCKWORK: ["工房", Color("eac399")],
 	Biome.Id.NIGHT: ["星夜", Color("cdc3ff")],
 	Biome.Id.GREENHOUSE: ["温室", Color("b1f1d3")],
+	Biome.Id.SWAMP: ["沼地", Color("cbe08f")],
+	Biome.Id.VOLCANO: ["火の山", Color("d5c2cc")],
+	Biome.Id.CASTLE: ["お城", Color("d5dcf6")],
 }
 
 

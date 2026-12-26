@@ -48,7 +48,7 @@ static func launchers(w: GameWorld, delta: float) -> void:
 static func rescue_lost(w: GameWorld) -> void:
 	for id in w.blocks:
 		var block := w.blocks[id]
-		if block.global_position.y >= Tuning.FALL_LIMIT_Y:
+		if not w.has_fallen(block.global_position):
 			continue
 		var returned := _return_lent(w, id)
 		block.teleport(RuleBlock.cell_center(w._home_cells[id]), 0.0)
@@ -56,7 +56,7 @@ static func rescue_lost(w: GameWorld) -> void:
 		w._post("島から落ちたブロックを元の位置に戻しました%s" % note)
 	for id in w.creatures:
 		var creature := w.creatures[id]
-		if creature.global_position.y >= Tuning.FALL_LIMIT_Y:
+		if not w.has_fallen(creature.global_position):
 			continue
 		_return_lent(w, id)
 		creature.restore_state({"position": w._creature_homes[id], "velocity": Vector3.ZERO})

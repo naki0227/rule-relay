@@ -32,6 +32,7 @@ const SHAPE_MIX := {
 	&"peaks": [[&"peak", 0.65]],
 	&"tall_hills": [[&"tall", 0.7]],
 	&"cloud_isles": [[&"cloud", 1.1]],
+	&"volcanoes": [[&"volcano", 0.45], [&"spire", 0.8]],
 	&"machine_isles": [[&"island", 0.7], [&"spire", 1.1]],
 }
 ## 雲と虹の虹の帯（外から内へ。さんご色の淡い桃から。強い赤は使わない）
@@ -211,7 +212,7 @@ func _add_far_props(
 	height: float,
 	rng: RandomNumberGenerator
 ) -> void:
-	if shape in [&"spire", &"peak"]:
+	if shape in [&"spire", &"peak", &"volcano"]:
 		return
 	var models := BiomeDecor.far_models(_style.id)
 	var count := 1 + int(radius / 2.5)
@@ -272,6 +273,16 @@ func _profile(shape: StringName, top_y: float, height: float, depth: float) -> A
 				[0.42, height * 0.5, snow.lerp(s.rock, 0.35)],
 				[0.66, height * 0.24, s.rock],
 				[0.88, height * 0.06, s.strata_color(top_y)],
+				[1.0, 0.0, s.soil],
+			]
+		&"volcano":
+			var ember := Color("#ffc861")
+			p = [
+				[0.0, height * 0.86, ember],
+				[0.16, height * 0.88, ember],
+				[0.24, height, s.rock],
+				[0.5, height * 0.52, s.strata_color(0.0)],
+				[0.85, height * 0.1, s.rock],
 				[1.0, 0.0, s.soil],
 			]
 		&"mesa", &"spire":
@@ -436,6 +447,8 @@ func _build_below(bounds: AABB, rng: RandomNumberGenerator) -> void:
 	match _style.below:
 		&"water":
 			_add_sea(center, 340.0, maxf(bounds.size.x, bounds.size.z) * 0.62)
+		&"lava", &"poison":
+			_add_deadly_sea(center, _style.below)
 		&"clouds":
 			_add_cloud_sea(center, 340.0, 150.0, 70, rng)
 
@@ -471,6 +484,21 @@ func _add_sea(center: Vector3, size: float, shallows: float) -> void:
 			p1.y += 0.03
 			BiomeSky.tri(st, mid, p0, p1, light, _style.below_color, _style.below_color, Vector3.UP)
 		_commit(st, "Shallows", BiomeSky.land_material())
+
+
+## 溶岩の海（火の山の下）・毒の沼（沼の下）。遠くまで広がるので、割れ目の目は大きくする。
+func _add_deadly_sea(center: Vector3, liquid: StringName) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(340.0, 340.0)
+	var view := MeshInstance3D.new()
+	view.name = "DeadlySea"
+	view.mesh = plane
+	var mat := WaterVisual.deadly_material(liquid)
+	mat.set_shader_parameter("density", 0.16 if liquid == &"lava" else 0.3)
+	view.material_override = mat
+	view.position = center
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
 
 
 ## 雲の海: 平らな面と、その上に浮かぶ平たい雲のかたまり（1 つの MultiMesh）。

@@ -76,6 +76,24 @@ const SETS := {
 		"clutter": ["decor_fern", "decor_bloom"],
 		"far": ["decor_potted_plant", "decor_glass_frame"],
 	},
+	Biome.Id.SWAMP:
+	{
+		"solid": ["decor_dead_tree", "decor_mushroom", "decor_dead_tree"],
+		"clutter": ["decor_fern", "decor_dry_shrub"],
+		"far": ["decor_dead_tree"],
+	},
+	Biome.Id.VOLCANO:
+	{
+		"solid": ["decor_basalt"],
+		"clutter": ["pebbles"],
+		"far": ["decor_basalt"],
+	},
+	Biome.Id.CASTLE:
+	{
+		"solid": ["decor_banner", "decor_topiary"],
+		"clutter": ["grass_tuft", "pebbles"],
+		"far": ["decor_topiary"],
+	},
 }
 
 

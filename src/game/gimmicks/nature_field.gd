@@ -7,6 +7,9 @@ extends RefCounted
 ## プレイヤーは自分の画面で動かす（NatureMotion。ホスト権威の位置同期のまま、自分のアバターだけ）。
 ## ブロック・生き物・落ちている器はホストが動かす（NatureTicks）。
 
+## 毒・溶岩の面からこれだけ下（m）まで入ったら助からない。浮いた石の中心（面から 0.3 下）より深い。
+const SUNK := 0.6
+
 var layout: NatureLayout = NatureLayout.new()
 ## 仕掛けの時計（秒）。脈打つ風が吹いているかはこれで決まる。
 var clock: float = 0.0
@@ -45,6 +48,12 @@ func water_at(p: Vector3) -> NatureLayout.WaterSpec:
 		if spec.contains(p):
 			return spec
 	return null
+
+
+## 毒・溶岩に沈んだか（p は人・生き物の足もと、ブロックなら中心）。落ちたのと同じに扱う。
+func is_lost_in_liquid(p: Vector3) -> bool:
+	var spec := water_at(p)
+	return spec != null and spec.is_deadly() and spec.surface_y() - p.y > SUNK
 
 
 ## そのセルが氷か（動かない地形の "ice"、または地形から動くブロックにした氷のセルがそこにある）。

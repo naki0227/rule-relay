@@ -124,11 +124,7 @@ func close() -> void:
 func _physics_process(delta: float) -> void:
 	if world == null or not is_online():
 		return
-	if (
-		manage_falls
-		and world.player != null
-		and world.player.global_position.y < Tuning.FALL_LIMIT_Y
-	):
+	if manage_falls and world.player != null and world.has_fallen(world.player.global_position):
 		_respawn_local()
 	if is_host() and _ledger_dirty:
 		_ledger_dirty = false
