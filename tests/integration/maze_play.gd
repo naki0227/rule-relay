@@ -63,3 +63,56 @@ func _ride_height(key: String) -> float:
 		await tree.physics_frame
 	print("    ride peak %s %.2f" % [key, peak])
 	return peak
+
+
+## 台（石）に単発のジャンプを貸して乗り、昇りながら自分も跳んで、onto（ふつうの乗り方では届かない段・対岸）へ移る。
+func _leap_from(key: String, onto: Vector3) -> void:
+	if not await _try_leap_from(key, onto):
+		fail("could not leap from %s to %s (at %s)" % [key, onto, _me().global_position])
+
+
+func _try_leap_from(key: String, onto: Vector3) -> bool:
+	if not get_failures().is_empty():
+		return false
+	await _climb_on(key)
+	await _lend(_block(key), _slot_of(JUMP), SHOT)
+	_face(onto)
+	w.press_action(JUMP)
+	for i in 180:
+		if i == 12:
+			w.press_action(JUMP)
+		var flat := _face(onto)
+		if i > 20 and _me().is_on_floor() and absf(_me().global_position.y - onto.y) < 0.6:
+			_me().move_intent = Vector2.ZERO
+			return true
+		var wall := onto.y - _me().global_position.y
+		var go := i > 12 and flat.length() > 0.3 and (wall < 0.2 or flat.length() > 1.6)
+		_me().move_intent = Vector2(0, 1) if go else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	return false
+
+
+## 床の上の石へ、自分で跳んで乗る（先に貸すと、乗るために跳んだときに石だけが跳ねる）。
+func _climb_on(key: String) -> void:
+	await _walk_to(_block(key).global_position + Vector3(0, 0.5, 0), 0.2)
+	await wait_physics_frames(12)
+
+
+## 床の上の石に乗ってから単発のジャンプを貸し、乗ったまま上の段 onto へ移る。
+func _ride_up(key: String, onto: Vector3) -> void:
+	if not get_failures().is_empty():
+		return
+	await _climb_on(key)
+	await _lend(_block(key), _slot_of(JUMP), SHOT)
+	w.press_action(JUMP)
+	for i in 180:
+		var flat := _face(onto)
+		if flat.length() < 0.4 and _me().is_on_floor():
+			break
+		_me().move_intent = (
+			Vector2(0, 1) if _me().global_position.y > onto.y - 0.1 else Vector2.ZERO
+		)
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	assert_gt(_me().global_position.y, onto.y - 0.3, "rode %s up onto %s" % [key, onto])

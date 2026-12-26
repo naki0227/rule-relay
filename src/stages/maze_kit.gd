@@ -67,6 +67,15 @@ func mound(x: int, z: int, radius: int, height: int, base: int, kind := "rock") 
 		fill(x - r + 1, base + h, z - r, x + r - 1, base + h, z + r, kind)
 
 
+## 丸い丘・らせんの道など、式で形を決める山。height_of(x, z) の高さの床まで base から埋める（base 以下なら何もしない）。
+func terrain(x0: int, z0: int, x1: int, z1: int, height_of: Callable, base := -1) -> void:
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			var height := height_of.call(x, z) as int
+			if height > base:
+				fill(x, base, z, x, height - 1, z)
+
+
 ## 丸い塔・切り株・木の幹。
 func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: fill(a, y0, b, a, y1, b, kind))
@@ -145,6 +154,9 @@ func pit_block(
 	stage: StageDef, key: String, cell: Vector3i, color := CampaignKit.STONE_COLOR
 ) -> StageDef.BlockSpec:
 	_cells.erase(cell)
+	# 地面が 1 段だけの所に掘っても、石が下へ抜けないようにする
+	if not _cells.has(cell + Vector3i.DOWN):
+		_cells[cell + Vector3i.DOWN] = "rock"
 	var block := StageDef.BlockSpec.new(key, cell)
 	block.color = color
 	stage.blocks.append(block)

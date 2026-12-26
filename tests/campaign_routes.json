@@ -1,5 +1,5 @@
 {
-  "intro_jump_lend": "test_world1_teaching::test_intro_walk_from_spawn_and_ride_the_lift",
+  "intro_jump_lend": "test_maze_intro_jump_lend::test_round_the_outer_ring_and_over_the_hole",
   "relay_carry": "test_meadow_progression::test_relay_recall_reuses_the_same_jump_in_the_other_cove",
   "w1_lift_steps": "test_meadow_progression::test_steps_keep_and_return_a_jump_after_making_two_animal_steps",
   "w1_push_path": "test_meadow_progression::test_path_work_from_below_without_ever_borrowing_the_chicks_jump",
