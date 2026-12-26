@@ -1,6 +1,6 @@
 extends "res://tests/integration/world_playing.gd"
 ## ワールド 4「けものの森」の新しいステージ（4-1・4-2・4-4・4-5）を、ひとりで最初から最後まで自動で遊ぶ。
-## どのステージも、ひとりの道を 2 通り通す（4-6 は test_world4_forest.gd、協力の道は test_world34_coop.gd、
+## どのステージも、ひとりの道を 2 通り通す（4-6 のソロは test_maze_w4_deep_forest.gd、協力の道は test_world34_coop.gd、
 ## 関所と詰みは test_world4_probes.gd）。操作はプレイヤーと同じで、瞬間移動しない。
 
 # --- 4-1 木の実投げ ---------------------------------------------------------------

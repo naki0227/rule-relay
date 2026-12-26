@@ -128,7 +128,6 @@
   "tests/integration/test_world3_playthroughs.gd": 5741,
   "tests/integration/test_world3_probes.gd": 7088,
   "tests/integration/test_world4_coop.gd": 59942,
-  "tests/integration/test_world4_forest.gd": 1376,
   "tests/integration/test_world4_playthroughs.gd": 4680,
   "tests/integration/test_world4_probes.gd": 2156,
   "tests/integration/test_world5_probes.gd": 4782,

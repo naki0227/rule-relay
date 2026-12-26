@@ -529,7 +529,7 @@ W1 と同じ決まり（新しいことは 1 つずつ・その場で要る・�
 | 4-6 | 森の奥 | 生き物×重さの板×投げる（檻の鐘・橋の板） | ★ | 願いの動物: 台（板の上） | 子どもの木の実で檻 → 重い動物で板／発射台で檻 → 重い石で板 | 檻と板を手分けし、向こうの小さな板で待つ |
 
 テスト: ひとりの道 `tests/integration/test_world3_playthroughs.gd`・`test_world3_corridor.gd`・
-`test_world4_playthroughs.gd`・`test_world4_forest.gd`／協力の道 `test_world3_coop.gd`・`test_world4_coop.gd`
+`test_world4_playthroughs.gd`・`test_maze_w4_*.gd`／協力の道 `test_world3_coop.gd`・`test_world4_coop.gd`
 （2 人のオンライン協力）／関所と詰み `test_world3_probes.gd`・`test_world4_probes.gd`／ゴールの光線
 `test_world34_sightlines.gd`。どれも移動の入力・向き・キー・F・渡すだけで動く（瞬間移動しない）。
 

@@ -92,3 +92,15 @@ func _climb_spiral(middle: Vector3, radius: float, at: float, turn: float, steps
 		var angle := deg_to_rad(at + turn * i)
 		var spot := middle + Vector3(cos(angle), 0, sin(angle)) * radius
 		await _walk_to(Vector3(spot.x, steps.x + i, spot.z), 0.5)
+
+
+## 同じ能力を 2 つ持てる面で、いま手もとにある方の番号（_slot_of は貸した後の空の器も返す）。
+func _slot_at_hand(action: RuleAction.Kind) -> int:
+	for slot in RuleLedger.HOTBAR_SIZE:
+		var vessel := w.ledger.hotbar_vessel(slot, _me().player_id)
+		if vessel == null:
+			continue
+		var token := w.ledger.token(vessel.token_id)
+		if token.action == action and token.is_in_vessel():
+			return slot
+	return -1
