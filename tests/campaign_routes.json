@@ -25,7 +25,7 @@
   "w4_deep_forest": "test_maze_w4_deep_forest::test_the_beast_waits_then_the_kit_rings",
   "w5_first_signs": "test_maze_w5_first_signs::test_swap_the_two_signs",
   "w5_range_signs": "test_maze_w5_range_signs::test_let_one_stone_wait_at_a_time",
-  "ban_garden": "test_open_islands_extra::test_ban_garden_keep_the_rule_with_gloves_and_the_launcher",
+  "ban_garden": "test_maze_ban_garden::test_the_sign_goes_ahead_of_me",
   "w5_ice_garden": "test_world5_stages::test_ice_garden_new_shelf_requires_the_climb_before_the_nut",
   "w5_sign_relay": "test_maze_w5_sign_relay::test_put_the_same_sign_back_from_inside_the_wall",
   "ruined_fort": "test_open_islands_more::test_ruined_fort_alone",
