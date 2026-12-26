@@ -61,68 +61,6 @@ func test_dash_beach_east_from_the_bluff() -> void:
 	await _beach_goal()
 
 
-# --- 3-2 往復足場の入り江 ---------------------------------------------------------
-
-
-## 北の島で、ひつじに D を渡して岩へ上げ、窪みへ歩いて入る。
-func _cove_lamb_and_goal() -> void:
-	await _walk_to(Vector3(5.5, 1.0, -12.5), 0.4)
-	await _walk_to(Vector3(3.5, 1.0, -13.5), 0.4)
-	await _give_creature("lamb", [_slot_of(RIGHT)])
-	assert_true(await _wait_wish("lamb"), "the lamb hopped up its rock")
-	await _walk_into_goal([Vector3(3.5, 1.0, -14.5)])
-	assert_true(await _cleared(), "the lamb is on its rock and everyone is in the hollow")
-
-
-## 西の道: 北の足場 → 中の島 → 向かい合う 2 つの足場を乗り継ぐ → 北の島。
-func test_shuttle_cove_west_by_the_twin_shuttles() -> void:
-	await _enter(World3Stages.SHUTTLE_COVE_ID)
-	assert_eq(_slot_of(JUMP), -1, "no jump in the cove")
-	await _walk_to(Vector3(-3.5, 1.0, 2.2), 0.25)
-	_lend(_block("pier_rock"), _slot_of(LEFT), TriggerMode.Kind.SINGLE_SHOT)
-	await _fire(LEFT)
-	assert_eq(_block("pier_rock").cell(), Vector3i(-5, 1, -1))
-	await _ride(
-		"north_shuttle",
-		Vector3(-3.5, 1.0, 2.6),
-		Vector3i(-4, 0, 1),
-		Vector3i(-4, 0, 0),
-		Vector3(-3.5, 1.0, -1.5)
-	)
-	await _ride(
-		"twin_south",
-		Vector3(0.5, 1.0, -4.4),
-		Vector3i(0, 0, -6),
-		Vector3i(0, 0, -7),
-		Vector3(0.5, 1.0, -7.5)
-	)
-	assert_true(await _wait_shuttle_at("twin_north", Vector3i(0, 0, -9)), "carried north")
-	await _walk_to(Vector3(0.5, 1.0, -10.5), 0.35, 120)
-	await _walk_to(Vector3(5.5, 1.0, -10.5))
-	await _cove_lamb_and_goal()
-
-
-## 東の道: 東の足場 → 東の島 → 西へ戻る足場 → 北の島。
-func test_shuttle_cove_east_around_the_bay() -> void:
-	await _enter(World3Stages.SHUTTLE_COVE_ID)
-	await _ride(
-		"east_shuttle",
-		Vector3(6.4, 1.0, 4.5),
-		Vector3i(7, 0, 4),
-		Vector3i(8, 0, 4),
-		Vector3(9.5, 1.0, 4.5)
-	)
-	await _walk_to(Vector3(9.6, 1.0, -10.5))
-	await _ride(
-		"return_shuttle",
-		Vector3(9.6, 1.0, -10.5),
-		Vector3i(8, 0, -11),
-		Vector3i(7, 0, -11),
-		Vector3(5.5, 1.0, -10.5)
-	)
-	await _cove_lamb_and_goal()
-
-
 # --- 3-4 風の通り道 ---------------------------------------------------------------
 
 

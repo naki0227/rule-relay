@@ -12,7 +12,7 @@
   "w2_timed_bells": "test_world2_basic_progression::test_timed_island_relay",
   "windy_ridge": "test_world2_basic_progression::test_ridge_j_and_weight",
   "w3_dash_beach": "test_world3_playthroughs::test_dash_beach_west_over_the_islet",
-  "w3_shuttle_cove": "test_world3_playthroughs::test_shuttle_cove_west_by_the_twin_shuttles",
+  "w3_shuttle_cove": "test_maze_w3_shuttle_cove::test_the_pier_rock_is_a_second_boat",
   "floating_isles": "test_open_islands::test_floating_isles_alone",
   "w3_wind_path": "test_world3_playthroughs::test_wind_path_ride_the_gust_over_the_gap",
   "w3_gap_relay": "test_world3_playthroughs::test_gap_relay_launcher_keeps_the_bridge_up",
