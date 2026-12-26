@@ -10,6 +10,8 @@ const WIND_STRENGTH: float = 3.0
 const DRIFT_PERIOD: float = 0.9
 ## 吹き上げが、人の上向きの速さを風の速さへ寄せる加速度（m/秒²。重力より大きいこと）。
 const UPDRAFT_ACCEL: float = 45.0
+## 吹き上げに浮いた石の上面を、風の範囲の上の端からこれだけ上に出す（m）。
+const UPDRAFT_LIP: float = 0.08
 
 # 氷
 ## 氷の上で、自分の速さを望む速さへ寄せる加速度（m/秒²）。小さいほど止まれない。

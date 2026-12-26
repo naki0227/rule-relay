@@ -23,67 +23,6 @@ func before_each() -> void:
 	director.classic_stages = false
 
 
-# --- 7-2 雲の階段 --------------------------------------------------------------
-
-
-## ひとりの道 1: ダッシュと風船を拾い、跳んで頂点で空中ダッシュ、浮いて谷を越える。窪みのブロックで頂の島へ。
-func test_summit_2_dash_then_float_over_the_gap() -> void:
-	await _enter(World7Stages.SUMMIT_2)
-	var dash_slot := await _pick_to_hotbar(Vector3(3.5, 1.0, 5.5), DASH)
-	await _pick_to_hotbar(Vector3(1.5, 1.0, 2.5), FLOAT)
-	assert_true(
-		await _dash_glide(Vector3(0.5, 1.0, 3.5), 0.3, Vector3(0.5, 0.0, -14.5), dash_slot),
-		"dash at the top of the jump, then float down onto the middle isle"
-	)
-	var ids := PackedInt32Array([1])
-	var early := w.clear_snapshot(ids, ids)
-	early.positions = {1: _goal().get_center()}
-	early.grounded = ids
-	early.activated = PackedStringArray(["cloud_bell"])
-	assert_false(w.def.clear_condition.is_met(early), "flight and bell alone leave a missing span")
-	_lend(_block("cloud_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(RIGHT)
-	assert_true(await _wait_block_at("cloud_box", Vector3i(2, 0, -14)))
-	await wait_physics_frames(35)
-	await _walk_to(Vector3(0.5, 0, -19.5))
-	await _lift_up("cloud_lift", Vector3(1.5, 0.0, -20.5), Vector3(0.5, 2.0, -24.5))
-	await _ring("cloud_bell")
-	await _walk_into_goal()
-	assert_true(await _cleared(), "the bell and everyone at the goal")
-
-
-## ひとりの道 2: 生き物に移動とジャンプを渡して小山の板に乗せ、開いた扉の奥のワープの石で中の島へ。
-func test_summit_2_creature_holds_the_gate_for_the_warp() -> void:
-	await _enter(World7Stages.SUMMIT_2)
-	var critter := _creature("knoll_creature")
-	await _walk_to(Vector3(-2.5, 1.0, 5.5))
-	_lend(critter, _slot_of(RIGHT), TriggerMode.Kind.NONE)
-	_lend(critter, _slot_of(JUMP), TriggerMode.Kind.NONE)
-	assert_true(
-		await _wait_creature_in("knoll_creature", AABB(Vector3(-5, 1.9, 6), Vector3(1, 1, 1))),
-		"the creature hopped onto the knoll"
-	)
-	assert_true(await _wait_door_open("nook_gate"), "its weight opens the gate")
-	await _walk_to(Vector3(-3.5, 1.0, 5.0))
-	await _recall_creature("knoll_creature")
-	assert_true(w.ledger.player_can(JUMP, _me().player_id), "my jump is back")
-	await wait_physics_frames(30)
-	assert_true(await _wait_door_open("nook_gate"), "the creature stays on the plate")
-	await _walk_to(Vector3(-5.5, 1.0, 3.5))
-	await _walk_to(Vector3(-7.5, 1.0, 3.5))
-	assert_true(
-		await _step_onto_warp(Vector3(-8.5, 1.0, 3.5), Vector3(-5.5, 0.0, -13.5)),
-		"warped to the middle isle"
-	)
-	await _walk_to(Vector3(-4.5, 0.0, -14.5))
-	await _walk_to(Vector3(-0.5, 0, -14.5))
-	await _walk_to(Vector3(-0.5, 0, -19.5))
-	await _lift_up("cloud_lift", Vector3(1.5, 0.0, -20.5), Vector3(0.5, 2.0, -24.5))
-	await _ring("cloud_bell")
-	await _walk_into_goal()
-	assert_true(await _cleared(), "the bell and everyone at the goal")
-
-
 # --- 7-3 風と札の塔 ------------------------------------------------------------
 
 

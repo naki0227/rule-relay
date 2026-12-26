@@ -45,12 +45,13 @@ static func _block(w: GameWorld, field: NatureField, id: int, delta: float) -> v
 	_drift_block(field, block, dir, delta)
 
 
-## 吹き上げ: 重くないブロックを、範囲のいちばん上のマスまで持ち上げて浮かせておく。
+## 吹き上げ: 重くないブロックを、範囲のいちばん上のマスまで持ち上げて浮かせておく（空中の足場になる）。
 static func _lift_block(field: NatureField, block: RuleBlock) -> void:
 	var updraft := field.updraft_at(block.global_position)
 	if updraft == null:
 		return
-	var hold := float(updraft.max_cell.y)
+	# 上面を風の範囲より少し上に出す。乗った人は風に押されず、床と同じように立って跳べる
+	var hold := float(updraft.max_cell.y) + NatureTuning.UPDRAFT_LIP
 	block.set_climb_target(hold)
 	block.afloat = absf(block.global_position.y - RuleBlock.SIZE * 0.5 - hold) < 0.05
 
