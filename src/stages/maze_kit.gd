@@ -67,7 +67,7 @@ func mound(x: int, z: int, radius: int, height: int, base: int, kind := "rock") 
 		fill(x - r + 1, base + h, z - r, x + r - 1, base + h, z + r, kind)
 
 
-## 丸い塔・切り株・木の幹。
+## 丸い塔・切り株・木の幹（幹は kind = "wood"、葉の茂みは "leaf"）。
 func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: fill(a, y0, b, a, y1, b, kind))
 
@@ -75,6 +75,16 @@ func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> vo
 ## 丸い部屋・たて穴。
 func shaft(x: int, z: int, radius: int, y0: int, y1: int) -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: carve(a, y0, b, a, y1, b))
+
+
+## 葉の茂み（登れない飾り。まんなかの高さ y、半径 radius、厚みは半分）。もうあるマスには重ねない。
+func canopy(x: int, y: int, z: int, radius: int) -> void:
+	for a in range(-radius, radius + 1):
+		for b in range(-radius, radius + 1):
+			for c in range(-radius / 2, radius / 2 + 1):
+				var cell := Vector3i(x + a, y + c, z + b)
+				if a * a + b * b + c * c * 4 <= radius * radius + 1 and not _cells.has(cell):
+					fill(cell.x, cell.y, cell.z, cell.x, cell.y, cell.z, "leaf")
 
 
 func _disc(x: int, z: int, radius: int, each: Callable) -> void:
@@ -236,6 +246,8 @@ static func _same(left: Dictionary, from: Vector3i, to: Vector3i, kind: String) 
 
 
 func _kind(cell: Vector3i, under_sky: bool) -> String:
+	if _cells[cell] in ["wood", "leaf"] and not _paint.has(cell):
+		return _cells[cell]  # 巨木は中まで木（切り口も洞も樹皮に見せる）
 	if _cells.has(cell + Vector3i.UP):
 		return "rock"
 	if _paint.has(cell):

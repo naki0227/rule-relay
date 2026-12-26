@@ -39,6 +39,11 @@ const TAPER_POWER: float = 0.85
 const TAPER_MAX: float = 13.0
 ## 根と小石を足す縁の、下の空きの高さ（下のとなりが空いているときだけ）。
 const ROOT_LENGTH := Vector2(0.3, 0.85)
+## 巨木のセル（"wood"）の樹皮と、歩ける木肌（切り口・枝の上）の色。どのワールドでも木に見えるように共通。
+const BARK_DARK := Color("#54392a")
+const BARK_LIGHT := Color("#8a6446")
+const WOOD_DARK := Color("#a57a4d")
+const WOOD_LIGHT := Color("#c99f6b")
 
 const NORMALS: Array[Vector3i] = [
 	Vector3i(1, 0, 0),
@@ -389,7 +394,7 @@ static func _cap(kind: String, style: BiomeStyle, fixed: bool) -> float:
 	if fixed:
 		return 0.0
 	match kind:
-		"grass":
+		"grass", "leaf":
 			return style.cap_overhang
 		"sand":
 			return style.cap_overhang * 0.5
@@ -458,6 +463,12 @@ static func _color(
 	if kind.length() > 5 and kind.unicode_at(4) == 95:  # "base_…"
 		return _base_color(kind, style, q, wv, n)
 	match kind:
+		"wood":
+			return _wood_color(n, q, wv, out)
+		"leaf":
+			# 葉の茂み: どの面も葉の色。下ほど暗い
+			var leaf := style.top_color(0.45 + 0.4 * wv.y)
+			return leaf.darkened(0.05 if n.y > 0 else (0.18 if n.y == 0 else 0.34))
 		"ice":
 			return style.ice.lerp(style.ice.lightened(0.25), fine * 0.5)
 		"sand":
@@ -492,6 +503,18 @@ static func _color(
 	if n.y > 0 or out.y > 0.45:
 		return style.rock.lerp(style.rock.lightened(0.1), fine)
 	return style.strata_color(q.y + wv.z * 0.25).lerp(style.rock, 0.25)
+
+
+## 巨木: 側面は縦に筋の入った樹皮、上面は年輪の見える明るい木肌、天井は暗い木肌。
+static func _wood_color(n: Vector3i, q: Vector3, wv: Vector3, out: Vector3) -> Color:
+	if n.y > 0 or out.y > 0.6:
+		var ring := 0.5 + 0.5 * sin(Vector2(q.x, q.z).length() * 2.6 + wv.z * 0.8)
+		return WOOD_DARK.lerp(WOOD_LIGHT, 0.25 + 0.6 * ring)
+	if n.y < 0:
+		return BARK_DARK.lerp(WOOD_DARK, 0.35 + 0.15 * wv.y)
+	var along := q.z if n.x != 0 else q.x
+	var ridge := 0.5 + 0.5 * sin(along * 6.7 + sin(q.y * 0.55 + along) * 0.9)
+	return BARK_DARK.lerp(BARK_LIGHT, clampf(0.15 + 0.7 * ridge + 0.12 * wv.y, 0.0, 1.0))
 
 
 static func _base_color(
