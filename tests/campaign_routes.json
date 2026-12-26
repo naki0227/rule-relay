@@ -33,7 +33,7 @@
   "w6_misty_terraces": "test_world6_stages::test_ridge_route_needs_an_empty_warp_exit_and_the_four_second_bell",
   "w6_peak_bells": "test_world6_stages::test_peak_bells_echo_stone_and_the_balloon",
   "w6_river_run": "test_maze_w6_river_run::test_the_raft_is_a_step_then_a_weight",
-  "w6_long_ridge": "test_world6_stages::test_long_ridge_carry_the_gear",
+  "w6_long_ridge": "test_maze_w6_long_ridge::test_ride_the_stone_down_the_lava",
   "long_expedition": "test_open_islands_long::test_long_expedition_by_the_lifts_and_the_launcher",
   "w7_summit_1": "test_world7_routes::test_summit_1_float_on_the_tailwind_and_the_creature",
   "w7_summit_2": "test_world7_routes::test_summit_2_dash_then_float_over_the_gap",

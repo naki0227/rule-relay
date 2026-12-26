@@ -450,8 +450,8 @@ static func _make(id: Id) -> BiomeStyle:
 			s.strata = [Color("#5e5d4c"), Color("#4c4b41"), Color("#6c6954")]
 		Id.VOLCANO:
 			# 火の山: 黒い灰と溶岩の皮、すすけた紫の空。溶岩は下の海と池だけ
-			s.top_dark = Color("#4a4650")
-			s.top_light = Color("#716a76")
+			s.top_dark = Color("#625a63")
+			s.top_light = Color("#9a8d92")
 			s.top_variation = 0.7
 			s.cap_overhang = 0.0
 			s.cap_lip = 0.1
