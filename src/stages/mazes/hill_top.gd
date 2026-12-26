@@ -26,16 +26,18 @@ static func build(stage: StageDef) -> void:
 func _build(stage: StageDef) -> void:
 	MazeKit.clear(stage, VariantKit.moves([J]))
 	m.terrain(-26, -42, 26, 14, _hill, FLOOR)
-	m.fill(-2, 4, -10, 0, 4, -8)  # 三段めの下にある、畑の踏み石
+	m.fill(-5, 4, -10, -3, 4, -8)  # 三段めの下にある、畑の踏み石
 	_cellar()
 	_tower()
 	_needle()
+	m.fill(-6, PLATEAU, -19, -6, PLATEAU, -17)  # 滑ってきた石が、板の上で止まる
+	m.curb(Rect2i(-28, -44, 56, 60), 2, MazeKit.SKY)
 	_mechanisms(stage)
 	m.finish(stage)
 	_decorate(stage)
 	stage.spawn_points = CampaignKit.spawns(Vector3(-2.0, 0, 9.5))
 	stage.checkpoints = [
-		Vector3(-4.5, 0, 5.5), Vector3(-6.5, 4, -7.5), Vector3(-6.5, PLATEAU, -19.5)
+		Vector3(-4.5, 0, 5.5), Vector3(-1.5, 4, -6.5), Vector3(-7.5, PLATEAU, -20.5)
 	]
 	stage.clear_condition = ClearCondition.all_at_goal(
 		AABB(Vector3(16, DECK - 0.1, -28), Vector3(4, 3, 4))
@@ -55,8 +57,8 @@ func _hill(x: int, z: int) -> int:
 		var far := at.distance_to(Vector2(0, field.x))
 		if far < field.y:
 			top = int(field.z)
-		elif field.z == 4.0 and far < field.y + 1.2 and top == 2 and (x < -14 or x > -11):
-			top = 1  # 二段めの足もとの水路。渡り道は西に 1 か所
+		elif field.z == 4.0 and far < field.y + 1.2 and top == 2 and (x < -11 or x > -9):
+			top = 1  # 二段めの足もとの水路。渡り道は 1 か所
 	return top
 
 
@@ -68,9 +70,10 @@ func _cellar() -> void:
 	m.carve(9, -3, -14, 11, -1, 0)
 	m.carve(-4, -3, -27, 11, 1, -15)
 	m.carve(3, 1, -15, 3, MazeKit.SKY, -15)  # 天窓
+	m.paint(1, -19, 5, -15, -4, "grass")  # 光の落ちる所だけ草
 	for x: int in [-1, 5]:
 		for z: int in [-24, -19]:
-			m.fill(x, -3, z, x + 1, 1, z + 1)
+			m.fill(x, -3, z, x + 1, 1, z + 1, "wood")
 	m.stairs(Vector2i(-5, -21), Vector2i(-1, 0), 3, -3, 2, 1, FLOOR)
 	m.carve(-12, 2, -22, -10, 5, -18)
 	m.carve(-12, 2, -22, -10, MazeKit.SKY, -20)
@@ -113,6 +116,17 @@ func _mechanisms(stage: StageDef) -> void:
 
 
 func _decorate(stage: StageDef) -> void:
+	# 粉倉: 明かりと、積んだ粉の樽がわりの植木鉢、天窓の下の草
+	for spot: Vector3 in [
+		Vector3(-2.6, -3, -26.4), Vector3(8.2, -3, -26.4), Vector3(7.6, -3, -15.7)
+	]:
+		SpatialLandmarks.model(stage, "hub_lamp", spot)
+	for spot: Vector3 in [
+		Vector3(2.5, -3, -26.3), Vector3(3.6, -3, -26.5), Vector3(-3.4, -3, -16.0)
+	]:
+		SpatialLandmarks.model(stage, "hub_planter", spot)
+	SpatialLandmarks.model(stage, "decor_fern", Vector3(3.6, -3, -17.4))
+	SpatialLandmarks.model(stage, "decor_mushroom", Vector3(10.4, -3, -26.2))
 	SpatialLandmarks.model(
 		stage, "ow_windmill", Vector3(0.5, DECK, -21.5), Vector3(-2.2, 2.2, -2.2)
 	)
