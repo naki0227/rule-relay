@@ -30,6 +30,7 @@ func _build(stage: StageDef) -> void:
 	_root_cave(stage)
 	_shelves(stage)
 	_lake(stage)
+	_forest()
 	m.finish(stage)
 	stage.spawn_points = CampaignKit.spawns(Vector3(1.0, 0, 22.5))
 	stage.checkpoints = [
@@ -79,17 +80,36 @@ func _beach(stage: StageDef) -> void:
 
 ## 湖の真ん中の切り株。中は、らせんの道。根が湖の底へ張り出す。
 func _stump() -> void:
-	m.crag(0, 0, 6, 6, -3, CROWN, 0)
-	m.isle(0, 0, 7, 7, CROWN, 2)
+	m.crag(0, 0, 6, 6, -3, CROWN, 0, "wood")
+	m.isle(0, 0, 7, 7, CROWN, 2, "wood")
 	for root: Array in [[0.5, 9], [1.4, 8], [2.5, 10], [3.6, 9], [4.6, 10], [5.6, 9]]:
 		for i in range(5, int(root[1])):
 			var x := roundi(cos(float(root[0])) * i)
 			var z := roundi(sin(float(root[0])) * i)
-			m.fill(x, -1, z, x + 1, maxi(0, 7 - i), z + 1)
+			m.fill(x, -1, z, x + 1, maxi(0, 7 - i), z + 1, "wood")
 	m.helix(0, 0, 1.3, 4.7, PI, SHELF, CROWN)
 	# 西の戸口と、小さな張り出し
-	m.fill(-7, SHELF - 3, -2, -6, SHELF - 1, 2)
+	m.fill(-7, SHELF - 3, -2, -6, SHELF - 1, 2, "wood")
 	m.carve(-8, SHELF, -1, -4, SHELF + 3, 1)
+
+
+## 湖を囲む崖の上の森と、切り株の北から伸びた若い枝。どれも道の外の飾りで、登れない。
+func _forest() -> void:
+	for tree: Array in [
+		[-16, -13, 7, 5],
+		[-19, 3, 6, 4],
+		[-14, 13, 5, 4],
+		[17, -12, 6, 5],
+		[19, 6, 7, 4],
+		[2, -20, 6, 4]
+	]:
+		var foot := SkyKit.SKY
+		while foot > 0 and not m.solid(Vector3i(tree[0], foot - 1, tree[1])):
+			foot -= 1
+		m.column(tree[0], tree[1], 1, foot - 2, foot + int(tree[2]), "wood")
+		m.canopy(tree[0], foot + int(tree[2]) + 1, tree[1], tree[3])
+	m.fill(-2, CROWN - 1, -7, -1, CROWN + 3, -6, "wood")
+	m.canopy(-2, CROWN + 5, -8, 3)
 
 
 ## 切り株のまわりに残った湖の水。渡る道から外れた岸ぎわだけ。

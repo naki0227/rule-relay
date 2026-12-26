@@ -16,7 +16,9 @@ func isle(cx: int, cz: int, rx: int, rz: int, top: int, depth: int, kind := "roc
 
 
 ## 丸い崖。足もと y0 から、立つ高さ top まで。縁の shoulder マスは段になって低い（0 なら切り立つ）。
-func crag(cx: int, cz: int, rx: int, rz: int, y0: int, top: int, shoulder := 0) -> void:
+func crag(
+	cx: int, cz: int, rx: int, rz: int, y0: int, top: int, shoulder := 0, kind := "rock"
+) -> void:
 	for x in range(cx - rx, cx + rx + 1):
 		for z in range(cz - rz, cz + rz + 1):
 			var out := _out(x - cx, z - cz, rx, rz, cx * 5 + cz * 3)
@@ -24,7 +26,7 @@ func crag(cx: int, cz: int, rx: int, rz: int, y0: int, top: int, shoulder := 0) 
 				continue
 			var inside := (1.0 - sqrt(out)) * float(mini(rx, rz))
 			var low := maxi(0, shoulder - floori(inside)) * 3
-			fill(x, y0, z, x, maxi(y0, top - 1 - low), z)
+			fill(x, y0, z, x, maxi(y0, top - 1 - low), z, kind)
 
 
 ## だ円の外へどれだけ出ているか（1 で縁）。角度で少しだけ波うつ。

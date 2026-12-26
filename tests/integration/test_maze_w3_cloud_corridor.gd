@@ -44,6 +44,10 @@ func _steer_for_the_jump() -> void:
 func _to_the_roof() -> void:
 	await _route([Vector3(4.5, 5, -6.5), Vector3(2.8, 5, -12.5)])
 	await _route([Vector3(2.9, 4, -15.5), Vector3(2.9, 4, -20.5), Vector3(-5.8, 4, -22.2)])
+	await _climb_the_hall()
+
+
+func _climb_the_hall() -> void:
 	await _climb_bell_steps(
 		"hall_bell", Vector3(-5.5, 4, -24.5), Vector3.RIGHT, 4, Vector3(-3.5, 4, -22.2)
 	)
@@ -184,3 +188,43 @@ func test_the_canal_carries_a_stranded_launcher_back() -> void:
 	await _shove("launcher", FORWARD, 4, Vector3(1.6, 0.5, 0))
 	await wait_physics_frames(300)
 	assert_eq(_block("launcher").cell(), Vector3i(-3, 12, -21), "back on the roof")
+
+
+## 詰み防止: 木の実を使いきり、発射台を中央の床に残して自分だけ下へ落ちても、屋上から「前」を投げ渡して
+## 北の穴へ落とし、水路から元の場所へ戻せる。戻したら北の鐘をまた鳴らせる。
+func test_a_launcher_left_on_the_middle_deck_can_be_called_back() -> void:
+	await _steer_for_the_jump()
+	await _to_the_roof()
+	await _child_up()
+	await _shove("launcher", RIGHT, 8, Vector3(0, -0.5, 1.6))
+	await _shove("launcher", BACK, 2, Vector3(-1.6, -0.5, 0))
+	await _walk_to(Vector3(3.5, 12, -22.8), 0.4)
+	await _lend(_creature("cloud_wish"), _slot_of(THROW), TriggerMode.Kind.NONE)
+	assert_true(await _wait_until_rung("north_bell"), "the nut rang it")
+	await _recall_creature("cloud_wish")
+	assert_true(await _wait_door("north_bridge", true), "the bridge rose")
+	await _send("launcher", BACK, Vector3i(5, 12, -8))
+	assert_eq(_creature("cloud_wish").held_item, "", "the only nut is spent")
+	await _route([Vector3(2.8, 5, -12.0)])
+	assert_true(await _wait_door("north_bridge", false, 1500), "the bell fell silent")
+	await _route([Vector3(2.9, 4, -15.5), Vector3(2.9, 4, -20.5)])
+	await _climb_the_hall()
+	await _walk_to(Vector3(5.0, 12, -19.5), 0.4)
+	for i in 2:
+		await _throw_lend(_block("launcher"), _slot_of(FORWARD), SHOT)
+		await _fire(FORWARD)
+		await wait_physics_frames(60)
+	assert_eq(_block("launcher").cell(), Vector3i(5, 5, -10), "it dropped beside the canal")
+	await _route([Vector3(3.0, 12, -18.6), Vector3(3.0, 4, -15.5)])
+	await _shove("launcher", LEFT, 4, Vector3(0, -0.5, -1.6))
+	# 水路のわき（5）から押し、広間（4）に下りて落ち口まで
+	await _shove("launcher", FORWARD, 4, Vector3(1.6, 1.5, 0))
+	await _shove("launcher", FORWARD, 4, Vector3(1.6, 0.5, 0))
+	await wait_physics_frames(300)
+	assert_eq(_block("launcher").cell(), Vector3i(-3, 12, -21), "back on the roof")
+	await _route([Vector3(2.9, 4, -20.5)])
+	await _climb_the_hall()
+	await _shove("launcher", RIGHT, 5, Vector3(0, -0.5, 1.6))
+	await _shove("launcher", FORWARD, 2, Vector3(1.6, -0.5, 0))
+	await _arm("launcher")
+	assert_true(await _wait_door("north_bridge", true), "the way is open again")
