@@ -48,7 +48,14 @@ func _to_the_flag() -> void:
 	var home := await _wait_wish("kit", 6000)
 	assert_true(home, "the chick is home (at %s)" % _creature("kit").global_position)
 	assert_true(await _wait_door("sky_bridge", true), "the nest raised the bridge")
-	await _route([Vector3(17, 0, 2.5), Vector3(32.6, 0, 2.5)])
+	await _route(
+		[
+			Vector3(12.5, 0, -6.5),
+			Vector3(15.5, 0, -8.5),
+			Vector3(16.5, 0, -9.5),
+			Vector3(32.6, 0, -9.5)
+		]
+	)
 	await _walk_into_goal()
 	assert_true(await _cleared())
 
@@ -128,9 +135,22 @@ func test_the_flag_islet_is_too_far_to_leap() -> void:
 	await _enter(PATH)
 	await _borrow()
 	await _walk_to(Vector3(-11, 0, -5))
-	await _shove("stone_lawn", BACK, 8, Vector3(1.2, -0.5, -1.4))
-	await _shove("stone_lawn", RIGHT, 31, Vector3(-1.4, -0.5, 1.2))
-	assert_eq(_block("stone_lawn").cell(), Vector3i(18, 0, 2), "at the tip of the shore")
-	await _try_leap_from("stone_lawn", Vector3(32, 0, 2.5))
+	await _shove("stone_lawn", RIGHT, 27, Vector3(-1.4, -0.5, 1.2))
+	await _shove("stone_lawn", FORWARD, 4, Vector3(1.0, -0.5, -1.2))
+	await _shove("stone_lawn", RIGHT, 3, Vector3(0, -0.5, 1.6))
+	assert_eq(_block("stone_lawn").cell(), Vector3i(17, 0, -10), "at the tip of the shore")
+	await _try_leap_from("stone_lawn", Vector3(32, 0, -9.5))
 	var fell := _me().global_position
 	assert_true(fell.x < 29.0 or fell.y < -2.0, "short of the islet (at %s)" % fell)
+
+
+## 三つめの溝で石を南へ滑らせきっても、受け皿の縁で止まり、北へ押し戻せる。
+func test_the_third_trench_catches_a_stone_that_slides_through() -> void:
+	await _enter(PATH)
+	await _borrow()
+	await _third_trench_from_above()
+	await _walk_to(Vector3(0.5, 13, -34.5))
+	await _slide("stone_look_out", BACK)
+	assert_eq(_block("stone_look_out").cell(), Vector3i(0, 9, -29), "the lip holds it")
+	await _slide("stone_look_out", FORWARD)
+	assert_eq(_block("stone_look_out").cell(), Vector3i(0, 9, -33), "and it comes back")

@@ -91,3 +91,24 @@ func test_the_west_stone_does_not_reach_the_west_top() -> void:
 	await _take_the_jump_below()
 	await _up_to_the_west_shoulder()
 	assert_lt(await _ride_height("west_stone"), 13.3, "shoulder to the arch and the top")
+
+
+## 石を島の外や、東の肩から谷へ押しても、低い縁で止まる（やり直しが要らない）。
+func test_the_curbs_keep_both_stones_on_their_shoulders() -> void:
+	await _enter(RELAY)
+	await _take_the_jump_below()
+	await _up_to_the_west_shoulder()
+	await _shove("west_stone", BACK, 5, Vector3(-1.2, -0.5, -1.0))
+	await _slide("west_stone", LEFT)
+	print("    west rim: ", _block("west_stone").cell())
+	assert_eq(_block("west_stone").cell().y, 6, "the outer rim holds it")
+	await _slide("west_stone", BACK)
+	print("    south rim: ", _block("west_stone").cell())
+	assert_eq(_block("west_stone").cell().y, 6, "and so does the south rim")
+	await _shove("west_stone", FORWARD, 1, Vector3(1.2, -0.5, -1.0))
+	await _walk_to(_block("west_stone").global_position + Vector3(1.6, -0.5, 1.2), 0.4)
+	await _slide("west_stone", RIGHT)
+	assert_eq(_block("west_stone").cell().y, 0, "only the valley side is open")
+	await _slide("west_stone", BACK)
+	assert_eq(_block("west_stone").cell().y, 0, "the valley mouth is closed too")
+	print("    west stone rests at ", _block("west_stone").cell())

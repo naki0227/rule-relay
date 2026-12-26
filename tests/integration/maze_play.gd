@@ -159,6 +159,36 @@ func _until_cell(key: String, cell: Vector3i, frames := 1500) -> bool:
 	return false
 
 
+## 石に移動を繰り返しで貸し、何かに当たって止まるまで滑らせて、力を取り返す（1 回の操作）。
+func _slide(key: String, action: RuleAction.Kind, frames := 2400) -> void:
+	await _come_within_reach(key)
+	await _lend(_block(key), _slot_of(action), REPEAT)
+	var last := Vector3.INF
+	for i in frames / 60:
+		await wait_physics_frames(60)
+		if _block(key).global_position.distance_to(last) < 0.02:
+			break
+		last = _block(key).global_position
+	await _come_within_reach(key)
+	await _recall_all_from(key)
+
+
+## 滑っていった石のそばへ行く。前へ進む力を貸している間は、振り向いて後ろ歩きで行く。
+func _come_within_reach(key: String) -> void:
+	var intent := Vector2(0, 1) if _me().can(FORWARD) else Vector2(0, -1)
+	for i in 1200:
+		if w.is_within_reach(_block(key)):
+			break
+		_face(_block(key).global_position)
+		if intent.y < 0.0:
+			_me().view_yaw += PI
+		_me().move_intent = intent
+		if i % 30 == 29 and _me().is_on_floor() and _me().can(JUMP):
+			w.press_action(JUMP)
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+
+
 ## 石にジャンプと移動を両方貸し、跳んでいる間に動かす（1 マス先の、2 段まで高い所へ移る）。
 func _hop_block(key: String, action: RuleAction.Kind) -> void:
 	await _lend(_block(key), _slot_of(JUMP), SHOT)

@@ -42,7 +42,7 @@ func _run() -> void:
 		[mid + Vector3(-0.62, 0.75, -0.85) * span, mid],
 		[mid + Vector3(0.0, 1.25, 0.02) * span, mid],
 	]
-	var eyes: Array[Array] = [[world.def.spawn_point(0), 0.0]]
+	var eyes: Array[Array] = [[world.def.spawn_point(0), rad_to_deg(world.camera_rig.yaw)]]
 	for at in world.def.checkpoints:
 		eyes.append([at, 0.0])
 	for text in _arg("eyes").split(";", false):
@@ -53,6 +53,7 @@ func _run() -> void:
 		var head := (eye[0] as Vector3) + Vector3(0, 1.6, 0)
 		views.append([head + back * 2.5 + Vector3(0, 0.9, 0), head - back * 3.0])
 	for i in views.size():
+		camera.fov = 55.0 if i < 3 else 70.0  # 人の目の高さは、遊ぶときのカメラと同じ画角
 		camera.position = views[i][0]
 		camera.look_at(views[i][1])
 		for k in 4:

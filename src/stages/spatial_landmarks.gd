@@ -86,6 +86,9 @@ static func _mesh(key: String) -> Mesh:
 		"corn_stem":
 			tint = Color("#6b8832")
 			taper = 0.35
+		"corn_root":  # 天井から垂れる木の根（同じ円柱を茶色で、下を細く使う）
+			tint = Color("#7a5a3c")
+			taper = 1.8
 		"corn_cob":
 			tint = Color("#e6bd4c")
 			taper = 0.73
