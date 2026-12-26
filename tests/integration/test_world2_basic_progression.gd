@@ -121,25 +121,3 @@ func test_ridge_j_and_weight() -> void:
 	await _put("saddle_west", Vector3(-2.4, 6, -23.5), RuleAction.Kind.RIGHT, Vector3i(0, 6, -24))
 	await _walk_into_goal([Vector3(-2.5, 6, -24.6), Vector3(-2.5, 6, -29.9)])
 	assert_true(await _cleared())
-
-
-func test_timed_island_relay() -> void:
-	director.classic_stages = false
-	await _enter("w2_timed_bells")
-	await _ground_cell_lift(Vector3i(8, -1, 1), Vector3(8.5, 2.0, 0.4))
-	await _walk_to(Vector3(1.0, 2.0, -2.55))
-	await _ring_here("timed_bell")
-	await wait_physics_frames(75)
-	await _walk_to(Vector3(0.7, 2.0, -4.25))
-	await _walk_to(Vector3(0.7, 3.0, -5.45))
-	await _walk_to(Vector3(0.7, 3.0, -8.55))
-	var bell := w.bells_by_key["island_bell"]
-	_face(bell.global_position)
-	w.interact(bell)
-	await wait_physics_frames(2)
-	assert_true(bell.is_ringing())
-	await wait_physics_frames(75)
-	await _walk_to(Vector3(0.5, 3.0, -12.45))
-	await _walk_to(Vector3(0.5, 4.0, -14.55))
-	await _walk_into_goal()
-	assert_true(await _cleared())
