@@ -106,6 +106,21 @@ func shaft(x: int, z: int, radius: int, y0: int, y1: int) -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: carve(a, y0, b, a, y1, b))
 
 
+## 石を落とさないための低い縁（1 段）。床の高さが up_to 以下で、となりが depth より深く落ちている列の上へ足す。
+## depth を省くと、島の外だけを縁どる。人は跳べば越えられる。except の範囲（x, z）は空けておく（橋の口など）。
+func curb(area: Rect2i, up_to: int, depth := SKY, except := Rect2i()) -> void:
+	var tops: Dictionary[Vector2i, int] = {}
+	for cell in _cells:
+		var at := Vector2i(cell.x, cell.z)
+		tops[at] = maxi(tops.get(at, -SKY * 2), cell.y + 1)
+	for at in tops:
+		if not area.has_point(at) or except.has_point(at) or tops[at] > up_to:
+			continue
+		for side: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			if tops.get(at + side, -SKY * 2) < tops[at] - depth:
+				_cells[Vector3i(at.x, tops[at], at.y)] = "rock"
+
+
 ## 丸い壁に沿って巻き上がる棚。中心 middle（x, z）からの距離 ring.x〜ring.y、角度 at 度（0 = 東、90 = 南）から
 ## 1 段ごとに turn 度ずつ回り、steps.x から steps.y の高さまで 1 段ずつ。厚み 2 なので、下の段の上も歩ける。
 func spiral(

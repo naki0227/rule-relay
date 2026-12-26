@@ -27,6 +27,10 @@ func _build(stage: StageDef) -> void:
 	_west_inside()
 	_east_inside()
 	_bridges()
+	# 石を島の外や、東の肩から谷へ落とさない（西の肩の内側だけは、落とすのが解き方）
+	m.curb(Rect2i(4, -36, 11, 46), SHOULDER, 3, Rect2i(4, -6, 2, 3))
+	m.fill(6, SHOULDER, -6, 6, SHOULDER, -4)
+	m.curb(Rect2i(-32, -40, 64, 60), SHOULDER)
 	_blocks(stage)
 	m.finish(stage)
 	_decorate(stage)

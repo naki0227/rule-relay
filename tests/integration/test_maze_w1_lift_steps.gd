@@ -125,3 +125,41 @@ func test_the_hollow_swallows_a_straight_push() -> void:
 	assert_eq(_block("stone_high").cell(), Vector3i(7, 2, -3), "one row back")
 	await _hop_block("stone_high", BACK)
 	assert_eq(_block("stone_high").cell(), Vector3i(7, 3, -2), "and out of the hollow again")
+
+
+## 真ん中の段の石を原っぱへ落としても、下から押して・跳ばして元の道へ戻せる。
+func test_a_stone_on_the_lawn_climbs_back_to_the_lane() -> void:
+	await _enter(STEPS)
+	await _low_step()
+	await _borrow()
+	await _inside_to_the_window()
+	await _over([Vector2(4, -6.5), Vector2(14.5, -6.5), Vector2(14.5, -2.5)], 5)
+	await _slide("stone_high", BACK)
+	assert_eq(_block("stone_high").cell().y, 0, "down on the lawn, not off the island")
+	print("    on the lawn at ", _block("stone_high").cell())
+	await _shove("stone_high", FORWARD, _block("stone_high").cell().z, Vector3(1.4, -0.5, -0.6))
+	await _shove("stone_high", LEFT, 8, Vector3(1.4, -0.5, 0.6))
+	assert_eq(_block("stone_high").cell(), Vector3i(2, 0, 0), "below the low lane")
+	await _hop_block("stone_high", FORWARD)
+	assert_eq(_block("stone_high").cell(), Vector3i(2, 2, -1), "two steps up in one hop")
+	await _hop_block("stone_high", RIGHT)
+	assert_eq(_block("stone_high").cell(), Vector3i(3, 3, -1))
+	await _route([Vector3(1.0, 0, 1.5), Vector3(-5, 0, 0.6), Vector3(-3.5, 1, -2.5)])
+	await _over([Vector2(-1, -2.5), Vector2(1.8, -1.8)], 2)
+	await _shove("stone_high", RIGHT, 1, Vector3(-1.2, -1.5, 0.2))
+	await _shove("stone_high", RIGHT, 3, Vector3(-0.9, -0.5, -1.1))
+	assert_eq(_block("stone_high").cell(), Vector3i(7, 3, -1), "the middle step is mended")
+
+
+## 旗の見える窓は、石に乗って跳ねても通れない（のぞくだけ）。
+func test_the_flag_window_is_only_to_look_through() -> void:
+	await _enter(STEPS)
+	await _low_step()
+	await _borrow()
+	await _over([Vector2(-6, 0.8), Vector2(-4.5, -1.2)], 0)
+	await _shove("stone_low", LEFT, 5, Vector3(0.6, -0.5, 1.5))
+	print("    window stone at ", _block("stone_low").cell())
+	await _push_block("stone_low", FORWARD)
+	assert_eq(_block("stone_low").cell(), Vector3i(-9, 0, -4), "right under the window")
+	assert_false(await _try_leap_from("stone_low", Vector3(-8.5, 2, -7.5)))
+	assert_gt(_me().global_position.z, -5.0, "still outside")

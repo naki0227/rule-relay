@@ -48,15 +48,18 @@ func _build(stage: StageDef) -> void:
 	_look_out()
 	_ways_below()
 	_islet(stage)
+	m.curb(Rect2i(-28, -54, 50, 72), 0, MazeKit.SKY, Rect2i(17, -11, 1, 3))
 	_blocks(stage)
 	m.finish(stage)
 	_decorate(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(-4.0, 0, 9.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(-10.0, 0, 9.0))
+	# 左に土手の石とひな、右に旗の門が入る向きで始める
+	stage.spatial_arrival_route = [stage.spawn_points[0] + Vector3(5.3, 0, -9.9)]
 	stage.checkpoints = [
 		Vector3(-9.5, 0, 0.5), Vector3(-4.5, 0, -20.5), Vector3(-7.5, TERRACE, -38.5)
 	]
 	stage.clear_condition = CampaignKit.clear_with(
-		AABB(Vector3(32, -0.1, 0), Vector3(4, 3, 4)),
+		AABB(Vector3(32, -0.1, -12), Vector3(4, 3, 4)),
 		{"kit": AABB(Vector3(NEST.x, NEST_TOP - 0.5, NEST.y), Vector3(2, 2, 2))}
 	)
 	stage.target_minutes = 14
@@ -64,10 +67,12 @@ func _build(stage: StageDef) -> void:
 
 ## 島の地面。丸い輪かくの草原と、東へ突き出た岸。
 func _ground(x: int, z: int) -> int:
-	if z >= -1 and z <= 5 and x >= 0 and x <= 18:
+	if z >= -13 and z <= -6 and x >= 0 and x <= 17:
+		return 0
+	if z >= 0 and z <= 6 and x >= -21 and x <= 0:
 		return 0
 	var angle := atan2(z + 18.0, x + 3.0)
-	var reach := Vector2((x + 3.0) / 21.0, (z + 18.0) / 30.0).length()
+	var reach := Vector2((x + 4.0) / 22.0, (z + 18.0) / 30.0).length()
 	return 0 if reach < 1.0 + 0.04 * sin(angle * 7.0) + 0.02 * sin(angle * 17.0) else -1
 
 
@@ -104,7 +109,12 @@ func _look_out() -> void:
 	m.fill(-4, 0, -44, 3, MESA - 1, -37)
 	m.fill(-5, 0, -42, 4, MESA - 3, -38)
 	m.fill(-1, 6, -36, 2, MESA - 1, -35)
-	m.fill(0, MESA - 2, -34, 1, MESA - 1, -34)
+	m.fill(0, TERRACE, -34, 1, MESA - 1, -34)
+	# 三つめの溝の南の受け皿。行きすぎた石は縁で止まり、北へ押し戻せる（両わきは、ひなが登れない高さ）
+	m.fill(0, TERRACE - 2, -29, 1, TERRACE - 1, -28)
+	m.fill(0, TERRACE, -28, 1, TERRACE, -28)
+	for x: int in [-1, 2]:
+		m.fill(x, TERRACE - 2, -29, x, MESA - 1, -28)
 	m.fill(-12, 0, -44, -9, TERRACE - 1, -42)
 	m.stairs(Vector2i(-8, -44), Vector2i(1, 0), 3, TERRACE, MESA, 1)
 
@@ -132,12 +142,17 @@ func _ways_below() -> void:
 ## 旗の小島。ひなが巣に着くと、雲の中から岩の橋がせり上がる。
 func _islet(stage: StageDef) -> void:
 	for x in range(30, 40):
-		for z in range(-3, 8):
-			var far := Vector2(x - 34.5, z - 2.0).length() + 0.4 * sin(x * 1.3 + z)
+		for z in range(-15, -4):
+			var far := Vector2(x - 34.5, z + 10.0).length() + 0.4 * sin(x * 1.3 + z)
 			if far < 5.0:
 				m.fill(x, -1 - maxi(0, 4 - floori(far)), z, x, -1, z)
-	m.fill(32, -1, 0, 35, -1, 3, "grass")
-	MazeKit.riser(stage, "sky_bridge", Vector3i(19, -14, 1), Vector3i(12, 14, 3), ["nest_plate"])
+	m.fill(32, -1, -12, 35, -1, -9, "grass")
+	# 旗の門。遠くからでも行き先と分かる高さ
+	for z: int in [-15, -7]:
+		m.fill(35, -3, z, 36, 8, z + 1)
+	m.fill(35, 9, -16, 36, 10, -5)
+	m.fill(35, 11, -13, 36, 11, -8)
+	MazeKit.riser(stage, "sky_bridge", Vector3i(18, -14, -11), Vector3i(12, 14, 3), ["nest_plate"])
 	VariantKit.plate(stage, "nest_plate", Vector3i(NEST.x, NEST_TOP, NEST.y), 1, Vector2i(2, 2))
 
 
@@ -145,7 +160,7 @@ func _blocks(stage: StageDef) -> void:
 	CampaignKit.stone(stage, "stone_bank", Vector3i(-16, 2, -2))
 	CampaignKit.stone(stage, "stone_lawn", Vector3i(-13, 0, -6))
 	CampaignKit.stone(stage, "stone_look_out", Vector3i(1, MESA, -38))
-	var kit := StageDef.CreatureSpec.new("kit", Vector3(-13.5, 0.0, 7.0))
+	var kit := StageDef.CreatureSpec.new("kit", Vector3(-13.5, 0.0, 4.0))
 	kit.look = Creature.MODEL_CHICK
 	kit.tokens.append(StageDef.TokenSpec.new(RuleAction.Kind.JUMP))
 	kit.wish_text = "土手をのぼって、いちばん奥の巣へ帰りたい"
@@ -158,5 +173,5 @@ func _decorate(stage: StageDef) -> void:
 	SpatialLandmarks.corn_row(stage, Vector3(-9.0, 0, -19.0), Vector3.RIGHT, 7)
 	SpatialLandmarks.model(stage, "tree_round", Vector3(6.5, 0, -18.5))
 	SpatialLandmarks.model(stage, "tree_tall", Vector3(-2.5, MESA, -42.5))
-	SpatialLandmarks.model(stage, "tree_round", Vector3(12.5, 0, 3.5))
+	SpatialLandmarks.model(stage, "tree_round", Vector3(6.5, 0, 5.5))
 	SpatialLandmarks.model(stage, "tree_tall", Vector3(8.5, 0, -4.5))
