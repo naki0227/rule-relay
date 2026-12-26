@@ -136,3 +136,47 @@ func _ride_leap(key: String, land: Vector3) -> bool:
 	_me().move_intent = Vector2.ZERO
 	print("    ride leap %s ended at %s" % [key, _me().global_position])
 	return _me().global_position.y > land.y - 0.3 and absf(_me().global_position.x - land.x) < 2.0
+
+
+## 石にくり返しの力を貸し、そばを歩いて付いていき、done(マス) になったら取り戻す（W を貸すと歩けないので使えない）。
+func _drive(key: String, action: RuleAction.Kind, beside: Vector3, done: Callable) -> void:
+	var stone := _block(key)
+	await _walk_to(stone.global_position + beside, 0.4)
+	await _lend(stone, _slot_of(action), REPEAT)
+	for i in 1800:
+		if done.call(stone.cell()) and not stone.is_moving_horizontally():
+			break
+		var flat := _face(stone.global_position + beside)
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.5 else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	assert_true(done.call(stone.cell()), "%s driven to %s" % [key, stone.cell()])
+	await _recall_all_from(key)
+
+
+## 投げて貸し、離れた所から単発で動かす。
+func _throw_push(key: String, action: RuleAction.Kind, times := 1) -> void:
+	for i in times:
+		await _throw_lend(_block(key), _slot_of(action), SHOT)
+		await _fire(action)
+		await wait_physics_frames(20)
+
+
+## ワープの石へ歩いて乗り、移るのを待つ（出口がふさがっていれば移らず false）。
+func _step_warp(at: Vector3, frames: int = 600) -> bool:
+	var near := false
+	var stood := 0
+	for i in frames:
+		var flat := _face(at)
+		if near and flat.length() > 3.0 or near and absf(_me().global_position.y - at.y) > 3.0:
+			_me().move_intent = Vector2.ZERO
+			await wait_physics_frames(10)
+			return true
+		near = near or flat.length() < 1.2
+		stood = stood + 1 if flat.length() < 0.25 else 0
+		if stood > 90:
+			break
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.2 else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	return false
