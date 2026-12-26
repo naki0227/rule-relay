@@ -117,6 +117,8 @@ func _gatehouse() -> void:
 	for x: int in [-1, 2]:  # 石が 2 マスだけを行き来する溝
 		m.fill(x, 4, 1, x, 4, 1, "brick")
 	m.carve(-1, HALL, -1, 1, HALL + 1, -1)
+	# 鳴り続ける鐘は、正面の壁の手の届かない窓に置く（止めると、札が要らなくなる）
+	m.carve(-1, 11, 0, 1, 13, 1)
 	# 屋上への階段。入口の門が沈む先に、下の通路が来ないよう北へずらす
 	m.carve(6, RAMPART, -4, 8, RAMPART + 3, -2)
 	m.carve(5, RAMPART, -7, 7, RAMPART + 3, -2)
@@ -148,9 +150,9 @@ func _banners(stage: StageDef) -> void:
 func _mechanisms(stage: StageDef) -> void:
 	var bridge_stone := CampaignKit.stone(stage, "heavy_stone", Vector3i(1, 4, 1))
 	bridge_stone.tokens.append(StageDef.TokenSpec.new(R, false, TriggerMode.Kind.SIGNAL))
-	var chime := MechanismSpecs.LeverSpec.new("chime", Vector3(-2.5, 4, 1.0))
+	var chime := MechanismSpecs.LeverSpec.new("chime", Vector3(0.5, 11, 1.4))
 	chime.start_on = true
-	chime.signal_radius = 6.0
+	chime.signal_radius = 9.0
 	stage.mechanisms.levers.append(chime)
 	VariantKit.plate(stage, "bridge_plate", Vector3i(0, 4, 1))
 	# 沈んだ橋の上に立って水の底に取り残されないよう、落ちたのと同じ深さまで沈める
