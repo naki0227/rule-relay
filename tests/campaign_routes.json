@@ -6,7 +6,7 @@
   "hill_top": "test_meadow_progression::test_hill_raise_the_return_route_from_the_west",
   "quarry": "test_maze_quarry::test_the_long_way_round_reuses_one_stone",
   "bell_valley": "test_maze_bell_valley::test_call_the_step_up_after_using_it",
-  "w2_echo_bells": "test_world2_stages::test_echo_bells_ring_and_ride_the_signal_lifts",
+  "w2_echo_bells": "test_maze_w2_echo_bells::test_two_bells_pass_the_stone_along",
   "three_bells": "test_world2_basic_progression::test_three_hand_bells",
   "w2_rolling_shots": "test_world2_basic_progression::test_rolling_j_and_weight",
   "w2_timed_bells": "test_world2_basic_progression::test_timed_island_relay",
