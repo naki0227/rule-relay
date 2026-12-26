@@ -28,11 +28,13 @@ func skirt(box: Vector4i, width: int, high: int, low: int, base := -4, south := 
 					fill(x, y, z, x, y, z)
 
 
-## 岸から張り出した岩。水面（岸の高さ surface）より上だけなので、水の列の上にも置ける。
-func boulder(x: int, z: int, radius: int, surface: int, height: int) -> void:
-	for h in height:
-		var r := radius - floori(float(h * radius) / height)
-		column(x, z, r, surface + h, surface + h)
+## 平面の範囲（両端を含む）にある地形のマス。
+func cells_in(x0: int, z0: int, x1: int, z1: int) -> Array[Vector3i]:
+	var found: Array[Vector3i] = []
+	for cell: Vector3i in _cells.keys():
+		if cell.x >= x0 and cell.x <= x1 and cell.z >= z0 and cell.z <= z1:
+			found.append(cell)
+	return found
 
 
 ## 溶岩の滝。lip は落ち口（縁の外の面の座標と、流れの面の高さ）。
