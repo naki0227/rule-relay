@@ -65,8 +65,13 @@ func test_authored_signal_tokens_survive_loadout_and_snapshot_and_cannot_be_take
 		var corridor := StageCatalog.by_id(
 			"w3_cloud_corridor", StageCatalog.layout_for("w3_cloud_corridor", seats)
 		)
-		_check_fixture(corridor, seats, "harbor_south", [FORWARD, BACK])
-		_check_fixture(corridor, seats, "harbor_north", [BACK, FORWARD])
+		if count == 1:
+			# ソロは立体迷路。水路の舟が、鐘の音で北へ進む
+			_check_fixture(corridor, seats, "boat_a", [FORWARD])
+			_check_fixture(corridor, seats, "boat_b", [FORWARD])
+		else:
+			_check_fixture(corridor, seats, "harbor_south", [FORWARD, BACK])
+			_check_fixture(corridor, seats, "harbor_north", [BACK, FORWARD])
 		var peak := StageCatalog.by_id(
 			"w6_peak_bells", StageCatalog.layout_for("w6_peak_bells", seats)
 		)

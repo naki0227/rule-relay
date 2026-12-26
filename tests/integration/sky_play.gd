@@ -80,8 +80,11 @@ func _board(key: String, cell: Vector3i) -> void:
 
 
 ## 鐘で跳ねる段（SkyKit.bell_steps）を levels 段上がる。at は最初の台の上、dir は進む向き。
-func _climb_bell_steps(bell: String, at: Vector3, dir: Vector3, levels: int) -> void:
-	await _walk_to(at, 0.25)
+## 鐘が台から遠いときは、ring_from（鳴らしに立つ所）を渡す。
+func _climb_bell_steps(
+	bell: String, at: Vector3, dir: Vector3, levels: int, ring_from := Vector3.INF
+) -> void:
+	await _walk_to(at if ring_from == Vector3.INF else ring_from, 0.25)
 	if not get_failures().is_empty():
 		return
 	_face(w.bells_by_key[bell].global_position)

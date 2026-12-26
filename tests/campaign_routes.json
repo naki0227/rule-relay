@@ -16,7 +16,7 @@
   "floating_isles": "test_maze_floating_isles::test_take_the_throw_back_from_inside",
   "w3_wind_path": "test_maze_w3_wind_path::test_stop_the_stone_then_let_it_go",
   "w3_gap_relay": "test_maze_w3_gap_relay::test_relay_the_stone_and_keep_the_launcher_shooting",
-  "w3_cloud_corridor": "test_world3_corridor::test_cloud_corridor_signal_shuttles_and_the_nut",
+  "w3_cloud_corridor": "test_maze_w3_cloud_corridor::test_leave_the_launcher_and_vault_the_second_gap",
   "w4_nut_toss": "test_world4_playthroughs::test_nut_toss_the_kit_throws_its_nut",
   "w4_creature_ladder": "test_forest_crown::test_keep_the_gloves_after_recovering_jump_and_cross_the_crown_from_the_right",
   "creature_nest": "test_open_islands_extra::test_creature_nest_gloves_for_the_kit_and_lifts_for_me",
