@@ -93,47 +93,6 @@ func _spire_and_home() -> void:
 	await _walk_into_goal()
 
 
-## ひとりの道 1: こだま石をワープで東の島へ送り、うさぎの木の実でこだまの鐘を鳴らして跳ねる石で高台へ。
-## 風船で尖塔へ。
-func test_peak_bells_echo_stone_and_the_balloon() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.PEAK_ID)
-	await _walk_to(Vector3(3.4, 0.0, 8.5), 0.3)
-	_lend(_block("echo_stone"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
-	await _wait_block_at("echo_stone", Vector3i(22, 0, 0), 1500)
-	assert_true(await _step_on_warp(Vector3(9.5, 0.0, 8.5)), "warped to the east isle")
-	await _walk_to(Vector3(22.5, 1.0, 0.5))
-	await _lend_by_throwing(_creature("echo_bunny"), _slot_of(THROW))
-	for i in 400:
-		var high := _me().global_position.y > 2.2
-		_face(Vector3(25.0, 2.0, 0.5))
-		_me().move_intent = Vector2(0.0, 1.0) if high else Vector2.ZERO
-		if _me().global_position.x > 23.6 and _me().is_on_floor():
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_true(w.activated.has("echo_bell"), "the bunny rang the echo bell")
-	assert_gt(_me().global_position.y, 1.8, "the echo stone bounced me up")
-	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), DASH)
-	await _up_to_the_peak()
-	await _spire_and_home()
-	assert_true(await _cleared(), "three bells with the echo stone and the balloon")
-
-
-## ひとりの道 2: ワープで東の島へ渡り、島のブーツで高台へ。こだまの鐘は触って鳴らす。
-func test_peak_bells_boots_on_the_isle() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.PEAK_ID)
-	assert_true(await _step_on_warp(Vector3(9.5, 0.0, 8.5)), "warped to the east isle")
-	await _pick_and_wear(Vector3(21.5, 0.0, -3.5), RuleVessel.Part.FEET)
-	await _walk_to(Vector3(24.0, 2.0, -2.5))
-	await _ring("echo_bell")
-	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), DASH)
-	await _up_to_the_peak()
-	await _spire_and_home()
-	assert_true(await _cleared(), "three bells with the boots and the balloon")
-
-
 ## 協力の近道: 仲間の W で W×2 なら、東の島へも尖塔へも走って跳べる（ワープと風船を使わない）。
 func test_peak_bells_coop_double_speed_leaps() -> void:
 	await _enter(World6Stages.PEAK_ID)

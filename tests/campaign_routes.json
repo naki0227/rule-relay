@@ -31,7 +31,7 @@
   "ruined_fort": "test_open_islands_more::test_ruined_fort_alone",
   "w6_warp_stones": "test_maze_w6_warp_stones::test_drop_the_step_onto_the_plate",
   "w6_misty_terraces": "test_maze_w6_misty_terraces::test_fall_through_the_first_gate_and_warp_to_the_second",
-  "w6_peak_bells": "test_world6_stages::test_peak_bells_echo_stone_and_the_balloon",
+  "w6_peak_bells": "test_maze_w6_peak_bells::test_echo_stone_then_the_chimney_then_two_glides",
   "w6_river_run": "test_world6_stages::test_river_run_swim_with_the_current",
   "w6_long_ridge": "test_world6_stages::test_long_ridge_carry_the_gear",
   "long_expedition": "test_open_islands_long::test_long_expedition_by_the_lifts_and_the_launcher",

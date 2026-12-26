@@ -151,7 +151,7 @@ func _drive(key: String, action: RuleAction.Kind, beside: Vector3, done: Callabl
 		await tree.physics_frame
 	_me().move_intent = Vector2.ZERO
 	assert_true(done.call(stone.cell()), "%s driven to %s" % [key, stone.cell()])
-	await _recall_all_from(key)
+	await _recall_lent(key, action)
 
 
 ## 投げて貸し、離れた所から単発で動かす。
@@ -180,3 +180,40 @@ func _step_warp(at: Vector3, frames: int = 600) -> bool:
 		await tree.physics_frame
 	_me().move_intent = Vector2.ZERO
 	return false
+
+
+## グローブで壁を登る。foot まで歩き、toward へ押しつけたまま top の高さまで。着いた高さを返す。
+func _scale(foot: Vector3, toward: Vector3, top: float, frames: int = 900) -> float:
+	await _walk_to(foot, 0.3)
+	for i in frames:
+		_face(foot + toward * 30.0)
+		_me().move_intent = Vector2(0.0, 1.0)
+		await tree.physics_frame
+		if _me().global_position.y >= top:
+			break
+	_me().move_intent = Vector2.ZERO
+	return _me().global_position.y
+
+
+## 縁から to へ向かって歩いて離れ（浮く力があれば滑空し）、足が着くまで進む。着いた所を返す。
+func _glide(to: Vector3, frames: int = 900) -> Vector3:
+	for i in frames:
+		var flat := _face(to)
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.3 else Vector2.ZERO
+		await tree.physics_frame
+		if flat.length() < 0.6 and _me().is_on_floor():
+			break
+	_me().move_intent = Vector2.ZERO
+	await wait_physics_frames(5)
+	return _me().global_position
+
+
+## 自分が貸した力だけを取り戻す（石にはじめから付いている力は残る）。
+func _recall_lent(key: String, action: RuleAction.Kind) -> void:
+	for i in 600:
+		if _slot_at_hand(action) >= 0:
+			return
+		if w.is_within_reach(_block(key)):
+			w.interact(_block(key))
+		await tree.physics_frame
+	fail("could not take %s back from %s" % [RuleAction.Kind.keys()[action], key])
