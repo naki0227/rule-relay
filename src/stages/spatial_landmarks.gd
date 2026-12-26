@@ -48,6 +48,9 @@ static func build(parent: Node3D, stage: StageDef) -> void:
 
 
 func _add_batch(key: String, placements: Array) -> void:
+	if not key.begins_with("corn_") and ModelLibrary.parts(key).is_empty():
+		_add_moving(key, placements)
+		return
 	var mesh := _mesh(key)
 	if mesh == null:
 		return
@@ -61,6 +64,19 @@ func _add_batch(key: String, placements: Array) -> void:
 	view.name = key
 	view.multimesh = batch
 	add_child(view)
+
+
+## 羽根の回る風車のように、並べて描けないモデルはノードのまま置く。
+func _add_moving(key: String, placements: Array) -> void:
+	for at: Transform3D in placements:
+		var view := ModelLibrary.instantiate(key)
+		view.transform = at
+		add_child(view)
+		for node in view.find_children("*", "AnimationPlayer", true, false):
+			var player := node as AnimationPlayer
+			var clip := player.get_animation_list()[0]
+			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			player.play(clip)
 
 
 static func _mesh(key: String) -> Mesh:

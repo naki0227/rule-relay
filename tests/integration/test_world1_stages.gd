@@ -1,5 +1,5 @@
 extends "res://tests/integration/island_playthrough.gd"
-## 比較用の旧配置を通す。通常のステージは test_meadow_progression.gd。
+## 比較用の旧配置を通す。通常のステージは test_maze_*.gd（ソロ）と test_meadow_progression_coop.gd。
 ## 「持ち上げ台の段々」（1-3 ★）と「押し石の小道」（1-4）。どちらも、ひとりの道 2 通りを通す。
 ## 操作はプレイヤーと同じ（歩く・段差で跳ぶ・渡す・押す・乗る・拾う・回収する）で、瞬間移動はしない。
 ## 協力の道（2 人のオンライン協力）は test_world1_coop.gd、関所と詰みの試遊は test_world1_probes.gd。

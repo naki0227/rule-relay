@@ -57,7 +57,7 @@ class SelectTests(unittest.TestCase):
         paths = subprocess.check_output(["git", "ls-files", "*.gd"], cwd=ROOT, text=True).splitlines()
         real = Sources({p: (ROOT / p).read_text(encoding="utf-8") for p in paths if (ROOT / p).is_file()})
         self.assertIn("tests/integration/test_open_islands_more.gd", select(["src/stages/spatial_w5.gd"], real)[0])
-        self.assertIn("tests/integration/test_meadow_progression.gd", select(["src/stages/meadow_layouts.gd"], real)[0])
+        self.assertIn("tests/integration/test_meadow_progression_coop.gd", select(["src/stages/meadow_layouts.gd"], real)[0])
 
 
 if __name__ == "__main__":

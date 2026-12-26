@@ -52,10 +52,11 @@ func test_animals_never_choose_the_added_ground() -> void:
 
 
 ## 押し石の小道と持ち上げ台の段々は、道を作る前は原っぱで待つ（畑の小山へ行かない）。
+## 広げた地形があるのは協力の配置だけ（ソロは立体迷路で、道の途中まで歩いて待つ。test_maze_w1_push_path）。
 func test_meadow_animals_wait_on_the_meadow_until_a_path_exists() -> void:
 	for stage_id: String in ["w1_push_path", "w1_lift_steps"]:
 		var stage := StageCatalog.by_id(
-			stage_id, StageCatalog.layout_for(stage_id, PackedInt32Array([1]))
+			stage_id, StageCatalog.layout_for(stage_id, PackedInt32Array([1, 2]))
 		)
 		var creature := stage.creatures[0]
 		var start := Vector2i(floori(creature.position.x), floori(creature.position.z))

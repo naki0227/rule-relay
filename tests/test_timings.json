@@ -52,7 +52,6 @@
   "tests/integration/test_lending_ux.gd": 2285,
   "tests/integration/test_light_columns.gd": 12628,
   "tests/integration/test_meadow_links.gd": 8814,
-  "tests/integration/test_meadow_progression.gd": 12982,
   "tests/integration/test_meadow_progression_coop.gd": 295893,
   "tests/integration/test_models.gd": 3244,
   "tests/integration/test_music.gd": 9071,

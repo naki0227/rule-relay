@@ -1,6 +1,6 @@
 extends "res://tests/integration/island_playthrough.gd"
 ## 操作ガイドが出て、学習した入力の案内が消えることを確かめる。
-## 座標依存のUI見本には旧配置を使う。通常W1の通しは test_meadow_progression.gd。
+## 座標依存のUI見本には旧配置を使う。通常W1の通しは test_maze_*.gd（ソロ）と test_meadow_progression_coop.gd。
 
 const RELAY := StageCatalog.RELAY_ID
 const BACK := RuleAction.Kind.BACK
@@ -232,6 +232,19 @@ func test_hill_equipment_hint_until_worn() -> void:
 			assert_true(w.ledger_actions.equip(v.id), "wear the boots")
 	assert_eq(_shown(), PackedStringArray(), "worn: the hint is learned")
 	assert_false(hud.hints.should_show("equip"))
+
+
+## 立体迷路の配置では、上の畑のふちで「両方貸すと 2 段上まで跳べる」と出て、慣れたら消える。
+func test_hill_maze_teaches_jump_then_move_at_the_edge() -> void:
+	director.classic_stages = false
+	await _enter(StageCatalog.HILL_ID)
+	await _attach_hud()
+	assert_eq(_shown(), PackedStringArray(), "quiet at the start")
+	await _walk_to(Vector3(-6.0, 0, 4.0))
+	await _walk_to(Vector3(-6.0, 0, 2.4))
+	assert_eq(_shown(), PackedStringArray(["石に跳ぶ力と前へを両方貸すと、2 段上まで跳べる"]))
+	_learn("jump_then_move")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
 
 
 # --- 1-6 採石場: 禁止（上に立つ人にも効く） -----------------------------------------
