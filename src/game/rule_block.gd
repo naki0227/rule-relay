@@ -460,9 +460,9 @@ func _build_visuals() -> void:
 	# 横は少しだけ細くする。となりの地形と面がぴったり接していると、物理エンジン（Jolt）の
 	# 動きの判定が、最初から重なっているとみなして床を見落とした（地形のセルを動くブロックにしたとき）
 	# 上も 1 cm だけ低くする。高さ 1 の穴（箱だけが通れる）で、天井に触れて動けなくならないように
-	box_shape.size = Vector3(SIZE * 0.98, SIZE * 0.99, SIZE * 0.98)
+	box_shape.size = Vector3(SIZE * 0.98, SIZE * 0.998, SIZE * 0.98)
 	shape.shape = box_shape
-	shape.position.y = -SIZE * 0.005
+	shape.position.y = -SIZE * 0.001
 	add_child(shape)
 
 	# 付与先の表示: 少し大きい箱の裏面だけを赤で描く（反転ハル）。色だけに頼らず文字ラベルも併用する

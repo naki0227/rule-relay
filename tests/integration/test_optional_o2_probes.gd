@@ -155,6 +155,7 @@ func test_gate_o2_3_spawn_cloud_to_the_west_island_falls_short() -> void:
 
 ## ダッシュなしで滑空すると、1 枚目の風の壁に押し戻される。
 func test_gate_o2_4_gale_pushes_a_glider_back() -> void:
+	director.classic_stages = true
 	await _enter("o2_4")
 	var landed := await _glide_to(Vector3(0.5, 9.0, 0.4), Vector3(0.5, 2.0, -18.0))
 	assert_lt(landed.y, -1.0, "the gale won (%s)" % landed)
@@ -163,6 +164,7 @@ func test_gate_o2_4_gale_pushes_a_glider_back() -> void:
 
 ## 1 回のダッシュで 1 枚目を抜けたあと、足場に降りずに 2 枚目へ向かうと、2 枚目は抜けられない。
 func test_gate_o2_4_one_dash_does_not_pass_both_gales() -> void:
+	director.classic_stages = true
 	await _enter("o2_4")
 	await _pick(Vector3(-1.5, 9.0, 4.5), RuleAction.Kind.DASH)
 	var landed := await _glide_dash(

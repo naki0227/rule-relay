@@ -70,3 +70,28 @@ func _unbag(action: RuleAction.Kind) -> void:
 				if held == null and w.ledger_actions.move_to_hotbar(v.id, slot):
 					return
 	fail("no %d in the bag" % action)
+
+
+## edge から跳び、dash_z より北へ出たら 1 回だけダッシュして、target へ滑空する。着いた所を返す。
+func _dash_glide(edge: Vector3, target: Vector3, dash_z: float, below := -14.0) -> Vector3:
+	if not await _walk_to(edge, 0.25):
+		return _me().global_position
+	var dashed := false
+	for i in 1500:
+		var at := _me().global_position
+		var flat := Vector2(target.x - at.x, target.z - at.z)
+		_me().move_intent = _steer(target) if flat.length() > 0.3 else Vector2.ZERO
+		if i == 4:
+			w.press_action(JUMP)
+		elif i > 4 and not dashed and at.z < dash_z:
+			_face(Vector3(at.x, at.y, at.z - 5.0))
+			w.press_action(RuleAction.Kind.DASH)
+			dashed = true
+		elif i > 16 and _me().is_on_floor():
+			break
+		if at.y < below:
+			break
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	await wait_physics_frames(10)
+	return _me().global_position

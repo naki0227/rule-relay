@@ -159,6 +159,7 @@ func _swap(off: RuleAction.Kind, on: RuleAction.Kind) -> void:
 
 ## 塔から滑空して 1 枚目の風の壁をダッシュで抜け、間の足場に降りてダッシュを取り戻し、2 枚目も抜ける。
 func test_o2_4_upside_tower_dash_through_the_gales() -> void:
+	director.classic_stages = true
 	await _enter("o2_4")
 	await _pick(Vector3(-1.5, 9.0, 4.5), RuleAction.Kind.DASH)
 	var on_step := await _glide_dash(
