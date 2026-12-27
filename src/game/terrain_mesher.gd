@@ -156,17 +156,16 @@ static func build_chunk(
 	return _to_mesh(sink)
 
 
-## 大きさ size の、草をかぶった岩の柱（最小の角が原点。城では石積み）。style はそのワールドの色（無ければ草原）。
-static func build_box(size: Vector3i, style: BiomeStyle = null) -> ArrayMesh:
+## 大きさ size の、草をかぶった岩の柱（最小の角が原点。brick なら石積み）。style はそのワールドの色（無ければ草原）。
+static func build_box(size: Vector3i, style: BiomeStyle = null, brick := false) -> ArrayMesh:
 	var ctx := Context.new()
 	if style != null:
 		ctx.style_at = func(_c: Vector3i) -> BiomeStyle: return style
-	var castle := style != null and style.id == Biome.Id.CASTLE
 	for x in size.x:
 		for y in size.y:
 			for z in size.z:
 				var kind := "grass" if y == size.y - 1 else "rock"
-				ctx.cells[Vector3i(x, y, z)] = "brick" if castle else kind
+				ctx.cells[Vector3i(x, y, z)] = "brick" if brick else kind
 	var surface: Array[Vector3i] = []
 	surface.assign(ctx.cells.keys())
 	return build_chunk(ctx, [], surface, [])

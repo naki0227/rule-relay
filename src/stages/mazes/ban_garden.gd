@@ -6,15 +6,17 @@ extends RefCounted
 ## 城門の板の上では石が跳ね続けていて、止めるにはこの札が要る。だから札を、谷の向こうや段の上の物へ
 ## 先に投げ、自分は跳んで追いかけて、また取る。最後は下の庭から、上の跳ね石へ直接投げ上げる。
 ##
-## 段: 0 = 前庭・西の庭・岩屋・東の回廊、5 = 北の庭と東の見晴らし廊下、10 = 城門の庭と大広間、19 = 城の屋上（旗）。
+## 段: 0 = 前庭・西の庭・岩屋・東の回廊、5 = 北の庭と東の見晴らし廊下、10 = 城門の庭と大広間、19 = 城の屋上、
+## 12 = 屋上から外の階段で下りる露台（旗）。前庭の真上に見える。
 
 const NORTH := 5
 const GATE := 10
 const ROOF := 19
+const TERRACE := 12
 
 const GUIDE := "札は、自分より先に向こう側へ行ける"
 
-var m := MazeKit.new()
+var m := CastleKit.new()
 
 
 static func build(stage: StageDef) -> void:
@@ -30,12 +32,14 @@ func _build(stage: StageDef) -> void:
 	_castle()
 	_water(stage)
 	_stairs_to_the_roof()
+	_terrace()
 	_hedges()
 	_mechanisms(stage)
 	_banners(stage)
 	m.blossoms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(4.0, 0, 27.0))
+	stage.spawn_points = CampaignKit.spawns(Vector3(2.0, 0, 35.0))
+	stage.first_look = Vector3(-3.5, TERRACE + 2, 11.5)
 	stage.checkpoints = [
 		Vector3(-19.5, 0, 12.5),
 		Vector3(-13.5, NORTH, -22.5),
@@ -43,7 +47,7 @@ func _build(stage: StageDef) -> void:
 		Vector3(18.5, GATE, -7.5),
 	]
 	stage.clear_condition = CampaignKit.clear_with(
-		AABB(Vector3(-6, ROOF - 0.1, 3), Vector3(3, 3, 3)), {}, VariantKit.all_bells(stage)
+		AABB(Vector3(-5, TERRACE - 0.1, 10), Vector3(3, 3, 3)), {}, VariantKit.all_bells(stage)
 	)
 	stage.target_minutes = 18
 
@@ -57,6 +61,10 @@ func _gardens() -> void:
 		var cut := maxi(0, z - 25)
 		m.fill(-12 + cut / 2, -3, z, 15, -1, z, "grass")
 		m.fill(-29 + cut, -3, z, -16, -1, z, "grass")
+	# 前庭から南へのびる見晴らしの道
+	for z in range(31, 39):
+		var half := 5 if z < 36 else 40 - z
+		m.fill(1 - half, -3, z, 1 + half, -1, z, "grass")
 	m.fill(-29, -3, -13, -16, -1, 14, "grass")
 	# 北の庭（5）
 	for z in range(-30, -14):
@@ -69,7 +77,7 @@ func _gardens() -> void:
 		m.fill(16, -3, z, 29 - maxi(0, z - 25), GATE - 1, z, "brick")
 	m.paint(18, -11, 28, 26, GATE - 1, "grass")
 	m.paint(16, -2, 28, 2, GATE - 1, "brick")
-	m.paint(0, 15, 3, 30, -1, "brick")
+	m.paint(0, 15, 2, 37, -1, "brick")
 	m.battlement(16, 3, 16, 25, GATE)
 	m.battlement(16, -14, 16, -3, GATE)
 
@@ -151,6 +159,19 @@ func _stairs_to_the_roof() -> void:
 	m.battlement(-4, -7, -4, -1, ROOF)
 
 
+## 屋上の南の切れ目から、城の外がわを下りる階段と、旗の立つ露台。下の庭からは高すぎて届かない。
+func _terrace() -> void:
+	m.fill(-5, GATE + 1, 8, 5, GATE + 4, 9, "brick")  # 露台の裏の壁に窓は開けない
+	m.fill(-6, TERRACE - 3, 10, 0, TERRACE - 1, 13, "brick")
+	m.fill(-6, TERRACE, 13, -1, TERRACE, 13, "brick")
+	for i in 6:
+		m.fill(i, TERRACE - 3, 10, i, TERRACE + i, 13, "brick")
+		m.fill(i, TERRACE + i + 1, 13, i, TERRACE + i + 1, 13, "brick")
+	for x: int in [-5, -1, 3]:
+		m.fill(x, TERRACE - 6, 10, x, TERRACE - 4, 11, "brick")
+	m.carve(4, ROOF, 9, 5, ROOF + 2, 9)
+
+
 func _hedges() -> void:
 	# 前庭: 城へ向かう道と、刈り込み
 	for x: int in [-4, 7]:
@@ -181,8 +202,16 @@ func _hedges() -> void:
 
 
 func _banners(stage: StageDef) -> void:
-	for x: float in [-3.0, 4.0]:
-		SpatialLandmarks.cloth(stage, Vector3(x, 17.5, 10.0), Vector3.BACK, Vector2(1.6, 5.0))
+	# 大広間: 門から階段までのじゅうたん、柱の燭台、西の壁のステンドグラス
+	m.paint(5, -1, 7, 1, GATE - 1, "carpet")
+	m.paint(5, -7, 7, -2, GATE - 1, "carpet")
+	CastleKit.sconce(stage, Vector3(-1.5, GATE + 2.4, 2.0), Vector3.FORWARD)
+	CastleKit.sconce(stage, Vector3(4.5, GATE + 2.4, 2.0), Vector3.FORWARD)
+	CastleKit.glass(stage, Vector3(-7.0, GATE + 1, 5.5), Vector3.RIGHT, Vector2(3, 4))
+	CastleKit.glass(stage, Vector3(-3.0, GATE + 1, 8.0), Vector3.FORWARD, Vector2(2, 4))
+	CastleKit.glass(stage, Vector3(3.0, GATE + 1, 8.0), Vector3.FORWARD, Vector2(2, 4))
+	for x: float in [-5.0, -1.5]:
+		SpatialLandmarks.cloth(stage, Vector3(x, 18.0, 10.0), Vector3.BACK, Vector2(1.6, 5.0))
 	for z: float in [-3.0, 4.0]:
 		SpatialLandmarks.cloth(stage, Vector3(10.0, 17.5, z), Vector3.RIGHT, Vector2(1.6, 5.0))
 
@@ -208,11 +237,11 @@ func _mechanisms(stage: StageDef) -> void:
 	CampaignKit.stone(stage, "spare_stone", Vector3i(26, GATE + 2, -7))
 	VariantKit.plate(stage, "gate_plate", Vector3i(24, GATE, -14))
 	# 跳ね石が板に着くたびに少し下がる。跳び越えられない高さを、壁の中に隠しておく
-	m.socket(
-		MazeKit.pillar(
-			stage, "castle_gate", Vector3i(8, GATE, -1), Vector3i(1, 8, 3), ["gate_plate"]
-		)
+	var gate := MazeKit.pillar(
+		stage, "castle_gate", Vector3i(8, GATE, -1), Vector3i(1, 8, 3), ["gate_plate"]
 	)
+	gate.brick = true
+	m.socket(gate)
 	stage.bells = [
 		StageDef.BellSpec.new("east_bell", Vector3(25.5, NORTH, -24.5)),
 		StageDef.BellSpec.new("shrine_bell", Vector3(2.5, ROOF, 3.5)),

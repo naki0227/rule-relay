@@ -42,7 +42,9 @@ func _up_the_great_tower() -> void:
 	await _route([Vector3(12.0, 15, -11.0), Vector3(-11.0, 15, -11.0), Vector3(-11.0, 15, 9.0)])
 	await _ring("keep_bell")
 	await _route([Vector3(-11.0, 15, 9.0), Vector3(-11.0, 15, -11.0), Vector3(12.0, 15, -11.0)])
-	await _climb_spiral(KEEP, 3.0, 225, -45, Vector2i(15, 24))
+	await _climb_spiral(KEEP, 3.0, 225, -45, Vector2i(15, 21))
+	await _route([Vector3(22.7, 21, -13.7), Vector3(24.4, 21, -9.5), Vector3(22.6, 21, -4.4)])
+	await _walk_to(Vector3(20.5, 22, -3.9))
 	await _walk_into_goal()
 	assert_true(await _cleared())
 
@@ -103,3 +105,96 @@ func test_without_steering_it_ends_at_the_closed_gate() -> void:
 	await wait_physics_frames(240)
 	assert_eq(_block(KEY).cell(), Vector3i(0, -2, 8))
 	assert_true(_door_closed("keep_gate"))
+
+
+## 札を 2 枚とも貼って要石を止め、手もとの力だけで action へ times 回押す（要石のそばへ寄りながら）。
+func _nudge(action: RuleAction.Kind, times: int, beside: Vector3) -> void:
+	for i in times:
+		await _walk_to(_block(KEY).global_position + beside, 0.5)
+		await _push_block(KEY, action)
+
+
+## 窪みに納まった要石を見届け、鐘と旗まで行けることを確かめる。
+func _finish_from(at: Vector3) -> void:
+	await _wait_cell(Vector3i(6, -3, 4))
+	await _walk_to(at)
+	await _up_the_great_tower()
+
+
+## 詰み 1: 要石をいちばん奥（最初の溝の東の端）まで行かせても、押し戻して正しい溝へ入れられる。
+func test_the_far_end_of_the_first_ditch_is_not_a_trap() -> void:
+	await _up_to_the_keystone()
+	await _climb_to_the_gallery()
+	await _leave_only(BACK)
+	await _route([Vector3(8.8, 6, -9.0), Vector3(8.8, 6, -5.0), Vector3(5.5, 0, -5.5)])
+	await _wait_cell(Vector3i(8, -2, -8))
+	await _walk_to(Vector3(6.5, 0, -5.6))
+	await _take_sign(KEY)
+	await _lend(_block(KEY), _ban_slot(RIGHT), TriggerMode.Kind.NONE)
+	await _nudge(LEFT, 9, Vector3(0.0, 1.5, 2.9))
+	await _wait_cell(Vector3i(-1, -2, 4))
+	await _walk_to(Vector3(1.0, 0, 0.5))
+	await _walk_to(Vector3(0.7, 0, 2.6))
+	await _leave_only(BACK)
+	await _finish_from(Vector3(5.5, 0, 0.5))
+
+
+## 詰み 2: 要石を溝の外へ跳び出させても、自分の「右」と「後ろ」で溝へ戻る。
+func test_the_keystone_can_come_back_from_the_hall_floor() -> void:
+	await _up_to_the_keystone()
+	await _climb_to_the_gallery()
+	await _leave_only(BACK)
+	await _route([Vector3(-3.0, 6, -9.0), Vector3(-3.0, 0, -5.2)])
+	await _wait_cell(Vector3i(-3, -2, -8))
+	await _leave_only(FORWARD)
+	await _wait_cell(Vector3i(-1, -2, -6))
+	await _lend(_block(KEY), _ban_slot(RIGHT), TriggerMode.Kind.NONE)
+	await _lend(_block(KEY), _ban_slot(BACK), TriggerMode.Kind.NONE)
+	await _hop_block(KEY, LEFT)
+	assert_eq(_block(KEY).cell().x, -2, "it left the ditch")
+	assert_gt(_block(KEY).cell().y, -2)
+	await _chime_is_out_of_reach_from_the_keystone()
+	await _leave_only(BACK)
+	await _wait_cell(Vector3i(-1, -2, _block(KEY).cell().z))
+	await _leave_only(RIGHT)
+	await _route([Vector3(5.5, 0, -4.5), Vector3(5.5, 0, 0.5), Vector3(0.9, 0, 2.2)])
+	await _wait_cell(Vector3i(-1, -2, 4))
+	await _leave_only(BACK)
+	await _finish_from(Vector3(5.5, 0, 0.5))
+
+
+## 要石を鐘のほうへ寄せて乗り、跳ねながら触ろうとしても、鳴り続ける鐘は止められない。
+func _chime_is_out_of_reach_from_the_keystone() -> void:
+	var lever: Node3D = null
+	for found: SwitchLever in MechanismSet.of(w).levers:
+		lever = found
+	await _climb_on(KEY)
+	await _lend(_block(KEY), _slot_of(JUMP), SHOT)
+	w.press_action(JUMP)
+	var nearest := INF
+	for i in 120:
+		if i == 12:
+			w.press_action(JUMP)
+		_face(lever.global_position)
+		_me().move_intent = Vector2(0, 1) if i > 8 else Vector2.ZERO
+		nearest = minf(nearest, w._distance_from_chest(lever))
+		w.interact(lever)
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	print("    peak chime distance %.2f" % nearest)
+	assert_gt(nearest, Tuning.TOUCH_REACH + RuleBlock.SIZE * 0.5, "the chime hangs out of reach")
+	# 鐘の下の溝へ落ちるので、段から上がって要石のそばへ戻る
+	await _route([Vector3(1.6, -2, -1.5), Vector3(1.6, -1, -0.5), Vector3(1.6, 0, 1.0)])
+	await _route([Vector3(5.5, 0, 0.5), Vector3(5.5, 0, -4.5), Vector3(1.6, 0, -4.8)])
+
+
+## 詰み 3: 押しすぎた広間の石が最初の溝をふさいでも、跳ばせてどけられる。
+func test_the_hall_stone_never_blocks_the_ditch_for_good() -> void:
+	await _up_to_the_keystone()
+	await _shove("stair_stone", FORWARD, 11, Vector3(-1.4, -0.5, 0.8))
+	await _walk_to(Vector3(-8.2, 0, -5.4))
+	for i in 3:
+		await _push_block("stair_stone", FORWARD)
+	assert_eq(_block("stair_stone").cell(), Vector3i(-7, -2, -8), "it fell into the ditch")
+	await _hop_block("stair_stone", FORWARD)
+	assert_eq(_block("stair_stone").cell(), Vector3i(-7, 0, -9), "and hops out on the far side")

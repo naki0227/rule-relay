@@ -25,6 +25,8 @@ var inlays: Array[Vector3i] = []
 var terrain_boxes: Array = []
 ## Stage-specific non-colliding props: [model key, Transform3D].
 var spatial_landmarks: Array[Array] = []
+## 立体迷路: 始まりにカメラが向く先（遠くの旗など）。INF なら、いつもどおり北向き・見下ろし。
+var first_look := Vector3.INF
 ## 遊ぶ場所を広げるために足した地形のマス（x, z）。動物は行き先に選ばない（annex）。
 var annex_cells: Dictionary[Vector2i, bool] = {}
 ## Optional two-cell escape ramps: [low cell, horizontal direction].

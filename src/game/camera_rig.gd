@@ -30,6 +30,9 @@ const CEILING_GAP: float = 0.3
 const SHOULDER: float = 0.6
 const SHOULDER_MARGIN: float = 0.25
 
+## look_toward で見上げる上限。
+const LOOK_UP: float = deg_to_rad(4.0)
+
 var target: Node3D
 var yaw: float = 0.0
 var pitch: float = deg_to_rad(-20.0)
@@ -76,6 +79,15 @@ func lift() -> float:
 func rotate_by(mouse_delta: Vector2) -> void:
 	yaw -= mouse_delta.x * SENSITIVITY
 	pitch = clampf(pitch - mouse_delta.y * SENSITIVITY, MIN_PITCH, MAX_PITCH)
+
+
+## 足もとから offset だけ先の物が、画面の上のほうに入る向きにする（始まりに遠くの旗を見せる）。
+## 足もとの道も見えるよう、見上げは LOOK_UP まで。いつもの見下ろしより下へは向けない。
+func look_toward(offset: Vector3) -> void:
+	yaw = atan2(-offset.x, -offset.z)
+	var flat := Vector2(offset.x, offset.z).length() + DISTANCE
+	var rise := atan2(offset.y - PIVOT_HEIGHT - 1.0, flat)
+	pitch = clampf(rise - deg_to_rad(23.0), pitch, LOOK_UP)
 
 
 func _physics_process(_delta: float) -> void:

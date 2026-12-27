@@ -14,7 +14,7 @@ const R := RuleAction.Kind.RIGHT
 
 const GUIDE := "橋が上がったとき、ほかの門はどうなっただろう"
 
-var m := MazeKit.new()
+var m := CastleKit.new()
 
 
 static func build(stage: StageDef) -> void:
@@ -30,8 +30,10 @@ func _build(stage: StageDef) -> void:
 	_moat(stage)
 	_mechanisms(stage)
 	_banners(stage)
+	_rooms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(1.0, 0, 27.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(1.0, 0, 38.0))
+	stage.first_look = Vector3(0.5, ROOF + 2, -0.5)
 	stage.checkpoints = [Vector3(0.5, 0, -10.5), Vector3(15.5, RAMPART, -2.5)]
 	stage.clear_condition = CampaignKit.clear_with(
 		AABB(Vector3(-3, ROOF - 0.1, -2), Vector3(7, 3, 3)),
@@ -44,8 +46,9 @@ func _build(stage: StageDef) -> void:
 
 
 func _bank() -> void:
-	for z in range(12, 32):
-		var half := 24 - maxi(0, z - 17) * 3 / 2
+	# 南の長い参道から、屋上の旗まで見通せる
+	for z in range(12, 43):
+		var half := maxi(24 - maxi(0, z - 17) * 3 / 2, 5 if z < 39 else 43 - z)
 		m.fill(-half, -3, z, half, -1, z, "grass")
 	# 道の両脇の、刈り込んだ生け垣
 	for side: int in [-1, 1]:
@@ -126,6 +129,7 @@ func _gatehouse() -> void:
 	for i in ROOF - RAMPART:
 		m.carve(3 - i * 2, RAMPART + i + 1, -7, 4 - i * 2, MazeKit.SKY, -5)
 	m.battlement(-8, 1, 8, 1, ROOF)
+	m.carve(-3, ROOF + 1, 1, 3, ROOF + 1, 1)  # 旗の前は歯を立てない
 	m.battlement(-8, -8, 8, -8, ROOF)
 	m.battlement(-8, -7, -8, 0, ROOF)
 	m.battlement(8, -7, 8, 0, ROOF)
@@ -142,6 +146,31 @@ func _banners(stage: StageDef) -> void:
 		SpatialLandmarks.cloth(stage, Vector3(x, 8.6, -5.0), Vector3.FORWARD)
 	for x: float in [-2.0, 3.0]:
 		SpatialLandmarks.cloth(stage, Vector3(x, 10.0, -16.0), Vector3.BACK, Vector2(1.6, 6.0))
+
+
+## 壁の中の通路は、西が旗布と木の天井の間、東がステンドグラスと燭台の間。門の下と中庭にも違いを付ける。
+func _rooms(stage: StageDef) -> void:
+	m.paint(-19, -3, 20, -3, HALL - 1, "carpet")
+	m.fill(-20, RAMPART - 1, -4, -10, RAMPART - 1, -2, "timber")
+	for x: int in [11, 15, 19]:
+		m.fill(x, RAMPART - 1, -4, x, RAMPART - 1, -2, "timber")
+	for x: float in [-18.0, -14.0, -10.0]:
+		SpatialLandmarks.cloth(stage, Vector3(x, 8.7, -4.0), Vector3.BACK, Vector2(1.3, 2.7))
+	for x: float in [-16.0, -12.0, 12.0, 16.0, 20.0]:
+		CastleKit.sconce(stage, Vector3(x, HALL + 2.4, -4.0), Vector3.BACK)
+	for x: float in [10.0, 14.0, 18.0]:
+		CastleKit.glass(stage, Vector3(x, HALL + 0.8, -4.0), Vector3.BACK, Vector2(1.8, 2.8))
+	for x: float in [10.0, 18.0]:
+		CastleKit.glass(stage, Vector3(x, HALL + 0.8, -5.0), Vector3.FORWARD, Vector2(1.8, 2.8))
+	# 門の下の通路
+	m.paint(-1, -6, 1, 1, -1, "carpet")
+	CastleKit.sconce(stage, Vector3(-2.0, 1.6, -3.5), Vector3.RIGHT)
+	CastleKit.sconce(stage, Vector3(3.0, 1.6, -3.5), Vector3.LEFT)
+	# 中庭の北の館の窓
+	for x: float in [-3.5, 0.5, 4.5]:
+		CastleKit.glass(stage, Vector3(x, 3, -17.0), Vector3.BACK, Vector2(1, 4))
+	for x: float in [-16.5, -12.5, -8.5, 9.5, 13.5, 17.5]:
+		CastleKit.glass(stage, Vector3(x, 3, -18.0), Vector3.BACK, Vector2(1, 3))
 
 
 # --- 仕掛け -------------------------------------------------------------------

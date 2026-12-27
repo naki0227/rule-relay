@@ -45,7 +45,7 @@ func _along_the_top_to_the_flag() -> void:
 	await _route([Vector3(0.5, 10, 6)])
 	assert_true(await _wait_door("pavilion_bridge", true), "the nut raised the bridge")
 	await _route([Vector3(0.5, 10, 0), Vector3(0.5, 10, -2.6)])
-	await _climb_spiral(MID, 5.0, 150, 55, Vector2i(11, 14))
+	await _climb_spiral(MID, 5.0, 150, 55, Vector2i(11, 17))
 	await _walk_into_goal()
 	assert_true(await _cleared())
 
