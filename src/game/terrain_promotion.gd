@@ -26,6 +26,8 @@ static func build(
 		w.terrain.skin = VolcanoRock.material_for(def)
 		if w.terrain.skin == null:
 			w.terrain.skin = SummitRock.material_for(def)
+		if def.overworld != null:
+			w.terrain.skin_lookup = HubLook.skin_lookup(def)
 	w.terrain.build(boxes, fixed_cells, inlays)
 	var sorted := w.terrain.cells.keys()
 	sorted.sort()

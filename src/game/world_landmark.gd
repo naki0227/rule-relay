@@ -47,10 +47,45 @@ static func build(sc: BiomeScenery, bounds: AABB, def: StageDef) -> void:
 		at.y = bounds.end.y + 3.0
 	if id == Biome.Id.SEA:
 		at.y = bounds.position.y - BiomeScenery.BELOW_DEPTH + 0.5
+	obj._island(style, rng)
+	var view := sc._commit(obj._st, NAMES[id], BiomeSky.land_material())
+	view.position = at
+	view.scale = Vector3.ONE * size
+	view.rotation.y = atan2(bounds.get_center().x - at.x, bounds.get_center().z - at.z)
+	# 回転した島の外接箱の手前側まで含めて、視界の余白を保証する。
+	var front := (view.transform * view.get_aabb()).end.z
+	view.position.z -= maxf(0.0, front - bounds.position.z + BiomeScenery.CLEAR + 0.05)
+	at = view.position
+	sc.footprints.append([at, 10.5 * size])
+	if id == Biome.Id.MEADOW:
+		var sails := WorldLandmark.new()
+		sails._sails()
+		var rotor := sc._commit(sails._st, "Sails", BiomeSky.land_material())
+		rotor.reparent(view, false)
+		rotor.position = Vector3(0, 7.3, 2.9)
+		sc._spinners.append([rotor, 0.28, Vector3.BACK])
+
+
+## 広場の地方の奥に、同じ島を at に立てる（toward を向く）。
+static func stand(sc: BiomeScenery, at: Vector3, size: float, toward: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("hub/%d" % sc._style.id)
+	var obj := WorldLandmark.new()
+	obj._island(sc._style, rng)
+	var name := "Hub%s" % NAMES[sc._style.id]
+	var view := sc._commit(obj._st, name, BiomeSky.land_material())
+	view.position = at
+	view.scale = Vector3.ONE * size
+	view.rotation.y = atan2(toward.x - at.x, toward.z - at.z)
+	sc.footprints.append([at, 10.5 * size])
+
+
+## 浮かぶ島と、その上の建物。
+func _island(style: BiomeStyle, rng: RandomNumberGenerator) -> void:
 	var base := style.top_color(0.65)
 	var soil := style.soil
 	BiomeScenery._lathe(
-		obj._st,
+		_st,
 		Vector3.ZERO,
 		8.4,
 		[
@@ -68,25 +103,9 @@ static func build(sc: BiomeScenery, bounds: AABB, def: StageDef) -> void:
 		22
 	)
 	if style.decor_set == SummitStyles.PALACE:
-		obj._palace()
+		_palace()
 	else:
-		obj._draw(id)
-	var view := sc._commit(obj._st, NAMES[id], BiomeSky.land_material())
-	view.position = at
-	view.scale = Vector3.ONE * size
-	view.rotation.y = atan2(bounds.get_center().x - at.x, bounds.get_center().z - at.z)
-	# 回転した島の外接箱の手前側まで含めて、視界の余白を保証する。
-	var front := (view.transform * view.get_aabb()).end.z
-	view.position.z -= maxf(0.0, front - bounds.position.z + BiomeScenery.CLEAR + 0.05)
-	at = view.position
-	sc.footprints.append([at, 10.5 * size])
-	if id == Biome.Id.MEADOW:
-		var sails := WorldLandmark.new()
-		sails._sails()
-		var rotor := sc._commit(sails._st, "Sails", BiomeSky.land_material())
-		rotor.reparent(view, false)
-		rotor.position = Vector3(0, 7.3, 2.9)
-		sc._spinners.append([rotor, 0.28, Vector3.BACK])
+		_draw(style.id)
 
 
 ## 最初に見る方向で、目標や鐘と重なりにくい側に寄せる。

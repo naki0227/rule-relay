@@ -1,7 +1,7 @@
 class_name VolcanoRock
 extends RefCounted
 ## 火の山のステージの岩の見た目（assets/shaders/volcano_rock.gdshader）。地形の区画のメッシュに上から掛ける。
-## 溶岩の池・流れ・滝の近くを、灯りを増やさずに照り返しで明るくする。ほかの世界・広場には使わない。
+## 溶岩の池・流れ・滝の近くを、灯りを増やさずに照り返しで明るくする。広場の W7 の地方は HubLook が使う。
 
 const SHADER := preload("res://assets/shaders/volcano_rock.gdshader")
 ## シェーダーの MOST と同じ。
@@ -17,21 +17,27 @@ static func material_for(stage: StageDef) -> ShaderMaterial:
 		return null
 	if Biome.style_for_stage(stage.stage_id).id != Biome.Id.VOLCANO:
 		return null
-	var low := PackedVector3Array()
-	var high := PackedVector3Array()
-	var reach := PackedFloat32Array()
+	var hot: Array = []
 	for pool in stage.nature.waters:
 		if pool.liquid == &"lava":
-			low.append(Vector3(pool.min_cell))
-			high.append(Vector3(pool.max_cell + Vector3i.ONE))
-			reach.append(POOL_REACH)
+			hot.append([Vector3(pool.min_cell), Vector3(pool.max_cell + Vector3i.ONE), POOL_REACH])
 	for fall in stage.nature.falls:
 		if fall.liquid == &"lava":
 			var half := Vector3(fall.direction).cross(Vector3.UP).abs() * fall.width * 0.5
 			var foot := Vector3(fall.lip.x, fall.bottom, fall.lip.z)
-			low.append(foot - half)
-			high.append(fall.lip + half)
-			reach.append(FALL_REACH)
+			hot.append([foot - half, fall.lip + half, FALL_REACH])
+	return make(hot, foot_of(stage))
+
+
+## 熱い所（[[最小, 最大, 照り返しの届く距離], ...]）と地形のいちばん下から作る（広場の地方にも使う。HubLook）。
+static func make(hot: Array, foot: float) -> ShaderMaterial:
+	var low := PackedVector3Array()
+	var high := PackedVector3Array()
+	var reach := PackedFloat32Array()
+	for area: Array in hot:
+		low.append(area[0] as Vector3)
+		high.append(area[1] as Vector3)
+		reach.append(float(area[2]))
 	assert(low.size() <= MOST, "too many lava areas for the rock shader: %d" % low.size())
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
@@ -40,7 +46,7 @@ static func material_for(stage: StageDef) -> ShaderMaterial:
 	mat.set_shader_parameter("lava_high", high)
 	mat.set_shader_parameter("lava_reach", reach)
 	mat.set_shader_parameter("lava_count", low.size())
-	mat.set_shader_parameter("foot", foot_of(stage))
+	mat.set_shader_parameter("foot", foot)
 	return mat
 
 

@@ -112,14 +112,16 @@ func test_every_solid_decor_has_a_collision_shape_and_clutter_has_none() -> void
 			assert_true(HubProps.is_clutter(model), "%s is ground clutter" % model)
 
 
-## W6・W8 のステージの中だけの値（SummitStyles）: 大きな面の色とルールの色の決まりは同じ。
-## 広場の地方と 7-1・ほかの世界の値は変えず、W6・W7・W8 のステージの中は互いにはっきり違う。
+## W6・W8 のステージの中と広場の地方の値（SummitStyles）: 大きな面の色とルールの色の決まりは同じ。
+## 7-1 とほかの世界の値は変えず、W6・W7・W8 のステージの中は互いにはっきり違う。
 func test_the_ice_peak_and_the_sky_palace_dress_only_their_own_stages() -> void:
 	var peak := Biome.style_for_stage("w6_warp_stones")
 	var palace := Biome.style_for_stage("w7_summit_6")
 	assert_eq(peak.decor_set, SummitStyles.PEAK)
 	assert_eq(palace.decor_set, SummitStyles.PALACE)
-	assert_eq(Biome.style(Biome.Id.SNOW).decor_set, &"snow", "the plaza keeps its snow")
+	assert_eq(Biome.style(Biome.Id.SNOW).decor_set, &"snow", "the plain snow stays")
+	assert_eq(Biome.style_for_hub_world("w6").rock, peak.rock, "the plaza matches the stages")
+	assert_eq(Biome.style_for_hub_world("w8").rock, palace.rock)
 	assert_ne(Biome.style_for_stage("w6_river_run").decor_set, SummitStyles.PALACE)
 	for s: BiomeStyle in [peak, palace]:
 		for c in _large_areas(s):

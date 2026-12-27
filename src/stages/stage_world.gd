@@ -171,7 +171,7 @@ func _ready() -> void:
 static func terrain_style_lookup(stage: StageDef) -> Callable:
 	if stage.overworld != null:
 		return func(cell: Vector3i) -> BiomeStyle:
-			return Biome.style(Biome.for_hub_position(Vector3(cell) + Vector3(0.5, 0.5, 0.5)))
+			return Biome.style_for_hub(Vector3(cell) + Vector3(0.5, 0.5, 0.5))
 	var style := Biome.style_for_stage(stage.stage_id)
 	return func(_cell: Vector3i) -> BiomeStyle: return style
 

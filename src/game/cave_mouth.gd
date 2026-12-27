@@ -2,7 +2,7 @@ class_name CaveMouth
 extends Node3D
 ## 広場の洞くつの口の見た目（docs/adr/0027）。山と口のくぼみは地形のセル（当たり判定あり。Overworld._mountains）で、
 ## これはくぼみの内側に張る暗い内張り・奥の明かり・口のまわりの縁石と、ワールドらしい飾り（つらら・つる・根・
-## 真鍮の管・虹の帯・星）だけ。どれも岩の面・天井・床に沿って付いていて、歩く所に出ない（当たり判定は要らない）。
+## 真鍮の管・城の門・溶岩の割れ目・白い柱・星）だけ。どれも岩の面・天井・床に沿って付いていて、歩く所に出ない（当たり判定は要らない）。
 ## - 開いている洞くつ: 奥がそのワールドの色でやわらかく光る
 ## - 閉じている洞くつ（地方が開いていない）: 奥は暗いまま
 ## - 次に遊ぶステージの洞くつ: 口の上から光の柱（夕日の色。前の「つぎはここ」の門の柱と同じ）と、強い明かり
@@ -17,6 +17,8 @@ const NEXT_BEAM_FADE_NEAR: float = 3.0
 const NEXT_BEAM_FADE_FAR: float = 9.0
 ## 内張りを岩の面から離す量（m。地形の面のでこぼこ ±0.1 m より内側）
 const INSET := 0.12
+## 奥の壁だけは大きめに離す（崖のうねりで岩の面が内張りを突き抜けて見えた）
+const BACK_INSET := 0.32
 
 ## ワールド → 奥の明かりの色
 const GLOW := {
@@ -24,10 +26,10 @@ const GLOW := {
 	"w2": Color("#ffc98a"),
 	"w3": Color("#7fe6e0"),
 	"w4": Color("#c8f08a"),
-	"w5": Color("#ffc4e6"),
-	"w6": Color("#a9e4ff"),
-	"w7": Color("#a4ffe3"),
-	"w8": Color("#fff2ff"),
+	"w5": Color("#ffb45e"),
+	"w6": Color("#5fc4ff"),
+	"w7": Color("#ff6a3a"),
+	"w8": Color("#fff0c0"),
 	"o1": Color("#ffd27a"),
 	"o2": Color("#b9b4ff"),
 	"o3": Color("#b4f2a0"),
@@ -42,7 +44,7 @@ func setup(p_spec: OverworldLayout.CaveSpec) -> void:
 	name = "Cave_%s" % spec.world_id
 	position = spec.position
 	rotation.y = spec.facing  # この節の -Z が外、+Z が奥
-	_style = Biome.style(Biome.for_world(spec.world_id))
+	_style = Biome.style_for_hub_world(spec.world_id)
 
 
 func _ready() -> void:
@@ -106,7 +108,7 @@ func _half() -> float:
 
 
 func _depth() -> float:
-	return float(HubPlan.MOUTH_DEPTH) - INSET
+	return float(HubPlan.MOUTH_DEPTH) - BACK_INSET
 
 
 func _top() -> float:
@@ -207,6 +209,8 @@ func _trim_mesh() -> ArrayMesh:
 	rng.seed = hash(spec.world_id)
 	var stone := _style.rock.lerp(_style.strata[0], 0.4)
 	var outline := _arch_points(9)
+	if spec.world_id in ["w5", "w6", "w7", "w8"]:
+		outline.clear()  # 縁石の代わりに、下の専用のふちどり
 	for p in outline:
 		var size := Vector3(rng.randf_range(0.5, 0.7), rng.randf_range(0.42, 0.6), 0.34)
 		if spec.world_id == "w2":
@@ -220,14 +224,17 @@ func _trim_mesh() -> ArrayMesh:
 			_fringe(st, Color("#7aa568"), Color("#f7efe4"), rng)
 		"w4":
 			_roots(st, Color("#6b4a2e"), rng)
+			_slime(st, rng)
 		"w5":
-			_fringe(st, Color("#9cc77a"), Color("#f5b3d6"), rng)
+			_gate(st, rng)
 		"w6":
-			_icicles(st, Color("#dff3ff"), rng)
+			_shards(st, [Color("#1f63b8"), Color("#4aa3ea"), Color("#c9efff")], 1.25, rng)
+			_icicles(st, Color("#a6e2ff"), rng)
 		"w7":
-			_icicles(st, Color("#a4ffe3"), rng)
+			_shards(st, [Color("#241f28"), Color("#332c36"), Color("#453c47")], 1.0, rng)
+			_lava_seams(st, rng)
 		"w8":
-			_rainbow(st)
+			_colonnade(st)
 		"o1":
 			_pipes(st, Color("#c9a24a"))
 		"o3":
@@ -280,6 +287,128 @@ func _roots(st: SurfaceTool, bark: Color, rng: RandomNumberGenerator) -> void:
 			prev = p
 
 
+## 毒の沼の気配（W4 の後ろの方のステージ）: まぐさの片側から垂れる紫の粘りと、口の奥の床の紫の泡。
+func _slime(st: SurfaceTool, rng: RandomNumberGenerator) -> void:
+	var slime := Color("#7d4fa8")
+	var top := float(HubPlan.MOUTH_HEIGHT)
+	for i in 6:
+		var x := 0.35 + 0.19 * i
+		var length := rng.randf_range(0.2, 0.75)
+		_bar(st, Vector3(x, top + 0.12, -0.1), Vector3(x, top - length, -0.1), 0.05, slime)
+		_rock(
+			st, Vector3(x, top - length, -0.1), Vector3(0.17, 0.2, 0.15), slime.lightened(0.12), 0.0
+		)
+	for i in 9:
+		var size := rng.randf_range(0.14, 0.4)
+		var at := Vector3(rng.randf_range(-1.1, 1.1), 0.06, rng.randf_range(2.1, 2.7))
+		_rock(
+			st,
+			at,
+			Vector3(size, size * 0.8, size),
+			slime.lightened(rng.randf_range(0.0, 0.25)),
+			0.0
+		)
+
+
+## 札の城: 切石の門のふちと、上に引き上げた鉄の格子。
+func _gate(st: SurfaceTool, rng: RandomNumberGenerator) -> void:
+	var h := HubPlan.MOUTH_WIDTH * 0.5
+	var top := float(HubPlan.MOUTH_HEIGHT)
+	var stone := Color("#c3c5d2")
+	for side: float in [-1.0, 1.0]:
+		for i in 6:
+			var wide := 0.3 if i % 2 == 0 else 0.21
+			_block(
+				st,
+				Vector3(side * (h + wide - 0.02), 0.25 + 0.5 * i, -0.08),
+				Vector3(wide, 0.23, 0.16),
+				stone.darkened(rng.randf_range(0.0, 0.16))
+			)
+	for i in 9:
+		var tall := 0.36 if i == 4 else 0.27
+		_block(
+			st,
+			Vector3((i - 4) * 0.42, top + tall, -0.1),
+			Vector3(0.19, tall, 0.18),
+			stone.darkened(rng.randf_range(0.0, 0.16))
+		)
+	_block(st, Vector3(0.0, top + 0.42, -0.3), Vector3(0.12, 0.2, 0.04), Color("#e0b85a"))
+	var iron := Color("#3a3d4a")
+	for i in 7:
+		var x := (i - 3) * 0.42
+		_bar(st, Vector3(x, top, 0.12), Vector3(x, top - 0.38, 0.12), 0.045, iron)
+		_blade(
+			st,
+			Vector3(x - 0.09, top - 0.36, 0.12),
+			Vector3(x + 0.09, top - 0.36, 0.12),
+			Vector3(x, top - 0.6, 0.12),
+			iron
+		)
+	_bar(st, Vector3(-h, top - 0.2, 0.12), Vector3(h, top - 0.2, 0.12), 0.05, iron.lightened(0.1))
+
+
+## 雪山・火の山: 口のまわりから外へとがる、角ばった氷（岩）のかけら。壁に沿い、0.35 m より前へは出ない。
+func _shards(
+	st: SurfaceTool, tones: Array[Color], reach: float, rng: RandomNumberGenerator
+) -> void:
+	for ring in 2:
+		var outline := _arch_points(15 - ring * 2)
+		for i in outline.size():
+			var foot := outline[i]
+			var out := Vector3(foot.x, foot.y - 1.2, 0.0).normalized()
+			if absf(foot.x) > HubPlan.MOUTH_WIDTH * 0.5 and foot.y < 2.6:
+				out = Vector3(signf(foot.x), 0.75, 0.0).normalized()
+			var side := out.cross(Vector3.BACK)
+			var wide := rng.randf_range(0.18, 0.3)
+			var long := reach * rng.randf_range(0.55, 1.0) * (1.0 - 0.35 * ring)
+			var front := Vector3(0.0, 0.0, -0.2 - 0.14 * ring)
+			var tone := tones[rng.randi() % 2]
+			var a := foot - out * 0.1 - side * wide
+			var b := foot - out * 0.1 + side * wide
+			var tip := foot + out * long
+			_facet(st, a, foot + front, tip, tone)
+			_facet(st, foot + front, b, tip, tone.lerp(tones[2], 0.35 + 0.3 * ring))
+
+
+## 火の山: 口から山はだへ走る溶岩の割れ目（枝分かれする細い光の筋。面に沿う）。
+func _lava_seams(st: SurfaceTool, rng: RandomNumberGenerator) -> void:
+	var hot := Color("#ffb03a")
+	var ember := Color("#e2421c")
+	for k in 7:
+		var a := lerpf(-0.15, PI + 0.15, float(k) / 6.0)
+		var at := Vector3(cos(a) * 1.75, clampf(1.6 + sin(a) * 1.75, 0.3, 3.2), -0.17)
+		var steps := 4 if k in [1, 2, 4, 5] else 3
+		for i in steps:
+			var turn := a + rng.randf_range(-0.7, 0.7)
+			var next := (
+				at + Vector3(cos(turn), maxf(sin(turn), -0.1), 0.0) * rng.randf_range(0.3, 0.5)
+			)
+			next.y = clampf(next.y, 0.15, HubPlan.MOUNTAIN_MIN - 0.25)
+			var thin := 0.075 * (1.0 - 0.2 * i)
+			_bar(st, at, next, thin + 0.035, ember)
+			_bar(st, at + Vector3.FORWARD * 0.05, next + Vector3.FORWARD * 0.05, thin, hot)
+			at = next
+
+
+## 天空の宮殿: 口の両わきの白い柱と、金の台・頭・まぐさ。柱は壁に半分埋まる。
+func _colonnade(st: SurfaceTool) -> void:
+	var marble := Color("#fbf3e6")
+	var gold := Color("#e6bf62")
+	var h := HubPlan.MOUTH_WIDTH * 0.5 + 0.28
+	var top := float(HubPlan.MOUTH_HEIGHT)
+	for side: float in [-1.0, 1.0]:
+		var x := side * h
+		for i in 5:
+			var turn := lerpf(0.3, PI - 0.3, float(i) / 4.0)
+			var at := Vector3(x + cos(turn) * 0.2, 0.0, -sin(turn) * 0.2)
+			var tone := marble.darkened(0.14 * absf(float(i) - 1.5) / 2.5)
+			_bar(st, at + Vector3.UP * 0.2, at + Vector3.UP * (top - 0.1), 0.085, tone)
+		_block(st, Vector3(x, 0.12, -0.08), Vector3(0.36, 0.12, 0.28), gold)
+		_block(st, Vector3(x, top - 0.02, -0.08), Vector3(0.36, 0.12, 0.28), gold)
+	_block(st, Vector3(0.0, top + 0.26, -0.1), Vector3(h + 0.42, 0.16, 0.22), marble)
+	_block(st, Vector3(0.0, top + 0.46, -0.1), Vector3(h + 0.5, 0.06, 0.28), gold)
+
+
 ## 雪: まぐさから垂れる短いつらら（0.45 m まで）。
 func _icicles(st: SurfaceTool, ice: Color, rng: RandomNumberGenerator) -> void:
 	var top := float(HubPlan.MOUTH_HEIGHT)
@@ -301,22 +430,6 @@ func _icicles(st: SurfaceTool, ice: Color, rng: RandomNumberGenerator) -> void:
 			Vector3(x, top - length, -0.08),
 			ice.darkened(0.08)
 		)
-
-
-## 雲と虹: 口の上の虹の帯（面に沿う 4 色の細い帯）。
-func _rainbow(st: SurfaceTool) -> void:
-	var colors: Array[Color] = [
-		Color("#f6b3c8"), Color("#ffe4a3"), Color("#bfe9c8"), Color("#bcd7ff")
-	]
-	for k in colors.size():
-		var r := 2.1 + 0.16 * k
-		var prev := Vector3.ZERO
-		for i in 13:
-			var a := PI * float(i) / 12.0
-			var p := Vector3(cos(a) * r, 1.15 + sin(a) * r * 0.95, -0.1)
-			if i > 0:
-				_bar(st, prev, p, 0.07, colors[k])
-			prev = p
 
 
 ## からくり: 口の縁をふちどる真鍮の管（両わきとまぐさ）と、継ぎ目の輪。
@@ -402,6 +515,32 @@ static func _blade(st: SurfaceTool, a: Vector3, b: Vector3, tip: Vector3, color:
 	for p: Vector3 in [a, b, tip, b, a, tip]:
 		st.set_color(color)
 		st.add_vertex(p)
+
+
+## 1 枚の三角（両面を描く材質）。
+static func _facet(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	for p: Vector3 in [a, b, c]:
+		st.set_color(color)
+		st.add_vertex(p)
+
+
+## 四角い石（half は中心からの半分の大きさ）。上と前を明るく、わきを暗く塗る。
+static func _block(st: SurfaceTool, at: Vector3, half: Vector3, color: Color) -> void:
+	for axis in 3:
+		for sign: float in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axis] = sign * half[axis]
+			var u := Vector3.ZERO
+			u[(axis + 1) % 3] = half[(axis + 1) % 3]
+			var v := Vector3.ZERO
+			v[(axis + 2) % 3] = half[(axis + 2) % 3]
+			var tone := color
+			if axis == 0:
+				tone = color.darkened(0.18)
+			elif axis == 1:
+				tone = color.lightened(0.15) if sign > 0.0 else color.darkened(0.3)
+			var m := at + n
+			_quad_one(st, [m - u - v, m + u - v, m + u + v, m - u + v], tone)
 
 
 ## 太さ r の四角い棒（a から b）。

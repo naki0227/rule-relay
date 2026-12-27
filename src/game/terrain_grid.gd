@@ -43,6 +43,8 @@ var fixed: Dictionary[Vector3i, bool] = {}
 var style_lookup: Callable = Callable()
 ## 区画のメッシュに上から掛ける材質（火の山の岩）。null なら TerrainMesher.material のまま。見た目だけ。
 var skin: Material
+## セル → 材質（null ならいつもの材質）。広場は地方ごとに岩が違う。区画のメッシュを材質ごとの面に分ける。
+var skin_lookup: Callable = Callable()
 ## 直前の作り直しで作った区画のメッシュの数（性能の予算のテスト用。tests/integration/test_perf_budget.gd）。
 var rebuilt_chunks: int = 0
 ## 地形から抜けた（動くブロックになった）セル。その下の土台の上面を見せるために覚えておく。
@@ -246,8 +248,34 @@ func _rebuild_dirty() -> void:
 			view.material_override = skin
 			_visual.add_child(view)
 			_chunks[chunk] = view
-		view.mesh = TerrainMesher.build_chunk(_mesh_context, under, list, base)
+		view.mesh = _chunk_mesh(under, list, base)
 	_dirty_chunks.clear()
+
+
+## 1 つの区画のメッシュ。skin_lookup があれば、材質ごとに 1 つの面にする（ほとんどの区画は 1 種類）。
+func _chunk_mesh(under: Array[Vector3i], list: Array[Vector3i], base: Array[Vector3i]) -> ArrayMesh:
+	if not skin_lookup.is_valid():
+		return TerrainMesher.build_chunk(_mesh_context, under, list, base)
+	var groups: Dictionary = {}  # 材質（または null）→ [窪みの床, 表のセル, 土台]
+	var sources: Array[Array] = [under, list, base]
+	for i in 3:
+		for cell: Vector3i in sources[i]:
+			var look: Variant = skin_lookup.call(cell)
+			if not groups.has(look):
+				groups[look] = [[] as Array[Vector3i], [] as Array[Vector3i], [] as Array[Vector3i]]
+			(groups[look][i] as Array[Vector3i]).append(cell)
+	var whole := ArrayMesh.new()
+	for look: Variant in groups:
+		var parts := groups[look] as Array
+		var mesh := TerrainMesher.build_chunk(_mesh_context, parts[0], parts[1], parts[2])
+		if mesh.get_surface_count() == 0:
+			continue
+		whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
+		whole.surface_set_material(
+			whole.get_surface_count() - 1,
+			look as Material if look != null else TerrainMesher.material()
+		)
+	return whole
 
 
 ## 待っている区画の作り直しを、いま行う（テスト・測定用。ふつうはそのコマの終わりにまとめて行う）。

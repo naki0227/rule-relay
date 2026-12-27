@@ -146,7 +146,7 @@ func test_hub_sky_moves_to_the_region_you_stand_in() -> void:
 		world.player.global_position = Vector3(r.plaza.x, float(r.height) + 0.2, r.plaza.y)
 		for i in 40:
 			look._blend(0.25)
-		var style := Biome.style(Biome.for_world(region))
+		var style := Biome.style_for_hub_world(region)
 		assert_eq(look.target_style, style, "%s takes over" % region)
 		var sky := look.sky_material.sky_top_color
 		assert_lt(
@@ -163,6 +163,41 @@ func test_hub_sky_moves_to_the_region_you_stand_in() -> void:
 			0.0002,
 			"%s keeps the hub's light fog" % region
 		)
+
+
+## 札の城の石積み・雪山の氷（HubLook.paint）は、セルの種類だけを変える: 同じ場所に同じ数のセル。
+## 滑る氷を立てる面に出さず、火の山・雪山・空の頂の地形だけがステージと同じ岩の材質になる。
+func test_hub_regions_wear_their_stage_look_without_moving_a_cell() -> void:
+	var boxes := [
+		[Vector3i(-60, -1, -53), Vector3i(20, 2, -53), "rock"],
+		[Vector3i(-60, 3, -38), Vector3i(20, 3, -38), "grass"],
+	]
+	var before := {}
+	var after := {}
+	for pair: Array in [[boxes, before], [HubLook.paint(boxes), after]]:
+		var seen: Dictionary = pair[1]
+		for box: Array in pair[0]:
+			for x in range(box[0].x, box[1].x + 1):
+				for y in range(box[0].y, box[1].y + 1):
+					var cell := Vector3i(x, y, box[0].z)
+					assert_false(seen.has(cell), "no cell twice: %s" % cell)
+					seen[cell] = box[2]
+	assert_eq(after.size(), before.size(), "the same cells")
+	var world := _world(Overworld.build(OverworldState.everything(true)))
+	await tree.process_frame
+	var kinds := {}
+	for cell in world.terrain.cells:
+		var kind := world.terrain.cells[cell]
+		kinds[kind] = true
+		if kind == "ice":
+			assert_true(world.terrain.has_cell(cell + Vector3i.UP), "no ice to slip on: %s" % cell)
+	for kind: String in ["brick", "slate", "ice"]:
+		assert_true(kinds.has(kind), "%s is used" % kind)
+	for r in HubPlan.regions():
+		var at := Vector3i(floori(r.plaza.x), r.height - 1, floori(r.plaza.y))
+		assert_eq(world.terrain.skin_lookup.call(at) != null, r.id in ["w6", "w7", "w8"], r.id)
+	for landmark: String in ["HubCastle", "HubCrater", "HubSkyHarp"]:
+		assert_true(_scenery(world).has_node(landmark), landmark)
 
 
 func test_meadow_cascades_are_curved_and_vegetation_is_batched() -> void:

@@ -22,6 +22,9 @@ const NODE_NAME := "BiomeScenery"
 const CLEAR := 12.0
 ## 広場: 地形のどのマスの列からも離す距離（m）
 const HUB_CLEAR := 7.0
+## 地方の奥に遠景（WorldLandmark）を立てるワールドと、その大きさ。
+## W6 は四方をほかの地方に囲まれ、空きが火の山の隣しか無いので立てない（火の山の画面に氷が並ぶ）
+const HUB_LANDMARKS := {"w5": 0.95, "w7": 1.0, "w8": 0.9}
 ## 島の下の水面・雲の海の高さ（遊び場の一番下からの深さ）。落ちて戻される高さ（Tuning.FALL_LIMIT_Y）より上
 const BELOW_DEPTH := 8.0
 const SEED := 20261202
@@ -615,7 +618,7 @@ static func build_hub(world: GameWorld, def: StageDef) -> BiomeScenery:
 	var props: Dictionary = {}
 	var hub_center := Vector2(20.0, -25.0)
 	for r in HubPlan.regions():
-		var style := Biome.style(Biome.for_world(r.id))
+		var style := Biome.style_for_hub_world(r.id)
 		scenery._style = style
 		var c := r.center if not r.is_rect() else Vector2(r.rect.get_center())
 		var reach := (
@@ -645,12 +648,43 @@ static func build_hub(world: GameWorld, def: StageDef) -> BiomeScenery:
 			scenery.footprints.append([at, radius * 1.2])
 			placed += 1
 		scenery._hub_feature(r, rects, rng)
+		if r.id in HUB_LANDMARKS:
+			scenery._hub_landmark(r, rects)
 	scenery._style = Biome.style(Biome.Id.MEADOW)
 	scenery._commit(land, "Landforms", BiomeSky.land_material())
 	for model: String in props:
 		scenery._add_batch(model, props[model] as Array, "Far_%s" % model)
 	scenery.apply_quality()
 	return scenery
+
+
+## 洞くつの山の奥に、ステージと同じ遠景（城・火口・宮殿）を浮かべる。山の真後ろから、空いている所を探す。
+func _hub_landmark(r: HubPlan.Region, rects: Array) -> void:
+	var c := HubPlan.cave(r.id)
+	var back := -Vector2(c.out)
+	var size := float(HUB_LANDMARKS[r.id])
+	var radius := 10.5 * size
+	for i in 60:
+		var turn := deg_to_rad(18.0 * float((i % 6 + 1) / 2) * (1.0 if i % 2 == 0 else -1.0))
+		var gap := HUB_CLEAR + radius + 1.0 + 3.0 * float(i / 6)
+		var p := r.center + back.rotated(turn) * (r.radius.length() * 0.75 + gap)
+		if not _clear_of(rects, p, radius + HUB_CLEAR) or _crowded(p, radius):
+			continue
+		var at := Vector3(p.x, float(r.height) - 1.0, p.y)
+		WorldLandmark.stand(self, at, size, Vector3(r.center.x, 0.0, r.center.y))
+		return
+
+
+## もう置いた景色と重なるか。
+func _crowded(p: Vector2, radius: float) -> bool:
+	return footprints.any(
+		func(entry: Array) -> bool:
+			var at := entry[0] as Vector3
+			return (
+				float(entry[1]) > 0.0
+				and Vector2(at.x, at.z).distance_to(p) < float(entry[1]) + radius
+			)
+	)
 
 
 ## 地方ごとの目印（海とカモメ・雲の海と虹・歯車と湯気・星と月・ガラスの枠）。

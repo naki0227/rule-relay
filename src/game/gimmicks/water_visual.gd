@@ -120,7 +120,7 @@ func _biome_style(center: Vector3) -> BiomeStyle:
 	if stage == null or stage.def == null:
 		return null
 	if stage.def.overworld != null:
-		return Biome.style(Biome.for_hub_position(center))
+		return Biome.style_for_hub(center)
 	return Biome.style_for_stage(stage.def.stage_id)
 
 

@@ -44,36 +44,37 @@ const SETS := {
 		["decor_palm", 3.0, 1.0, false, 0.4, 1.0],
 		["decor_palm", -1.5, -4.6, true, 2.2, 1.1],
 	],
-	# 森の大岩の下: 口の上に大きな木（根が口にかかる）と、わきのきのこ
+	# 森の大岩の下: 口の上に大きな木（根が口にかかる）と、わきの枯れ木（奥の毒の沼の気配）
 	"w4":
 	[
 		["decor_big_tree", 0.0, -4.6, true, 0.0, 1.2],
-		["decor_mushroom", 2.9, 0.8, false, 0.5, 1.0],
+		["decor_dead_tree", 2.9, 0.9, false, 0.5, 0.9],
 	],
-	# 花の丘: わきと上に花の茂み
+	# 札の城: 門のわきと屋根の上に旗
 	"w5":
 	[
-		["decor_flower_bush", 2.9, 0.8, false, 0.0, 1.0],
-		["decor_flower_bush", -1.6, -4.6, true, 1.3, 1.2],
-		["decor_flower_bush", 1.8, -4.6, true, 2.6, 1.0],
+		["decor_banner", 2.7, 0.8, false, 0.0, 1.0],
+		["decor_banner", -1.8, -4.6, true, 0.0, 1.0],
+		["decor_banner", 1.8, -4.6, true, 0.0, 1.0],
 	],
 	# 雪山の氷の洞くつ: わきに氷の結晶、上に雪の針葉樹
 	"w6":
 	[
 		["decor_ice_crystal", 2.8, 0.8, false, 0.3, 1.1],
-		["decor_snow_pine", 0.8, -4.6, true, 0.0, 1.0],
+		["decor_snow_pine", 1.2, -4.6, true, 0.0, 1.0],
+		["decor_snow_pine", -1.4, -4.6, true, 0.9, 0.8],
 	],
-	# 雲の山のトンネル: わきに雲のかたまりと虹の結晶
+	# 火の山の口: わきと頂に柱の形の玄武岩
 	"w7":
 	[
-		["decor_cloud_puff", 2.9, 0.9, false, 0.0, 1.0],
-		["decor_rainbow_crystal", -1.4, -4.6, true, 0.8, 1.1],
-		["decor_cloud_puff", 1.8, -4.6, true, 1.6, 1.2],
+		["decor_basalt", 2.9, 0.9, false, 0.0, 1.0],
+		["decor_basalt", -1.6, -4.6, true, 0.8, 1.1],
+		["decor_basalt", 1.8, -4.6, true, 1.6, 1.2],
 	],
-	# 頂の入口には虹の結晶と星を並べ、手前の雲の口と見分ける。
+	# 天空の宮殿: わきに雲、上に星
 	"w8":
 	[
-		["decor_rainbow_crystal", 2.9, 0.8, false, 0.25, 1.0],
+		["decor_cloud_puff", 2.9, 0.9, false, 0.25, 1.0],
 		["decor_star_crystal", -1.6, -4.2, true, 0.7, 1.0],
 	],
 	# 管の付いた洞くつ: 口の両わきに真鍮の管、上に歯車

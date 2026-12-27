@@ -51,8 +51,9 @@ const STAGES := {
 }
 
 static var _styles: Dictionary[int, BiomeStyle] = {}
+static var _hub_styles: Dictionary[int, BiomeStyle] = {}
 ## 広場の地方の引き方: 場所（Vector3）→ ワールドの id（"w1" など。空なら草原）。広場を組み立てるときに
-## Overworld.build が OverworldLayout.region_of を入れる（docs/adr/0025）。空のままなら広場は全部草原。
+## Overworld.build が HubLook.world_at を入れる（docs/adr/0025）。空のままなら広場は全部草原。
 static var hub_region_lookup: Callable = Callable()
 
 
@@ -90,6 +91,23 @@ static func style_for_stage(stage_id: String) -> BiomeStyle:
 	var id := for_stage(stage_id)
 	var dressed := SummitStyles.of(id)
 	return dressed if dressed != null else style(id)
+
+
+## 広場の地方の見た目。W6・W8 はステージの中と同じ値（SummitStyles）で、日の向きだけ変える。
+static func style_for_hub_world(world_id: String) -> BiomeStyle:
+	var id := for_world(world_id)
+	if SummitStyles.of(id) == null:
+		return style(id)
+	if not _hub_styles.has(id):
+		_hub_styles[id] = SummitStyles.of(id).duplicate() as BiomeStyle
+		# 洞くつの口（W6 は東、W8 は西を向く）に日が当たる向き
+		_hub_styles[id].sun_yaw = 58.0 if id == Id.SNOW else -62.0
+	return _hub_styles[id]
+
+
+static func style_for_hub(position: Vector3) -> BiomeStyle:
+	var lookup := hub_region_lookup
+	return style_for_hub_world(String(lookup.call(position)) if lookup.is_valid() else "")
 
 
 ## 値の決め方（docs/adr/0026）: 1 枚の画面でワールドが分かるように、上面の色・崖の層・空の色・霧・日の光の色と

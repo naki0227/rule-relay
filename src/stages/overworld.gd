@@ -42,7 +42,7 @@ const _PASSIVES: Array[RuleAction.Kind] = [
 
 static func build(state: OverworldState) -> StageDef:
 	# 地形の見た目を地方ごとに変える窓口（docs/adr/0024・0025）。地方の形は HubPlan
-	Biome.hub_region_lookup = OverworldLayout.region_of
+	Biome.hub_region_lookup = HubLook.world_at
 	var def := StageDef.new()
 	def.stage_id = StageCatalog.HUB_ID
 	def.display_name = "広場"
@@ -57,6 +57,7 @@ static func build(state: OverworldState) -> StageDef:
 	def.terrain_boxes = _terrain(field, solid)
 	def.terrain_boxes.append_array(roofs)
 	def.terrain_boxes.append_array(_walls_and_gates(state))
+	def.terrain_boxes = HubLook.paint(def.terrain_boxes)  # 札の城の石積み・雪山の氷（見た目だけ）
 	for dx: float in [-1.5, -0.5, 0.5, 1.5]:
 		def.spawn_points.append(SPAWN_CENTER + Vector3(dx, 0.0, 0.0))
 	_loadout(def, state)
