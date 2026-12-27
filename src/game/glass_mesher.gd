@@ -2,7 +2,7 @@ class_name GlassMesher
 extends RefCounted
 ## 温室の面を作る（TerrainMesher から呼ぶ。寄り道 O3 ひみつの温室）。当たり判定は箱のまま、見た目だけ。
 ## "pane" = 鉄の枠にはめたガラス、"iron" = 白い鉄骨、"tile" = 二色の床タイル、"terra" = 素焼きの植木箱、
-## "soil" = 植木の土。どのワールドでも温室に見えるように、色は共通（薄荷色のガラスと生成りの鉄骨）。
+## "soil" = 植木の土、"dune" = 乾いた温室の砂、"strata" = 縞もようの砂岩。どのワールドでも温室に見えるように、色は共通（薄荷色のガラスと生成りの鉄骨）。
 ## 色は 暗いほう・明るいほう・枠（目地）の順。
 
 const KINDS := {
@@ -11,6 +11,8 @@ const KINDS := {
 	"tile": [Color("#9ccbb0"), Color("#f6efd9"), Color("#c9bd9e")],
 	"terra": [Color("#b8603c"), Color("#d98457"), Color("#8f452b")],
 	"soil": [Color("#4a3226"), Color("#6e4c37"), Color("#3a271e")],
+	"dune": [Color("#edd29a"), Color("#fbeabf"), Color("#dcb878")],
+	"strata": [Color("#d98f5c"), Color("#f1c98d"), Color("#f8e3b8")],
 }
 ## ガラスの枠の太さと、枠からの奥行き（m）。
 const MUNTIN := 0.09
@@ -45,6 +47,23 @@ static func add_face(
 				BrickMesher._add_patch(
 					sink, rim, Rect2(-0.1, 0.72, 1.2, 0.28), 0.0, clay, palette[1]
 				)
+		"dune":
+			# 風紋: 南北に細い影の筋
+			var sand := (palette[0] as Color).lerp(palette[1], 0.3 + roll * 0.4)
+			BrickMesher._add_patch(sink, frame, Rect2(0, 0, 1, 1), 0.0, sand.darkened(0.03), sand)
+			if n.y > 0 and roll < 0.55:
+				var ripple := Rect2(0.0, 0.2 + roll * 0.9, 1.0, 0.07)
+				BrickMesher._add_patch(sink, frame, ripple, -0.012, palette[2], palette[2])
+		"strata":
+			var bed := palette[posmod(cell.y, 3)] as Color
+			if n.y != 0:
+				bed = (palette[1] as Color).lerp(palette[2], roll * 0.7)
+			BrickMesher._add_patch(
+				sink, frame, Rect2(0, 0, 1, 1), 0.0, bed.darkened(0.06 + roll * 0.05), bed
+			)
+			if n.y == 0:
+				var seam := Rect2(0.0, 0.0, 1.0, 0.09)
+				BrickMesher._add_patch(sink, frame, seam, -0.02, palette[0], palette[0])
 		"soil":
 			var earth := (palette[0] as Color).lerp(palette[1], roll)
 			BrickMesher._add_patch(sink, frame, Rect2(0, 0, 1, 1), 0.0, earth, earth)

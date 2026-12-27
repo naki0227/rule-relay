@@ -9,7 +9,19 @@ const SKY := 60
 
 ## 上面も側面も断面も、同じ素材のまま見せる種類（巨木・葉・石積み・屋根・温室のガラスと鉄骨）。ほかの岩は上面だけ草や砂になる。
 const WHOLE: Array[String] = [
-	"wood", "leaf", "brick", "slate", "frost", "timber", "pane", "iron", "tile", "terra", "soil"
+	"wood",
+	"leaf",
+	"brick",
+	"slate",
+	"frost",
+	"timber",
+	"pane",
+	"iron",
+	"tile",
+	"terra",
+	"soil",
+	"dune",
+	"strata"
 ]
 
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。

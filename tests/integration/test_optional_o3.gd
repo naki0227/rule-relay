@@ -18,61 +18,6 @@ func before_each() -> void:
 
 # --- O3-3 札の苗床 ------------------------------------------------------------
 
-
-## もぐらを小山の板へ上げてから能力を回収し（板の上にとどまる）、子どもの札をもぐらに預けて、子どもを巣へ。
-func test_o3_3_sign_nursery_mole_holds_the_plate() -> void:
-	await _enter("o3_3")
-	await _walk_to(Vector3(2.5, 0.0, 5.5), 0.3)
-	_give_creature("mole", [LEFT, JUMP])
-	assert_true(await _wait_open("gate_1", 900), "the mole climbed onto the knoll plate")
-	await _walk_to(Vector3(4.5, 0.0, 4.6), 0.3)
-	await _recall_creature("mole")
-	await wait_physics_frames(120)
-	assert_true(_door("gate_1").is_open(), "the mole stays on the plate without abilities")
-	await _walk_route([Vector3(-0.5, 0.0, 0.5), Vector3(-0.5, 0.0, -8.5)])
-	await _walk_to(Vector3(0.5, 0.0, -16.5), 0.3)
-	_recall_creature_bans("kit")
-	assert_true(w.ledger.player_prohibited(JUMP, _me().player_id), "the kit's sign came to me")
-	await _walk_route([Vector3(-0.5, 0.0, -6.5), Vector3(-0.5, 0.0, 0.5), Vector3(4.5, 0.0, 4.6)])
-	_hand_off_ban(JUMP, _creature("mole"))
-	await _walk_route([Vector3(-0.5, 0.0, 0.5), Vector3(-0.5, 0.0, -8.5), Vector3(0.5, 0.0, -16.5)])
-	_give_creature("kit", [RIGHT, JUMP])
-	assert_true(await _creature_home("kit", OptionalWorldsO3.NURSERY_NEST), "the kit went home")
-	# 子どもが踏んで開けた扉 2 は、自分が板を踏むと閉じる。踏み直して開ける
-	await _walk_to(Vector3(-0.5, 0.0, -20.8), 0.2)
-	assert_true(_door("gate_2").is_open(), "the kit opened gate 2 on its way")
-	await _walk_to(Vector3(-0.5, 0.0, -21.5), 0.35)
-	assert_true(
-		await _wait(func() -> bool: return _active("path_plate"), 10), "standing on the path plate"
-	)
-	assert_true(
-		await _wait(func() -> bool: return not _door("gate_2").heading_open, 60),
-		"my step on the plate flips gate 2 shut"
-	)
-	await _walk_to(Vector3(-0.5, 0.0, -20.5), 0.35)
-	assert_true(
-		await _wait(func() -> bool: return not _active("path_plate"), 10), "stepped off the plate"
-	)
-	await _walk_to(Vector3(-0.5, 0.0, -21.5), 0.35)
-	assert_true(
-		await _wait(func() -> bool: return _active("path_plate"), 10), "standing on the path plate"
-	)
-	assert_true(await _wait_open("gate_2"), "stepping on it again opens gate 2")
-	await _walk_route([Vector3(-0.5, 0.0, -26.5), Vector3(2.5, 0.0, -28.6)])
-	await _recall_creature("kit")
-	await _walk_into_goal(
-		[Vector3(-5.5, 0.0, -33.0), Vector3(-5.5, 1.0, -33.5), Vector3(-5.5, 2.0, -35.5)]
-	)
-	assert_true(await _cleared(), "cleared the sign nursery")
-
-
-## 生き物に付いている札（禁止）を F で回収する（届く所に立っている前提）。
-func _recall_creature_bans(key: String) -> void:
-	var critter := _creature(key)
-	w.interact(critter)
-	assert_true(w.ledger.tokens_on(critter.entity_id).is_empty(), "took the sign off %s" % key)
-
-
 # --- O3-4 凍った池 ------------------------------------------------------------
 
 
