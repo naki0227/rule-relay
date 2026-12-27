@@ -51,7 +51,7 @@ class WindSpec:
 
 ## 水。セルの範囲が水で満ち、その下には何も無い（底なし。沈んだら落ちたのと同じ）。
 ## current が ZERO でなければ、水の中のものを current_speed（m/秒）で流す。
-## liquid が &"poison"（毒の沼）・&"lava"（溶岩）なら、人と生き物は泳ぐ・浮くを持っていても落ちたのと同じ。
+## liquid が &"poison"（毒の沼）・&"lava"（溶岩）・&"icewater"（凍える水）なら、人と生き物は泳ぐ・浮くを持っていても落ちたのと同じ。
 ## 石だけは水と同じで、浮くを貸せば浮いて足場や筏になる。底があり（min_cell.y）、下に洞くつを作れる。
 class WaterSpec:
 	var liquid: StringName = &"water"
@@ -59,6 +59,8 @@ class WaterSpec:
 	var max_cell: Vector3i
 	var current: Vector3i = Vector3i.ZERO
 	var current_speed: float = 0.0
+	## 流れが浮いた石を 1 マス運ぶまでの間（秒）。長い流れでは短くして、待ち時間を減らす。
+	var carry_wait: float = NatureTuning.DRIFT_PERIOD
 
 	func _init(p_min: Vector3i, p_max: Vector3i) -> void:
 		min_cell = p_min

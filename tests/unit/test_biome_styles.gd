@@ -110,3 +110,29 @@ func test_every_solid_decor_has_a_collision_shape_and_clutter_has_none() -> void
 			assert_true(HubProps.is_solid(model), "%s has collision" % model)
 		for model: String in BiomeDecor.clutter_models(id):
 			assert_true(HubProps.is_clutter(model), "%s is ground clutter" % model)
+
+
+## W6・W8 のステージの中だけの値（SummitStyles）: 大きな面の色とルールの色の決まりは同じ。
+## 広場の地方と 7-1・ほかの世界の値は変えず、W6・W7・W8 のステージの中は互いにはっきり違う。
+func test_the_ice_peak_and_the_sky_palace_dress_only_their_own_stages() -> void:
+	var peak := Biome.style_for_stage("w6_warp_stones")
+	var palace := Biome.style_for_stage("w7_summit_6")
+	assert_eq(peak.decor_set, SummitStyles.PEAK)
+	assert_eq(palace.decor_set, SummitStyles.PALACE)
+	assert_eq(Biome.style(Biome.Id.SNOW).decor_set, &"snow", "the plaza keeps its snow")
+	assert_ne(Biome.style_for_stage("w6_river_run").decor_set, SummitStyles.PALACE)
+	for s: BiomeStyle in [peak, palace]:
+		for c in _large_areas(s):
+			var reddish := c.h * 360.0 <= 45.0 or c.h * 360.0 >= 345.0
+			assert_false(reddish and c.s > 0.5 and c.v > 0.7, "%s uses %s" % [s.decor_set, c])
+		for area: Color in [s.top_dark, s.top_light, s.sky_top, s.sky_horizon]:
+			for rule: String in RULE_COLORS:
+				assert_gt(
+					_distance(area, RULE_COLORS[rule]), RULE_GAP, "%s %s" % [s.decor_set, rule]
+				)
+		assert_lt(s.fixed_rock.get_luminance(), s.rock.get_luminance() - 0.1, s.decor_set)
+	var volcano := Biome.style(Biome.Id.VOLCANO)
+	for pair: Array in [[peak, palace], [peak, volcano], [palace, volcano]]:
+		var a := pair[0] as BiomeStyle
+		var b := pair[1] as BiomeStyle
+		assert_gt(_distance(a.rock, b.rock) + _distance(a.sky_top, b.sky_top), WORLD_GAP)

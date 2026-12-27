@@ -10,6 +10,8 @@ const WEST := 6
 const NORTH := 16
 const STAGE := 16
 const RIM := 33.0
+## 湖の流れが石を 1 マス運ぶ間（秒）。長い湖を 20 秒ほどで下る
+const CARRY_WAIT := 0.12
 
 const GUIDE := "きょうの主役は石。きみは、その付き人"
 
@@ -124,9 +126,12 @@ func _east_seats() -> void:
 
 
 func _lake(stage: StageDef) -> void:
-	m.pool(stage, -15, 12, 12, 21, 0, Vector3i(-1, 0, 0))
-	m.pool(stage, -16, 12, -16, 21, 0, Vector3i(0, 0, -1))
-	m.pool(stage, -16, -8, -13, 11, 0, Vector3i(0, 0, -1))
+	for spec: NatureLayout.WaterSpec in [
+		m.pool(stage, -15, 12, 12, 21, 0, Vector3i(-1, 0, 0)),
+		m.pool(stage, -16, 12, -16, 21, 0, Vector3i(0, 0, -1)),
+		m.pool(stage, -16, -8, -13, 11, 0, Vector3i(0, 0, -1)),
+	]:
+		spec.carry_wait = CARRY_WAIT
 
 
 # --- 仕掛け -------------------------------------------------------------------
@@ -136,6 +141,8 @@ func _lake(stage: StageDef) -> void:
 func _voyage(stage: StageDef) -> void:
 	var guest := CampaignKit.stone(stage, "festival_stone", Vector3i(2, SEAT, 26))
 	guest.tokens.append(StageDef.TokenSpec.new(RuleAction.Kind.JUMP, true))
+	# 北の段に上げてから落としたら、湖からでなく、着いた所からやり直せる
+	guest.rests = [Vector3i(-9, NORTH, -24), Vector3i(6, NORTH, -24)]
 	CampaignKit.item(
 		stage, RuleAction.Kind.FLOAT, Vector3(5.5, SEAT, 27.5), RuleVessel.Part.NONE, "風船"
 	)

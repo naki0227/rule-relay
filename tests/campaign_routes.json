@@ -34,7 +34,7 @@
   "w6_peak_bells": "test_maze_w6_peak_bells::test_echo_stone_then_the_chimney_then_two_glides",
   "w6_river_run": "test_maze_w6_river_run::test_the_raft_is_a_step_then_a_weight",
   "w6_long_ridge": "test_maze_w6_long_ridge::test_ride_the_stone_down_the_lava",
-  "long_expedition": "test_maze_long_expedition::test_west_first_then_the_raft_carries_me_east",
+  "long_expedition": "test_maze_long_expedition::test_west_first_then_the_stone_flies_me_east",
   "w7_summit_1": "test_maze_w7_summit_1::test_heavy_through_the_cave_then_light_up_the_tower",
   "w7_summit_2": "test_maze_w7_summit_2::test_the_dash_from_the_nook",
   "w7_summit_3": "test_maze_w7_summit_3::test_hold_the_stone_in_the_wind_then_move_the_sign",

@@ -49,6 +49,8 @@ var replica: bool = false
 var avatars: Dictionary[int, PlayerAvatar] = {}
 ## メッセージの送り先を差し替える（ホストが参加者の代わりに操作するとき、その人へ返すため）。
 var post_sink: Callable = Callable()
+## 送り届ける石の、まだ着いていない区切り（StageDef.BlockSpec.rests）。
+var rest_cells: Dictionary[int, Array] = {}
 ## 持ち物の画面からの操作の窓口（参加者ならホストへの依頼になる）。
 var ledger_actions: LedgerActions = LedgerActions.new()
 ## 自然の仕掛け（風・氷・水。docs/adr/0015）。置き方は NatureBuilder が StageDef.nature から入れる。
@@ -615,6 +617,7 @@ func _physics_process(delta: float) -> void:
 	NatureTicks.run(self, delta)
 	if player == null:
 		return
+	WorldTicks.note_rests(self)
 	WorldTicks.rescue_lost(self)
 	if has_fallen(player.global_position) and not networked:
 		restore_checkpoint()

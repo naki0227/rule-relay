@@ -267,6 +267,8 @@ static func _regional_patch(
 		Biome.Id.CLOUD_RAINBOW:
 			tip = Color.WHITE
 			foot = BiomeScenery.RAINBOW[rng.randi() % BiomeScenery.RAINBOW.size()]
+			if style.decor_set == SummitStyles.PALACE:
+				foot = Color("e6c87c")
 	for i in count:
 		var d := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 		var p := at + d * rng.randf_range(.04, .28)

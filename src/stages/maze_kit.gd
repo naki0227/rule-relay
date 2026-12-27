@@ -293,7 +293,7 @@ func pool(
 
 ## 毒の沼（&"poison"）・溶岩（&"lava"）。low と high は液体で満たすマス（両端を含む。high.y + 1 が岸の床の高さ、
 ## 深さは 2 以上）。水と違って底があり、low.y より下には部屋を作れる。人と生き物は落ちたのと同じ。
-## 石は浮くを貸すと浮く。
+## 石は浮くを貸すと浮く。凍える水（&"icewater"）を深さ 1 にすると、石は底を歩いて背が岸とそろい、人をのせて渡れる。
 func hazard(
 	stage: StageDef, low: Vector3i, high: Vector3i, liquid: StringName, current := Vector3i.ZERO
 ) -> NatureLayout.WaterSpec:
