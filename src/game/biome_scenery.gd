@@ -85,6 +85,7 @@ static func build_stage(world: GameWorld, def: StageDef, style: BiomeStyle) -> B
 	BiomePlayDecor.build(scenery, world, def, style, rng)
 	MeadowHills.banks(scenery, def, world.terrain)
 	SummitDress.build(scenery, world, def, style)
+	ForgeGlow.build(scenery, world.terrain)
 	scenery.apply_quality()
 	return scenery
 

@@ -6,15 +6,27 @@ const BOW := Vector3(0.5, 0, -7.5)
 const BOAT := Vector3(17.5, 0, 15.5)
 
 
+## 屋根のある通り道の西（開いている側）へ回りこみ、箱の横に立つ。
+func _to_the_gutter() -> void:
+	await _route([Vector3(11.5, 12, 7.5), Vector3(5.0, 12, 7.0), Vector3(-0.8, 12, 5.0)])
+	await _route([Vector3(-1.0, 12, 3.6), Vector3(-7.5, 12, 3.5), Vector3(-7.5, 12, 7.0)])
+	await _walk_to(Vector3(-7.4, 12, 16.5), 0.4)
+
+
+## 板の南（開いている側）へ戻る。
+func _back_to_the_plate() -> void:
+	await _route([Vector3(-7.5, 12, 7.0), Vector3(-7.5, 12, 3.5), Vector3(-1.0, 12, 3.6)])
+	await _route([Vector3(-0.8, 12, 6.5), Vector3(-2.6, 12, 7.2)])
+
+
 ## 箱から重いを抜き、風に運ばれた箱を板へ押しこむ。
 func _send_the_anchor() -> void:
 	await _enter("o2_2")
-	await _route([Vector3(11.5, 12, 7.5), Vector3(5.0, 12, 7.0), Vector3(-2.6, 12, 11.5)])
-	await _walk_to(Vector3(-2.6, 12, 16.5), 0.4)
+	await _to_the_gutter()
 	await _recall_all_from("anchor")
 	_unbag(HEAVY)
 	assert_true(await _until_cell("anchor", Vector3i(-6, 12, 5)), "the wind took the box")
-	await _walk_to(Vector3(-2.6, 12, 7.2), 0.4)
+	await _back_to_the_plate()
 	for i in 3:
 		await _push_block("anchor", RIGHT)
 	assert_true(await _until_cell("anchor", Vector3i(-3, 12, 5)), "on the plate")
@@ -113,3 +125,31 @@ func test_one_glide_is_not_enough() -> void:
 	_unbag(FLOAT)
 	var at := await _glide_down_to(Vector3(0.5, 17, -17.5), Vector3(0.5, 7, -41.0), 2.0)
 	assert_lt(at.y, 6.0, "the head wind is too long (%s)" % at)
+
+
+## 詰まない: 箱に右とジャンプを渡し続けても、低い屋根で浮けず、ふちを越えない。いつもの手順で板へ運べる。
+func test_a_jumping_anchor_stays_in_its_gutter() -> void:
+	await _enter("o2_2")
+	await _to_the_gutter()
+	await _hop_and_press_right(240)
+	await _recall_all_from("anchor")
+	assert_true(await _until_cell("anchor", Vector3i(-5, 12, 5)), "the wind still takes it")
+	await _back_to_the_plate()
+	await _hop_and_press_right(300)
+	assert_true(await _until_cell("anchor", Vector3i(-3, 12, 5)), "it stops on the plate")
+	await _recall_all_from("anchor")
+	_unbag(HEAVY)
+	_lend(_block("anchor"), _slot_of(HEAVY), TriggerMode.Kind.NONE)
+	assert_true(await _wait_door("bulkhead", false), "and still opens the bulkhead")
+
+
+## 箱に右とジャンプを繰り返しで渡し、frames のあいだ見張る。
+func _hop_and_press_right(frames: int) -> void:
+	var box := _block("anchor")
+	_lend(box, _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
+	_lend(box, _slot_of(JUMP), TriggerMode.Kind.REPEAT)
+	var highest := box.global_position.y
+	for i in frames:
+		highest = maxf(highest, box.global_position.y)
+		await tree.physics_frame
+	assert_lt(highest, 12.9, "the low roof holds it down")

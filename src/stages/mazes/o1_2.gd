@@ -64,14 +64,14 @@ func _terrace() -> void:
 	m.carve(at.x - 7, YARD, at.y - 1, at.x - 3, YARD + 3, at.y + 1)
 	m.fill(at.x - 1, TOP - 2, at.y - 7, at.x + 1, TOP - 1, at.y - 5, "brass")
 	m.fill(9, TOP - 2, at.y - 7, at.x + 1, TOP - 1, at.y - 5, "brass")
-	m.gear(Vector3i(at.x, TOP - 3, at.y), 6, 2, 12, 1, 0.0, "iron")
+	m.gear(Vector3i(at.x, TOP - 3, at.y), 6, 2, 12, 1, 0.0, "trim")
 	m.shaft(at.x, at.y, 4, TOP - 3, TOP - 1)
 	m.spiral(at, Vector2(1.6, 4.9), 270 - 38.25 * 3, 38.25, Vector2i(TOP - 3, TOP), "brass")
 	# 裏庭の機械
 	m.column(-6, 18, 3, YARD, YARD + 5, "iron")
-	m.gear(Vector3i(-6, YARD + 6, 18), 4, 1, 9, 1)
+	m.gear(Vector3i(-6, YARD + 6, 18), 4, 1, 9, 1, 0.0, "trim")
 	m.column(2, 5, 2, YARD, YARD + 8, "iron")
-	m.gear(Vector3i(2, YARD + 9, 5), 5, 1, 10, 1)
+	m.gear(Vector3i(2, YARD + 9, 5), 5, 1, 10, 1, 0.0, "trim")
 
 
 ## 大きな文字盤。12 の目印と 2 本の針。戸は 6 時の所。
@@ -82,7 +82,7 @@ func _dial() -> void:
 			var far := Vector2(x, y).length()
 			if far > 10.4:
 				continue
-			var kind := "brass" if far > 9.0 else "enamel"
+			var kind := "trim" if far > 9.0 else "enamel"
 			m.fill(middle.x + x, middle.y + y, 8, middle.x + x, middle.y + y, 9, kind)
 	for hour in 12:
 		var way := Vector2.UP.rotated(TAU * hour / 12.0) * 7.6
@@ -133,8 +133,8 @@ func _pendulum_room() -> void:
 		m.fill(3 + i, ROOM, -2, 3 + i, TOP - 2 - i, 0, "brass")
 	# 東の丸窓と、つり下がった振り子
 	m.carve(9, ROOM + 2, -9, 10, ROOM + 5, -6)
-	m.fill(4, ROOM + 5, -10, 4, TOP + 3, -10, "brass")
-	m.wheel(Vector3i(4, ROOM + 4, -10), 2, 6, 0)
+	m.fill(4, ROOM + 5, -10, 4, TOP + 3, -10, "trim")
+	m.wheel(Vector3i(4, ROOM + 4, -10), 2, 6, 0, 1, false, "trim")
 	m.carve(3, TOP + 4, -8, 5, MazeKit.SKY, -5)
 	# 箱の止まり
 	m.fill(1, ROOM, -10, 1, ROOM, -10, "iron")

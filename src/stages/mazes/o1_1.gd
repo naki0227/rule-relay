@@ -63,10 +63,14 @@ func _floor() -> void:
 		m.fill(x, DOCK - 3 - i, 22, x + 1, DOCK - 2 - i, 25, "brass")
 	# 床の機械（かまど・管）
 	for tank: Array in [[14, 20, 3, 4], [20, 24, 2, 6], [20, 14, 2, 3], [-14, 15, 2, 3]]:
-		m.column(tank[0], tank[1], tank[2], 0, tank[3], "iron")
+		m.column(tank[0], tank[1], tank[2], 0, tank[3], "trim")
 		m.column(tank[0], tank[1], tank[2] - 1, tank[3] + 1, tank[3] + 1, "brass")
-	m.fill(14, 5, 20, 14, 15, 20, "iron")
-	m.fill(20, 7, 24, 20, 12, 24, "iron")
+	m.fill(14, 5, 20, 14, 15, 20, "trim")
+	m.fill(20, 7, 24, 20, 12, 24, "trim")
+	# かまどの火
+	m.fill(11, 1, 19, 11, 2, 21, "ember")
+	m.fill(18, 1, 23, 18, 3, 25, "ember")
+	m.fill(-12, 1, 14, -12, 1, 16, "ember")
 
 
 ## 登り口の塔。中のらせんが渡り廊下とつり棚の高さで外へ開く。
@@ -79,7 +83,7 @@ func _stair_tower() -> void:
 	m.fill(-26, LOFT - 2, 8, -22, LOFT - 1, 10, "iron")
 	for post: Array in [[-31, 14], [-20, 16], [-28, 19]]:
 		m.fill(post[0], LOFT, post[1], post[0], LOFT + 6, post[1], "iron")
-	m.gear(Vector3i(-25, LOFT + 7, 14), 6, 1, 12, 1)
+	m.gear(Vector3i(-25, LOFT + 7, 14), 6, 1, 12, 1, 0.0, "trim")
 
 
 ## つり棚。塔とのあいだは底なしで、人は跳べるが箱は出られない。
@@ -94,7 +98,7 @@ func _loft() -> void:
 	# 送り出し口の両わき。横へ動く力を先に持たせても、箱は待っていられる
 	m.fill(-23, LOFT, 0, -23, LOFT, 0, "iron")
 	m.fill(-21, LOFT, 0, -21, LOFT, 0, "iron")
-	m.wheel(Vector3i(-31, LOFT + 3, -2), 5, 10, 3, 1, true)
+	m.wheel(Vector3i(-31, LOFT + 3, -2), 5, 10, 3, 1, true, "trim")
 
 
 ## 穴の南を横切る渡り廊下と、機関室。

@@ -35,6 +35,8 @@ extends Resource
 @export var root_color: Color = Color("#6f5236")
 ## 縁の小石の色。
 @export var pebble: Color = Color("#c9bca6")
+## 組んだ床と壁の色 {種類: [暗い, 明るい, 継ぎ目]}。無い種類は TerrainMesher.METALS のまま。
+@export var metals: Dictionary = {}
 ## どのバイオームか（Biome.Id。舞う粒・空の飾り・景色の形を選ぶ）。
 @export var id: int = 0
 ## 空と空気（WorldLook.apply_style）。

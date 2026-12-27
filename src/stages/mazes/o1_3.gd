@@ -58,7 +58,7 @@ func _dock() -> void:
 		m.fill(x, -8, 27, x, HIGH - 3, 27, "iron")
 		m.fill(x, 0, 18, x, HIGH - 3, 18, "iron")
 		m.fill(x, 4, 18, x, 4, 27, "iron")
-	m.wheel(Vector3i(0, 7, 27), 3, 8, 2)
+	m.wheel(Vector3i(0, 7, 27), 3, 8, 2, 1, false, "trim")
 
 
 ## 中の柱。らせんで 3 つの高さがつながり、外に 2 段の輪がある。
@@ -71,7 +71,7 @@ func _mast() -> void:
 	m.carve(-1, NET, 3, 1, NET + 3, 6)
 	m.carve(-1, LOW, -6, 1, LOW + 3, -3)
 	m.carve(-1, HIGH, 3, 1, HIGH + 3, 6)
-	m.gear(Vector3i(0, FLAG - 1, 0), 6, 1, 12, 1)
+	m.gear(Vector3i(0, FLAG - 1, 0), 6, 1, 12, 1, 0.0, "trim")
 
 
 ## 天びんの棒と針。棒の先から皿をつるす。
@@ -79,10 +79,10 @@ func _beam() -> void:
 	m.fill(-1, FLAG, -4, 1, FLAG + 9, -3, "iron")
 	m.fill(-27, FLAG + 5, -4, 27, FLAG + 6, -3, "brass")
 	m.fill(-10, FLAG + 7, -4, 10, FLAG + 7, -3, "brass")
-	m.wheel(Vector3i(0, FLAG + 6, -2), 3, 8, 0)
+	m.wheel(Vector3i(0, FLAG + 6, -2), 3, 8, 0, 1, false, "trim")
 	for side: int in [-1, 1]:
 		var x := side * PAN
-		m.wheel(Vector3i(x, FLAG + 5, -5), 2, 6, 0)
+		m.wheel(Vector3i(x, FLAG + 5, -5), 2, 6, 0, 1, false, "trim")
 		for foot: Array in [[x - 5, 3], [x + 5, 3], [x - 5, -4], [x + 5, -4]]:
 			m.fill(foot[0], LOW, foot[1], foot[0], FLAG + 2, foot[1], "iron")
 		m.fill(x - 5, FLAG + 3, -4, x + 5, FLAG + 4, -3, "iron")
@@ -131,7 +131,7 @@ func _terrace() -> void:
 	m.fill(-4, HIGH - 4, -13, 4, FLAG - 1, -12, "iron")
 	m.carve(-2, HIGH, -13, 2, HIGH + 4, -12)
 	for x: int in [-4, 4]:
-		m.wheel(Vector3i(x, FLAG, -12), 2, 7, 0)
+		m.wheel(Vector3i(x, FLAG, -12), 2, 7, 0, 1, false, "trim")
 	m.fill(-5, -4, -18, -3, HIGH - 3, -16, "iron")
 	# 巣の段々
 	m.fill(-5, HIGH, -18, -5, HIGH, -18, "iron")
@@ -146,7 +146,7 @@ func _terrace() -> void:
 func _chime_tower() -> void:
 	var at := TOWER
 	m.column(at.x, at.y, 5, -4, FLAG + 5, "iron")
-	m.column(at.x, at.y, 6, FLAG + 6, FLAG + 7, "brass")
+	m.column(at.x, at.y, 6, FLAG + 6, FLAG + 7, "trim")
 	m.shaft(at.x, at.y, 4, HIGH, FLAG + 4)
 	m.spiral(at, Vector2(1.6, 4.9), 141.43, 51.43, Vector2i(HIGH + 1, FLAG), "brass")
 	m.carve(-1, HIGH, -21, 1, HIGH + 3, -19)

@@ -86,8 +86,11 @@ static func style(id: Id) -> BiomeStyle:
 	return _styles[id]
 
 
-## ステージの中の見た目。W6・W8 は、ステージの中だけの値（SummitStyles）を使う。
+## ステージの中の見た目。W6・W8（SummitStyles）と O1（ClockworkStyles。面ごと）は、ステージの中だけの値を使う。
 static func style_for_stage(stage_id: String) -> BiomeStyle:
+	var workshop := ClockworkStyles.of(stage_id)
+	if workshop != null:
+		return workshop
 	var id := for_stage(stage_id)
 	var dressed := SummitStyles.of(id)
 	return dressed if dressed != null else style(id)

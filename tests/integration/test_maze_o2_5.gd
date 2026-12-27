@@ -7,7 +7,7 @@ const EYE := Vector3(0.5, 0, 0.5)
 ## 箱から重いを抜き、重くなって橋を渡る。北で風船とダッシュを取り、動物を帰す。
 func _through_the_north() -> void:
 	await _enter("o2_5")
-	await _walk_to(Vector3(22.0, 16, 10.0), 0.5)
+	await _climb_out()
 	await _walk_to(Vector3(22.5, 16, 2.6), 0.4)
 	await _recall_all_from("anchor")
 	await _push_block("anchor", RIGHT)
@@ -83,9 +83,16 @@ func test_the_curtain_is_thick_up_high() -> void:
 ## 関所: 重くないと、橋の角から外へはじかれる。
 func test_the_bridge_throws_the_light_away() -> void:
 	await _enter("o2_5")
-	await _walk_to(Vector3(22.0, 16, 10.0), 0.5)
+	await _climb_out()
 	await _onto_the_bridge()
 	assert_false(await _try_walk_to(Vector3(22.5, 16, -20.5), 0.5, 300), "thrown off the bridge")
+
+
+## 島の下の回廊から、階段で東の島の上へ。
+func _climb_out() -> void:
+	await _route([Vector3(20.5, 8, 14.5), Vector3(25.0, 8, 13.2)])
+	await _walk_to(Vector3(25.0, 16, 3.0), 0.5)
+	await _walk_to(Vector3(22.5, 16, 3.5), 0.5)
 
 
 func _onto_the_bridge() -> void:
