@@ -37,7 +37,7 @@ func _build(stage: StageDef) -> void:
 	_runs()
 	_mechanisms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(-3.0, 0, 21.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(-6.5, 0, 31.5))
 	stage.checkpoints = [
 		Vector3(17.5, ROAD, -1.5),
 		Vector3(-7.5, TOP, -9.5),
@@ -58,6 +58,11 @@ func _ground() -> void:
 			var wave := sin(x * 0.55) * 1.6 + sin(x * 0.23 + 1.0) * 2.0
 			if pow(x / 28.0, 2) + pow(z / (25.0 + wave * 0.6), 2) < 1.04:
 				m.fill(x, -2, z, x, -1, z, "rock")
+	# 南へ突き出た岬。ここから、旗の岩と岩山がひと目で見わたせる
+	m.column(-7, 30, 6, -2, -1)
+	m.column(-6, 24, 6, -2, -1)
+	m.column(-13, 32, 2, 0, 1)
+	m.column(0, 29, 1, 0, 1)
 
 
 ## 東西に長い岩山。端は丸く、ふちは縦のひだになって外ほど低い（道からは 3 以上高い）。東の肩は一段下がる。
