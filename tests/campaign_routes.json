@@ -52,7 +52,7 @@
   "o2_4": "test_optional_o2::test_o2_4_upside_tower_dash_through_the_gales",
   "o2_5": "test_optional_o2::test_o2_5_sky_maelstrom",
   "o3_1": "test_maze_o3_1::test_drop_the_second_box_onto_the_stump",
-  "o3_2": "test_optional_o3::test_o3_2_canal_garden_by_raft",
+  "o3_2": "test_maze_o3_2::test_ride_the_box_over_the_falls",
   "o3_3": "test_optional_o3::test_o3_3_sign_nursery_mole_holds_the_plate",
   "o3_4": "test_optional_o3::test_o3_4_frozen_pond_swim_then_slide",
   "o3_5": "test_optional_o3::test_o3_5_grand_greenhouse"

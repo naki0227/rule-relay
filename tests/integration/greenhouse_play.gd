@@ -1,6 +1,30 @@
 extends "res://tests/integration/maze_play.gd"
 ## ひみつの温室（O3・ソロ）の立体迷路を操作だけで通すテストの共通部品（これ自体は実行されない）。
 
+const FLOAT := RuleAction.Kind.FLOAT
+
+
+## 「前」が禁じられ「後ろ」も手もとに無いときは、横を向いて「右」で歩く。
+func _back_off_to(target: Vector3, tolerance: float = 0.35, frames: int = 600) -> bool:
+	if w.ledger.player_can(BACK, _me().player_id):
+		return await super._back_off_to(target, tolerance, frames)
+	var stuck := 0
+	for i in frames:
+		var flat := _face(target)
+		if flat.length() <= tolerance and absf(_me().global_position.y - target.y) < 0.7:
+			_me().move_intent = Vector2.ZERO
+			return true
+		_me().view_yaw += PI / 2.0
+		_me().move_intent = Vector2(1.0, 0.0)
+		stuck = 0 if Vector2(_me().velocity.x, _me().velocity.z).length() > 0.5 else stuck + 1
+		if stuck > 6 and _me().is_on_floor():
+			w.press_action(JUMP)
+			stuck = 0
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	fail("could not sidestep to %s (at %s)" % [target, _me().global_position])
+	return false
+
 
 ## 池のふちの stands を順にまわり、箱が見える所から力を投げて貸す。貸せたら true。
 func _lend_from_rim(
