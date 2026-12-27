@@ -59,7 +59,7 @@ func _wave(x: int, z: int) -> float:
 ## ふもとの雪原。南東は谷に切れ落ちている。
 func _ground() -> void:
 	for x in range(-34, 33):
-		for z in range(-37, 34):
+		for z in range(-35, 34):
 			var far := Vector2(x, z + 1).length() + _wave(x, z)
 			var abyss := x > 14.0 + _wave(z, x) * 0.6 and z > 7
 			if far > 34.0 or abyss:
