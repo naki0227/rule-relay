@@ -147,6 +147,10 @@ static func _mesh(key: String) -> Mesh:
 			return _halo()
 		"frame":
 			return _box(Color("#f4f1e2"))
+		"frame_green":
+			return _box(Color("#2f7d62"))
+		"pane_clear":
+			return _pane(Color(0.8, 0.97, 0.9, 0.07))
 		"pane":
 			return _pane(Color(0.72, 0.95, 0.88, 0.2))
 		"giant_leaf":

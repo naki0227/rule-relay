@@ -99,49 +99,10 @@ func _down_to_the_court() -> void:
 	await _route([Vector3(8.0, 0, -9.0)])
 
 
-## 立つ所を順にまわり、見えたら投げて押す。cell で止まるか確かめる。
-func _slide_box(
-	key: String, action: RuleAction.Kind, cell: Vector3i, stands: Array[Vector3]
-) -> void:
-	assert_true(
-		await _lend_from_rim(_block(key), _slot_of(action), SHOT, _along(stands)), "saw %s" % key
-	)
-	w.press_action(action)
-	await wait_physics_frames(10)
-	await _stops_at(key, cell)
-
-
 func _park_the_sign() -> void:
 	await _down_to_the_court()
 	await _walk_to(_creature("bunny").global_position, 1.6)
 	_hand_off_ban(BACK, _creature("bunny"))
-
-
-func _fired(key: String, action: RuleAction.Kind, cell: Vector3i) -> void:
-	w.press_action(action)
-	await wait_physics_frames(10)
-	await _stops_at(key, cell)
-
-
-## ふち ring（一筆書き）を、いまいる所の近くから終わりまで行き、始めまで戻る順。
-func _along(ring: Array[Vector3]) -> Array[Vector3]:
-	var here := 0
-	for i in ring.size():
-		if (
-			_me().global_position.distance_to(ring[i])
-			< _me().global_position.distance_to(ring[here])
-		):
-			here = i
-	var tour := ring.slice(here)
-	for i in range(ring.size() - 2, -1, -1):
-		tour.append(ring[i])
-	return tour
-
-
-func _load(key: String, action: RuleAction.Kind, stands: Array[Vector3]) -> void:
-	assert_true(
-		await _lend_from_rim(_block(key), _slot_of(action), SHOT, _along(stands)), "saw %s" % key
-	)
 
 
 ## 中庭から、霜の箱を風で上の氷へ昇らせて脇へどかし、月の箱には「右」を貸したまま先に上へ行く。

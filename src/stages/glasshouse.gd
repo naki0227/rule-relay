@@ -11,7 +11,8 @@ static func shell(
 	rows: Array[PackedVector3Array],
 	closed := false,
 	thick := 0.34,
-	glass := "pane"
+	glass := "pane",
+	frame := "frame"
 ) -> void:
 	for i in rows.size():
 		var row := rows[i]
@@ -19,12 +20,12 @@ static func shell(
 		for j in last:
 			var a := row[j]
 			var b := row[(j + 1) % row.size()]
-			beam(stage, a, b, thick * 0.7)
+			beam(stage, a, b, thick * 0.7, frame)
 			if i + 1 < rows.size():
 				_glass(stage, a, b, rows[i + 1][(j + 1) % row.size()], rows[i + 1][j], glass)
 		if i + 1 < rows.size():
 			for j in row.size():
-				beam(stage, row[j], rows[i + 1][j], thick)
+				beam(stage, row[j], rows[i + 1][j], thick, frame)
 
 
 ## a から b への鉄骨。

@@ -55,5 +55,5 @@
   "o3_2": "test_maze_o3_2::test_ride_the_box_over_the_falls",
   "o3_3": "test_maze_o3_3::test_pass_the_sign_along",
   "o3_4": "test_maze_o3_4::test_the_frost_box_stays_up",
-  "o3_5": "test_optional_o3::test_o3_5_grand_greenhouse"
+  "o3_5": "test_maze_o3_5::test_the_anvil_is_the_bridge"
 }

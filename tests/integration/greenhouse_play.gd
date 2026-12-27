@@ -84,3 +84,42 @@ func _over_ice(at: Vector3) -> void:
 		await tree.physics_frame
 	_me().move_intent = Vector2.ZERO
 	await wait_physics_frames(10)
+
+
+## 立つ所を順にまわり、見えたら投げて押す。cell で止まるか確かめる。
+func _slide_box(
+	key: String, action: RuleAction.Kind, cell: Vector3i, stands: Array[Vector3]
+) -> void:
+	assert_true(
+		await _lend_from_rim(_block(key), _slot_of(action), SHOT, _along(stands)), "saw %s" % key
+	)
+	w.press_action(action)
+	await wait_physics_frames(10)
+	await _stops_at(key, cell)
+
+
+func _fired(key: String, action: RuleAction.Kind, cell: Vector3i) -> void:
+	w.press_action(action)
+	await wait_physics_frames(10)
+	await _stops_at(key, cell)
+
+
+## ふち ring（一筆書き）を、いまいる所の近くから終わりまで行き、始めまで戻る順。
+func _along(ring: Array[Vector3]) -> Array[Vector3]:
+	var here := 0
+	for i in ring.size():
+		if (
+			_me().global_position.distance_to(ring[i])
+			< _me().global_position.distance_to(ring[here])
+		):
+			here = i
+	var tour := ring.slice(here)
+	for i in range(ring.size() - 2, -1, -1):
+		tour.append(ring[i])
+	return tour
+
+
+func _load(key: String, action: RuleAction.Kind, stands: Array[Vector3]) -> void:
+	assert_true(
+		await _lend_from_rim(_block(key), _slot_of(action), SHOT, _along(stands)), "saw %s" % key
+	)
