@@ -1,12 +1,10 @@
 extends TestCase
-## 「風の尾根」と「砦跡」を、ひとりで最初から最後まで自動で遊ぶ（通しプレイ。docs/adr/0011）。
+## 「風の尾根」を、ひとりで最初から最後まで自動で遊ぶ（通しプレイ。docs/adr/0011）。
 ## 操作はプレイヤーと同じ（歩く・段差で跳ぶ・渡す・乗る・回収する・鐘を鳴らす・地形を押す）で、瞬間移動はしない。
-## 部品は tests/integration/test_open_islands.gd と同じ。「風の尾根」は別々の道でもクリアできることを確かめる。
+## 部品は tests/integration/test_open_islands.gd と同じ。砦跡のソロは test_maze_ruined_fort.gd。
 
 const JUMP := RuleAction.Kind.JUMP
 const BACK := RuleAction.Kind.BACK
-const RIGHT := RuleAction.Kind.RIGHT
-const THROW := RuleAction.Kind.THROW
 const PROFILE := "zz_test_open_islands_more"
 
 var director: PartyDirector
@@ -130,14 +128,6 @@ func _recall_all_from(key: String) -> void:
 	assert_true(w.ledger.tokens_on(block.entity_id).is_empty(), "recalled from %s" % key)
 
 
-func _wait_for(key: String, frames: int = 400) -> void:
-	for i in frames:
-		if w.activated.has(key):
-			break
-		await tree.physics_frame
-	assert_true(w.activated.has(key), "%s rang" % key)
-
-
 ## via を順に歩いてから、ゴールの窪みの真ん中へ歩いて入る（docs/adr/0011 決定 9。瞬間移動しない）。
 func _walk_into_goal(via: Array[Vector3] = []) -> void:
 	for p in via:
@@ -251,45 +241,6 @@ func _ground_lift(cell: Vector3i, onto: Vector3) -> void:
 	_lend(w.terrain_target(cell), _slot_of(JUMP), TriggerMode.Kind.SINGLE_SHOT)
 	w.press_action(JUMP)
 	await _ride_onto(onto, "ground cell %s" % cell)
-
-
-# --- 砦跡 ---------------------------------------------------------------------
-
-
-## 窪みのブロックで上の郭へ → 櫓の縁の発射台で鐘 → 要石を東の柱まで押し、壁の切れ目から南の窪みへ。
-func test_ruined_fort_alone() -> void:
-	director.classic_stages = false
-	await _enter(StageCatalog.FORT_ID)
-	await _walk_to(Vector3(5.5, 0, 0.5))
-	await _lift_up("court_lift", Vector3(5.5, 0, -5.5), Vector3(6.5, 2, -7.5))
-	# 鐘: 櫓の縁の発射台へ、東の郭から「投げる」を渡す
-	await _walk_to(Vector3(5.5, 2.0, -10.5))
-	_lend(_block("launcher"), _slot_of(THROW), TriggerMode.Kind.NONE)
-	await _wait_for("keep_bell")
-	assert_eq(director.last_clear_text, "", "the bell alone does not clear")
-	# 要石: 東へ押すと柱で止まる。回収して南へ押すと、壁の切れ目を抜けて下の郭の窪みへ落ちる
-	var stone := _block("keystone")
-	await _walk_to(Vector3(5.5, 2.0, -17.5))
-	await _walk_to(Vector3(8.5, 2.0, -17.5))
-	_lend(stone, _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
-	for i in 600:
-		if stone.cell().x >= 10 and not stone.is_moving_horizontally():
-			break
-		await tree.physics_frame
-	assert_eq(stone.cell(), Vector3i(10, 2, -16), "the pillar stopped the keystone")
-	await _recall_all_from("keystone")
-	_lend(stone, _slot_of(BACK), TriggerMode.Kind.REPEAT)
-	# 鐘と要石だけではクリアしない。東の郭の窪みのブロックで櫓へ上がり、奥のゴールに入る
-	await _lift_up("keep_lift", Vector3(6.5, 2.0, -14.5), Vector3(3.5, 4.0, -14.5))
-	await _walk_into_goal()
-	assert_true(await _cleared(3600), "the keystone sits in the socket and the bell has rung")
-	for i in 400:
-		if stone.cell() == Vector3i(10, -1, 5):
-			break
-		await tree.physics_frame
-	assert_eq(
-		stone.cell(), Vector3i(10, -1, 5), "slid through the breach to the far side of the socket"
-	)
 
 
 ## 協力だけの近道: 東の谷筋の突風の台は、ジャンプ 1 個では頂（崖の高さ 4）に届かず、×2 なら届く。

@@ -11,8 +11,10 @@ func before_each() -> void:
 	director.classic_stages = false
 
 
-## 一度つまずいたら、その先を歩き続けて時間を使わない。
+## 一度つまずいたら、その先を歩き続けて時間を使わない。「前」が無い・禁じられているときは、後ろ向きに歩く。
 func _walk_to(target: Vector3, tolerance: float = 0.35, frames: int = 600) -> bool:
+	if get_failures().is_empty() and not w.ledger.player_can(FORWARD, _me().player_id):
+		return await _back_off_to(target, tolerance, frames)
 	return get_failures().is_empty() and await super._walk_to(target, tolerance, frames)
 
 
@@ -24,6 +26,26 @@ func _slot_of(action: RuleAction.Kind) -> int:
 		if t != null and t.action == action and not t.is_prohibition and t.holder_ids.is_empty():
 			return slot
 	return super._slot_of(action)
+
+
+## 行き先に背を向けて、「後ろ」で歩く。段差は跳んで上がる。
+func _back_off_to(target: Vector3, tolerance: float = 0.35, frames: int = 600) -> bool:
+	var stuck := 0
+	for i in frames:
+		var flat := _face(target)
+		if flat.length() <= tolerance and absf(_me().global_position.y - target.y) < 0.7:
+			_me().move_intent = Vector2.ZERO
+			return true
+		_me().view_yaw += PI
+		_me().move_intent = Vector2(0.0, -1.0)
+		stuck = 0 if Vector2(_me().velocity.x, _me().velocity.z).length() > 0.5 else stuck + 1
+		if stuck > 6 and _me().is_on_floor():
+			w.press_action(JUMP)
+			stuck = 0
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	fail("could not back off to %s (at %s)" % [target, _me().global_position])
+	return false
 
 
 func _route(points: Array[Vector3]) -> void:
@@ -48,6 +70,22 @@ func _shove(key: String, action: RuleAction.Kind, times: int, beside: Vector3) -
 ## 離れてから動かすために、能力を貸すだけ（あとで _fire(action)）。
 func _leave_with(key: String, action: RuleAction.Kind, mode := SHOT) -> void:
 	await _lend(_block(key), _slot_of(action), mode)
+
+
+## 石に付いた札（禁止）を F で取る。ステージが付けた合図の力（取れない）は残る。
+func _take_sign(key: String) -> void:
+	var stone := _block(key)
+	for i in 300:
+		if not w.ledger.tokens_on(stone.entity_id).any(_is_sign):
+			return
+		if w.is_within_reach(stone):
+			w.interact(stone)
+		await tree.physics_frame
+	fail("could not take the sign from %s at %s" % [key, _me().global_position])
+
+
+static func _is_sign(t: RuleToken) -> bool:
+	return t.is_prohibition
 
 
 func _rests_on(key: String) -> bool:
