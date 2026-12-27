@@ -17,7 +17,6 @@ const LANTERNS: Array[Color] = [
 const MOST_TREES := 30
 const MOST_ICICLES := 170
 const MOST_PUFFS := 110
-## 人や仕掛けから離す距離（m）
 
 
 static func build(sc: BiomeScenery, world: GameWorld, def: StageDef, style: BiomeStyle) -> void:
