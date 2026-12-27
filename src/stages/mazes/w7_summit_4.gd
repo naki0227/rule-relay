@@ -56,9 +56,9 @@ func _south() -> void:
 	m.fill(6, FLOW + 6, 23, 14, FLOW + 7, 25)
 	for i in FLOW:
 		m.fill(-14 + i * 2, 0, 18, -13 + i * 2, i, 20)
-	m.fill(-20, 0, 9, -16, 3, 16)
-	m.fill(-20, 4, 10, -18, 6, 14)
-	m.mound(-14, 25, 2, 2, 0)
+	m.fill(-20, 0, 9, -16, 8, 16)
+	m.fill(-20, 9, 10, -17, 10, 14)
+	m.mound(-16, 27, 1, 2, 0)
 
 
 ## 北の岸（0）と、頂（12）の塔、溶岩の着く北の丘（8）。
@@ -148,6 +148,18 @@ func _lava(stage: StageDef) -> void:
 	VolcanoKit.lava_fall(stage, Vector3(10.5, FLOW + 5.6, 21.8), 4.6, FLOW - 0.2, NORTH, 2.0)
 	VolcanoKit.lava_fall(stage, Vector3(13.2, FLOW - 0.2, 1.5), 6.0, -0.4, EAST, 1.0)
 	VolcanoKit.lava_fall(stage, Vector3(7.8, FLOW - 0.2, 1.5), 6.0, -0.4, Vector3i(-1, 0, 0), 1.0)
+	# 西の岩から出発点の方へ落ちる、大きな溶岩の滝
+	m.hazard(stage, Vector3i(-20, -2, 17), Vector3i(-17, -1, 20), &"lava")
+	VolcanoKit.lava_fall(stage, Vector3(-18.0, 8.7, 17.1), 4.2, -0.2, Vector3i(0, 0, 1))
+	# 南の丘からも、2 段で落ちて溜まる溶岩
+	m.hazard(
+		stage, Vector3i(2, FLOW - 2, 22), Vector3i(3, FLOW - 1, 24), &"lava", Vector3i(-1, 0, 0)
+	)
+	VolcanoKit.lava_fall(
+		stage, Vector3(3.9, FLOW + 5.4, 23.5), 3.0, FLOW - 0.2, Vector3i(-1, 0, 0), 1.0
+	)
+	VolcanoKit.lava_fall(stage, Vector3(1.9, FLOW - 0.15, 23.5), 3.6, -0.2, Vector3i(-1, 0, 0))
+	m.hazard(stage, Vector3i(-4, -2, 22), Vector3i(1, -1, 24), &"lava", Vector3i(-1, 0, 0))
 	m.hazard(stage, Vector3i(17, -2, -17), Vector3i(20, -1, -10), &"lava")
 	VolcanoKit.lava_fall(stage, Vector3(16.0, FLOW, -14.0), 4.0, -0.2, EAST, 3.0)
 

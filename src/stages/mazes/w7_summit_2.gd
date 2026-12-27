@@ -68,7 +68,7 @@ func _wall(x: int, z: int) -> int:
 ## 棚。下へ行くほど細る岩だなで、上の棚が下の棚の上にかぶさる。
 func _shelves() -> void:
 	_shelf(Vector4i(-16, -10, -9, 2), LOW)
-	_shelf(Vector4i(-16, -15, 2, -7), LOW)
+	_shelf(Vector4i(-16, -15, -2, -7), LOW)
 	_shelf(Vector4i(7, -13, 16, -1), MID)
 	_shelf(Vector4i(-15, -14, -7, -5), TOP)
 	m.fill(-15, TOP, -14, -9, TOP + 1, -13)
@@ -93,10 +93,21 @@ func _shelf(box: Vector4i, top: int) -> void:
 ## 底: 東の壁から落ちる溶岩の池、石を抱いた岩室、生き物の登りたい小岩。
 func _floor(stage: StageDef) -> void:
 	m.hazard(stage, Vector3i(5, -3, -2), Vector3i(13, -1, 9), &"lava")
-	for spot: Array in [[5, -2], [5, -1], [6, -2], [13, 9], [12, 9], [5, 9], [5, 8], [6, 9]]:
+	for spot: Array in [[13, 9], [12, 9], [5, 9], [5, 8], [6, 9]]:
 		m.fill(spot[0], -3, spot[1], spot[0], 0, spot[1])
 	m.fill(14, 0, 0, 17, 13, 8)
 	VolcanoKit.lava_fall(stage, Vector3(14.2, 13.6, 4.5), 6.0, -0.2, Vector3i(-1, 0, 0), 3.0)
+	# 旗の棚のとなりの火口の縁から、2 段で底まで落ちる溶岩。出発点の正面の目印
+	m.fill(-1, 16, -19, 6, TOP + 1, -15)
+	m.fill(-1, 0, -16, 6, LOW - 1, -11)
+	m.hazard(
+		stage, Vector3i(0, LOW - 3, -14), Vector3i(5, LOW - 1, -11), &"lava", Vector3i(0, 0, 1)
+	)
+	VolcanoKit.lava_fall(
+		stage, Vector3(3.0, TOP + 0.6, -13.9), 5.6, LOW - 0.2, Vector3i(0, 0, 1), 2.0
+	)
+	VolcanoKit.lava_fall(stage, Vector3(3.0, LOW - 0.15, -9.9), 6.0, -0.2, Vector3i(0, 0, 1))
+	m.hazard(stage, Vector3i(0, -3, -10), Vector3i(5, -1, -3), &"lava", Vector3i(0, 0, 1))
 	m.carve(-19, 0, 5, -16, 2, 7)
 	m.fill(-20, 0, 4, -16, 5, 4)
 	m.fill(-20, 0, 8, -16, 5, 8)

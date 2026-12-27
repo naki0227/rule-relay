@@ -114,3 +114,34 @@ func test_without_the_balloon_the_plume_drops_me() -> void:
 	await _walk_to(Vector3(0.5, 0, 7.5))
 	await _rise(Vector3(0.0, 0, 3.5), 11.0)
 	assert_false(await _drift(Vector3(-10.5, 8, 0.5)), "fell to the bottom of the shaft")
+
+
+## 戻し方: 棚の石を底へ落としても、溶岩へ押し入れれば元の棚へ戻る。ダッシュが無くても詰まない。
+func test_a_dropped_stone_comes_back_through_the_lava() -> void:
+	await _enter(ID)
+	await _to_the_low_shelf()
+	await _shove("low_stone", BACK, 4, Vector3(0, -0.5, -1.6))
+	await _shove("low_stone", RIGHT, 5, Vector3(-1.6, -0.5, 0))
+	await wait_physics_frames(120)
+	var stone := _block("low_stone")
+	print("    dropped to %s" % stone.global_position)
+	assert_lt(stone.global_position.y, 1.0, "the stone fell to the bottom")
+	await _walk_to(Vector3(-9.5, 8, 0.5))
+	await _step_off(Vector3(-5.5, 0, 0.5))
+	for i in 16:
+		if stone.global_position.y > 7.0:
+			break
+		await _throw_push("low_stone", RIGHT)
+	await wait_physics_frames(200)
+	print("    back at %s" % stone.global_position)
+	assert_eq(stone.cell(), Vector3i(-13, 8, -6), "the lava gave it back")
+
+
+func _step_off(at: Vector3) -> void:
+	for i in 400:
+		var flat := _face(at)
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.3 else Vector2.ZERO
+		await tree.physics_frame
+		if i > 30 and _me().is_on_floor() and _me().global_position.y < 1.0:
+			break
+	_me().move_intent = Vector2.ZERO
