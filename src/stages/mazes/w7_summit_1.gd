@@ -28,7 +28,7 @@ func _build(stage: StageDef) -> void:
 	_lava(stage)
 	_tower()
 	_ledge(stage)
-	_caves()
+	_caves(stage)
 	_things(stage)
 	m.finish(stage)
 	stage.spawn_points = CampaignKit.spawns(Vector3(-4.0, 0, 26.0))
@@ -86,6 +86,11 @@ func _lava(stage: StageDef) -> void:
 				m.fill(x, -2, z, x, 0 if far < 25 else 1, z)
 	m.hazard(stage, Vector3i(6, -2, -22), Vector3i(9, -1, -14), &"lava", Vector3i(0, 0, 1))
 	m.fill(4, 0, -28, 11, 8, -23)
+	# 塔の胸から、湖の角へ落ちる 2 本の滝。出発点から扉の両わきに見える
+	for side: int in [-1, 1]:
+		var x := 6 * side
+		m.fill(x - 1, 8, 1, x + 1, TOP - 1, 5)
+		VolcanoKit.lava_fall(stage, Vector3(x + 0.5, TOP - 0.6, 6.1), 2.8, -0.2, Vector3i(0, 0, 1))
 	VolcanoKit.lava_fall(stage, Vector3(8.0, 9.0, -21.8), 3.6, -0.2, Vector3i(0, 0, 1), 3.0)
 
 
@@ -115,7 +120,7 @@ func _ledge(stage: StageDef) -> void:
 
 
 ## 湖の底をくぐる洞くつ。西のたて穴の底から、塔の根もとへ。
-func _caves() -> void:
+func _caves(stage: StageDef) -> void:
 	m.shaft(-19, 4, 1, DEEP, 3)
 	m.carve(-23, DEEP, 1, -16, DEEP + 4, 8)
 	m.carve(-22, DEEP, 9, -18, DEEP + 2, 11)
@@ -128,6 +133,12 @@ func _caves() -> void:
 	for x: int in [-4, 4]:
 		for z: int in [-4, 4]:
 			m.fill(x, DEEP, z, x, DEEP + 3, z)
+	# 壁からしみ出す溶岩が、2 つの部屋を照らす
+	m.hazard(stage, Vector3i(-23, DEEP - 2, 4), Vector3i(-23, DEEP - 1, 7), &"lava")
+	VolcanoKit.lava_fall(stage, Vector3(-22.9, DEEP + 4.2, 6.0), 4.0, DEEP - 0.2, Vector3i(1, 0, 0))
+	m.carve(-2, DEEP, -6, 2, DEEP + 3, -5)
+	m.hazard(stage, Vector3i(-2, DEEP - 2, -6), Vector3i(2, DEEP - 1, -5), &"lava")
+	VolcanoKit.lava_fall(stage, Vector3(0.5, DEEP + 3.4, -5.9), 4.6, DEEP - 0.2, Vector3i(0, 0, 1))
 	# たて穴の口を囲む、低い噴気口の縁
 	for spot: Array in [[-21, 4], [-17, 4], [-19, 2]]:
 		m.fill(spot[0], 0, spot[1], spot[0], 0, spot[1])
@@ -144,6 +155,12 @@ func _things(stage: StageDef) -> void:
 		MechanismSpecs.PlateSpec.new("wind_plate", Vector3i(18, LEDGE, 0))
 	)
 	MazeKit.pillar(stage, "tower_gate", Vector3i(-1, 0, 5), Vector3i(3, 3, 1), ["wind_plate"])
+	# 横穴の先の扉。くぼみの板は、重い人だけでも石だけでも足りない。いっしょに乗る
+	VariantKit.plate(stage, "alcove_plate", Vector3i(-9, DEEP, 1), 5, Vector2i(1, 2))
+	var door := MazeKit.pillar(
+		stage, "cave_gate", Vector3i(-6, DEEP, 0), Vector3i(1, 2, 1), ["alcove_plate"]
+	)
+	door.mode = MechanismSpecs.DoorMode.LATCH
 	stage.bells = [StageDef.BellSpec.new("deep_bell", Vector3(-20.5, DEEP, 9.5))]
 	var wind := stage.nature
 	# 塔と、西のたて穴の吹き上げ

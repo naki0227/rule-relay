@@ -33,6 +33,16 @@ func _park_the_cave_stone() -> void:
 	assert_true(await _until_cell("cave_stone", Vector3i(-9, -8, 1), 90), "out of the wind")
 
 
+## くぼみの板: 石だけでも、重い自分だけでも足りない。石を奥へ押し、重いままとなりに乗る。
+func _weigh_in_the_alcove() -> void:
+	assert_true(_door_closed("cave_gate"), "a light stone is not enough")
+	await _push_block("cave_stone", BACK)
+	assert_true(await _until_cell("cave_stone", Vector3i(-9, -8, 2), 90), "deep in the alcove")
+	await _walk_to(Vector3(-8.5, -8, 1.5))
+	assert_true(await _wait_door("cave_gate", false), "the stone and my weight together")
+	await _walk_to(Vector3(-8.5, -8, 0.5))
+
+
 ## 穴の上へ歩き、落ち着くまで待つ。
 func _step_into(at: Vector3, frames := 240) -> void:
 	for i in frames:
@@ -81,6 +91,7 @@ func test_heavy_through_the_cave_then_light_up_the_tower() -> void:
 	await _enter(ID)
 	await _sink_to_the_bell()
 	await _park_the_cave_stone()
+	await _weigh_in_the_alcove()
 	await _walk_to(Vector3(-3.0, -8, 0.5))
 	await _walk_to(Vector3(0.5, -8, 0.5))
 	_bag(HEAVY)

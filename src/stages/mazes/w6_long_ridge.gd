@@ -111,7 +111,10 @@ func _north_isle() -> void:
 	m.fill(13, 0, -36, 17, HALL + 5, -34)
 	m.fill(6, HALL, -36, 14, HALL + 3, -35)
 	m.fill(14, 0, -33, 15, HALL + 1, -31)
-	m.fill(8, HALL + 4, -36, 13, HALL + 6, -36)
+	# 旗の後ろの高い岩と、そこから落ちる溶岩。出発点から川の上に見える目印
+	m.fill(6, HALL + 4, -36, 15, 19, -36)
+	m.fill(7, 20, -36, 14, 27, -36)
+	m.fill(8, 28, -36, 13, 28, -36)
 	m.carve(9, HALL - 1, -34, 12, HALL - 1, -33)
 	# 川の終わりの、乾いた溝。流れ着いた石はここに乗り上げるので、風船を取り返せる
 	m.carve(8, -1, -30, 10, -1, -27)
@@ -153,7 +156,13 @@ func _lava(stage: StageDef) -> void:
 	m.fill(11, -2, -21, 13, 2, -20)
 	m.fill(12, -2, -19, 13, 0, -19)
 	VolcanoKit.lava_fall(stage, Vector3(-7.8, 4.0, 21.0), 3.0, -0.2, Vector3i(1, 0, 0), 3.0)
-	VolcanoKit.lava_fall(stage, Vector3(11.0, 9.0, 7.6), 5.0, -0.2, NORTH, 3.0)
+	# 尾根の頂から背へ落ちる溶岩。出発点の正面に見える
+	m.hazard(stage, Vector3i(-5, BACK - 2, -11), Vector3i(-2, BACK - 1, -10), &"lava")
+	VolcanoKit.lava_fall(
+		stage, Vector3(-3.0, PEAK + 0.85, -10.9), 4.0, BACK - 0.2, Vector3i(0, 0, 1), 2.0
+	)
+	VolcanoKit.lava_fall(stage, Vector3(10.5, 27.6, -34.9), 6.4, HALL + 3.9, Vector3i(0, 0, 1))
+	VolcanoKit.lava_fall(stage, Vector3(11.0, 6.0, 7.6), 5.0, -0.2, NORTH, 3.0)
 	VolcanoKit.lava_fall(stage, Vector3(4.6, HALL + 4.0, -32.0), 3.0, -3.0, Vector3i(-1, 0, 0), 2.0)
 	VolcanoKit.lava_fall(stage, Vector3(-13.0, 6.8, 8.0), 4.0, -3.0, Vector3i(-1, 0, 0), 2.0)
 
@@ -163,8 +172,8 @@ func _lava(stage: StageDef) -> void:
 
 func _things(stage: StageDef) -> void:
 	# 川の始まりの、溶岩の湧く岩
-	m.fill(8, -4, 8, 13, 8, 12)
-	m.fill(9, 9, 9, 12, 10, 12)
+	m.fill(8, -4, 8, 13, 5, 12)
+	m.fill(9, 6, 10, 12, 6, 12)
 	CampaignKit.item(stage, F, Vector3(0.5, 0, 27.5), RuleVessel.Part.NONE, "風船")
 	CampaignKit.stone(stage, "pond_stone", Vector3i(-1, 0, 25))
 	# 岸の石は、おもりが付いたまま。風船を貸しても打ち消し合って沈む

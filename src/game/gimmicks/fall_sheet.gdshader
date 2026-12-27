@@ -29,7 +29,7 @@ void fragment() {
 	vec2 at = vec2(UV.x, UV.y - TIME * pace);
 	float lines = noise(at * vec2(2.6, 0.35)) * 0.6 + noise(at * vec2(6.0, 0.8) + 7.0) * 0.4;
 	float bright = smoothstep(0.5, 0.75, lines);
-	float skin = smoothstep(0.52, 0.66, noise(at * vec2(1.1, 0.55) + 31.0)) * crusted;
+	float skin = smoothstep(0.6, 0.72, noise(at * vec2(1.3, 0.7) + 31.0)) * crusted;
 	vec3 color = mix(body.rgb, streak.rgb, bright * mix(0.85, 0.9, crusted));
 	ALBEDO = mix(color, crust.rgb, skin);
 	EMISSION = color * heat * (1.0 - skin);

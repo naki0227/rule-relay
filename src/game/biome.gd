@@ -450,12 +450,12 @@ static func _make(id: Id) -> BiomeStyle:
 			s.strata = [Color("#5e5d4c"), Color("#4c4b41"), Color("#6c6954")]
 		Id.VOLCANO:
 			# 火の山: 黒い灰と溶岩の皮、すすけた紫の空。溶岩は下の海と池だけ
-			s.top_dark = Color("#625a63")
-			s.top_light = Color("#9a8d92")
+			s.top_dark = Color("#746c72")
+			s.top_light = Color("#aaa0a2")
 			s.top_variation = 0.7
 			s.cap_overhang = 0.0
 			s.cap_lip = 0.1
-			s.soil = Color("#443639")
+			s.soil = Color("#38303a")
 			s.strata_height = 0.6
 			s.rock = Color("#625c67")
 			s.fixed_rock = Color("#2b282f")
@@ -481,7 +481,7 @@ static func _make(id: Id) -> BiomeStyle:
 			s.scenery = &"volcanoes"
 			s.waterfalls = 0
 			s.decor_set = &"volcano"
-			s.strata = [Color("#3e3942"), Color("#575059"), Color("#322e36")]
+			s.strata = [Color("#38343d"), Color("#4a454f"), Color("#2e2b33")]
 		Id.CASTLE:
 			# 札の城: 青みの石積み、藍の屋根、午後の青空
 			s.top_dark = Color("#a3937c")
