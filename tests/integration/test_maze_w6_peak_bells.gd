@@ -6,6 +6,8 @@ const ECHO := "echo_stone"
 const CLIFF := Vector3(0, 0, -1)
 const EAST := Vector3(1, 0, 0)
 const WEST := Vector3(-1, 0, 0)
+const NORTH_EDGE := Vector3(-9.0, 24, -14.6)
+const SPIRE := Vector3(-14.5, 15, -3.5)
 
 
 ## 棚の壁を、下から上へ登って横へ移る（sideways は壁を向いたときの右 = 1、左 = -1）。
@@ -35,9 +37,9 @@ func _east_by_the_echo() -> void:
 	await _scale(_me().global_position, EAST, 17.9)
 
 
-func _balloon_and_bell() -> void:
+func _dash_and_bell() -> void:
 	await _walk_to(Vector3(21.5, 18, -1.2))
-	await _pick_to_hotbar(Vector3(21.5, 18, 0.5), RuleAction.Kind.FLOAT)
+	await _pick_to_hotbar(Vector3(21.5, 18, 0.5), DASH)
 	await _ring("east_bell")
 
 
@@ -55,27 +57,49 @@ func _on_up_the_chimney() -> void:
 	await _walk_to(Vector3(-8.0, 24, -21.5))
 
 
-## 北の峰の縁から西の塔へ、塔から旗の机へ、二度滑空する。
-func _glide_home() -> void:
-	await _walk_to(Vector3(-8.5, 24, -14.5))
-	var spire := await _glide(Vector3(-27.0, 15, -6.0))
-	assert_almost(spire.y, 15.0, 0.3, "landed on the spire")
+## 縁から歩いて落ち、fall フレーム後に空中で駆けて、向こうの壁か床へ取りつく。壁なら top まで登る。
+func _fall_and_dash(edge: Vector3, to: Vector3, fall: int, top: float) -> float:
+	await _walk_to(edge, 0.25)
+	for i in 120:
+		_face(to)
+		_me().move_intent = Vector2(0.0, 1.0)
+		await tree.physics_frame
+		if not _me().is_on_floor():
+			break
+	await wait_physics_frames(fall)
+	w.press_action(DASH)
+	for i in 700:
+		var flat := _face(to)
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.3 else Vector2.ZERO
+		await tree.physics_frame
+		if _me().is_on_floor() and _me().global_position.y > top - 0.2:
+			break
+		if _me().is_on_floor() and _me().global_position.y < 0.5:
+			break
+	await wait_physics_frames(10)
+	_me().move_intent = Vector2.ZERO
+	return _me().global_position.y
+
+
+## 北の峰の縁から西の塔の壁へ、塔から旗の机へ、二度落ちながら駆ける。
+func _dive_home() -> void:
+	assert_almost(await _fall_and_dash(NORTH_EDGE, SPIRE, 40, 15.0), 15.0, 0.3, "on the spire")
 	await _ring("spire_bell")
-	await _walk_to(Vector3(-26.0, 15, -4.5))
-	var flag := await _glide(Vector3(0.5, 8, 3.5))
-	assert_almost(flag.y, 8.0, 0.3, "landed by the flag")
+	var desk := await _fall_and_dash(Vector3(-13.0, 15, -2.6), Vector3(-1.5, 8, 3.0), 32, 8.0)
+	assert_almost(desk, 8.0, 0.3, "landed by the flag")
+	await _walk_into_goal()
 	assert_true(await _cleared())
 
 
-func test_echo_stone_then_the_chimney_then_two_glides() -> void:
+func test_echo_stone_then_the_chimney_then_two_dives() -> void:
 	await _enter(ID)
 	await _east_by_the_echo()
-	await _balloon_and_bell()
+	await _dash_and_bell()
 	await _glide(Vector3(5.0, 0, -6.0))
 	await _up_half_the_chimney()
 	await _on_up_the_chimney()
 	await _ring("north_bell")
-	await _glide_home()
+	await _dive_home()
 
 
 ## 石を使わず、先に北の峰の中を半分登る。窓の外の尾根から、東の峰のかさの上へ飛び降りる。
@@ -87,9 +111,9 @@ func test_out_of_the_window_and_down_onto_the_brim() -> void:
 	var brim := await _glide(Vector3(20.5, 5, -7.2))
 	assert_almost(brim.y, 5.0, 0.3, "landed on the brim")
 	await _scale(Vector3(21.0, 5, -7.3), Vector3(0, 0, 1), 17.9)
-	await _balloon_and_bell()
-	var ridge := await _glide(Vector3(16.0, 14, -14.0))
-	assert_almost(ridge.y, 14.0, 0.3, "back to the ridge, floating")
+	await _dash_and_bell()
+	var ridge := await _fall_and_dash(Vector3(19.5, 18, -3.8), Vector3(15.9, 14, -14.0), 18, 14.0)
+	assert_almost(ridge, 14.0, 0.3, "back to the ridge")
 	await _route([Vector3(15.5, 14, -22.0), Vector3(4.8, 14, -22.5)])
 	await _on_up_the_chimney()
 	await _ring("north_bell")
@@ -98,37 +122,40 @@ func test_out_of_the_window_and_down_onto_the_brim() -> void:
 	await _glide(Vector3(8.0, 0, -4.0))
 	await _walk_to(Vector3(6.5, 0, -7.5))
 	assert_true(await _step_warp(Vector3(6.5, 0, -11.5)), "the short way up")
-	await _glide_home()
+	await _dive_home()
 
 
-## 関所: 庇の下で止まる。谷は風船なしでは越えられず、机の上へも登れない。
-func test_the_brims_and_the_gap_hold() -> void:
+## 関所: 庇の下で止まる。塔にも机の上へも登れない。
+func test_the_brims_hold() -> void:
 	await _enter(ID)
 	var tops: Array[float] = []
 	for foot: Array in [
 		[Vector3(0.5, 0, 8.0), CLIFF],
 		[Vector3(-6.5, 0, -8.0), CLIFF],
 		[Vector3(16.5, 0, -1.5), EAST],
+		[Vector3(-14.5, 0, 0.6), CLIFF],
 	]:
 		tops.append(await _scale(foot[0], foot[1], 30.0, 420))
 	assert_lt(tops[0], 5.0, "the table")
 	assert_lt(tops[1], 9.0, "the north peak")
 	assert_lt(tops[2], 3.0, "the east peak")
+	assert_lt(tops[3], 9.0, "the spire")
 
 
-## 関所: 風船があっても、東の峰から北の峰の外側をつたって頂へは出られない（上にも庇がある）。
-func test_the_balloon_does_not_skip_the_chimney() -> void:
+## 関所: 駆ける力があっても、東の峰から北の峰の外側をつたって頂へは出られず、旗の机へも届かない。
+func test_the_dash_does_not_skip_the_chimney() -> void:
 	await _enter(ID)
 	await _east_by_the_echo()
-	await _balloon_and_bell()
-	await _walk_to(Vector3(19.0, 18, -3.5))
-	var best := 0.0
-	for i in 900:
-		_face(Vector3(4.0, 0, -20.0))
-		_me().move_intent = Vector2(0.0, 1.0)
-		await tree.physics_frame
-		if _me().climbing:
-			best = maxf(best, _me().global_position.y)
-	_me().move_intent = Vector2.ZERO
-	assert_gt(best, 14.0, "caught the ice wall")
-	assert_lt(best, 21.0, "stopped by the upper brim")
+	await _dash_and_bell()
+	await _fall_and_dash(Vector3(18.6, 18, -3.0), Vector3(3.0, 20, -16.0), 25, 23.8)
+	assert_lt(_me().global_position.y, 21.0, "stopped by the upper brim")
+
+
+## 関所: 北の頂から、駆けずに歩いて落ちても塔へは届かない。
+func test_walking_off_the_north_edge_misses_the_spire() -> void:
+	await _enter(ID)
+	await _route([Vector3(-6.0, 0, 6.0)])
+	await _up_half_the_chimney()
+	await _on_up_the_chimney()
+	await _walk_to(NORTH_EDGE, 0.25)
+	assert_lt((await _glide(SPIRE, 400)).y, 12.0, "too far to just walk off")

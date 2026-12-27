@@ -2,16 +2,18 @@ extends RefCounted
 ## 峰の鐘（6-3・難）のソロ配置: 登山のステージ（docs/stage-redesign/w6-3-w6-peak-bells.md）。
 ##
 ## グローブははじめから身につけている。跳ぶ力は無い。登れない所は、張り出し（雪庇）と谷だけ。
-## 東の峰 = きのこの形、北の峰 = 中が煙突の大きな山、西の峰 = 谷の向こうの 1 本の塔。まんなかの机の上に旗。
+## 東の峰 = きのこの形、北の峰 = 中が煙突の大きな山、西の峰 = かさをかぶった 1 本の塔。まんなかの机の上に旗。
 ## 外から登れない峰も、中からなら登れる。張り出しへは、石に跳ねてもらうか、もっと高い所から降りる。
+## 最後の二つは、落ちながら駆ける。駆けると落ちる勢いも消えるので、早すぎても遅すぎても届かない。
 
 const EAST := Vector2i(21, -2)
 const NORTH := Vector2i(0, -23)
-const WEST := Vector2i(-28, -6)
+const WEST := Vector2i(-15, -4)
 const EAST_TOP := 18
 const NORTH_TOP := 24
 const WEST_TOP := 15
 const TABLE := 8
+const DESK := Vector2i(-1, 3)
 const SHELF_1 := 7
 const SHELF_2 := 14
 const SHELF_3 := 20
@@ -40,9 +42,10 @@ func _build(stage: StageDef) -> void:
 		Vector3(-3.5, 0, 25.5),
 		Vector3(EAST.x + 1.5, EAST_TOP, EAST.y + 0.5),
 		Vector3(-8.5, NORTH_TOP, -17.5),
+		Vector3(WEST.x + 1.5, WEST_TOP, WEST.y - 0.5),
 	]
 	stage.clear_condition = CampaignKit.clear_with(
-		AABB(Vector3(-1, TABLE - 0.1, 2), Vector3(3, 3, 3)),
+		AABB(Vector3(DESK.x - 1, TABLE - 0.1, DESK.y - 1), Vector3(3, 3, 3)),
 		{},
 		["east_bell", "north_bell", "spire_bell"]
 	)
@@ -122,9 +125,9 @@ func _shelf(top: int, gap: Rect2i) -> void:
 func _west_and_table() -> void:
 	m.column(WEST.x, WEST.y, 3, -3, WEST_TOP - 1, "glacier")
 	m.column(WEST.x, WEST.y, 4, 9, 11)
-	m.column(0, 3, 2, 0, TABLE - 4)
-	m.column(0, 3, 3, TABLE - 3, TABLE - 3)
-	m.column(0, 3, 4, TABLE - 2, TABLE - 1)
+	m.column(DESK.x, DESK.y, 2, 0, TABLE - 4)
+	m.column(DESK.x, DESK.y, 3, TABLE - 3, TABLE - 3)
+	m.column(DESK.x, DESK.y, 5, TABLE - 2, TABLE - 1)
 
 
 # --- 仕掛け -------------------------------------------------------------------
@@ -139,13 +142,7 @@ func _mechanisms(stage: StageDef) -> void:
 		StageDef.BellSpec.new("north_bell", Vector3(-9.5, NORTH_TOP, -21.5)),
 		StageDef.BellSpec.new("spire_bell", Vector3(WEST.x - 0.5, WEST_TOP, WEST.y + 0.5)),
 	]
-	CampaignKit.item(
-		stage,
-		RuleAction.Kind.FLOAT,
-		Vector3(EAST.x + 0.5, EAST_TOP, EAST.y + 2.5),
-		RuleVessel.Part.NONE,
-		"風船"
-	)
+	CampaignKit.item(stage, RuleAction.Kind.DASH, Vector3(EAST.x + 0.5, EAST_TOP, EAST.y + 2.5))
 	# 北の鐘を鳴らすと、ふもとの近道がずっと開く
 	m.carve(5, 0, -12, 7, 3, -6)
 	var gate := MazeKit.pillar(

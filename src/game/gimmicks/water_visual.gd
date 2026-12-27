@@ -13,7 +13,7 @@ const FOAM := Color("#fff3df")
 ## 浅瀬の砂の底の深さ（m。水面から）
 const SHALLOW_DEPTH := 0.45
 const DEADLY_SHADER := preload("res://src/game/gimmicks/deadly_liquid.gdshader")
-## 溶岩は黒い皮と金色の割れ目（禁止の赤・選択のだいだいの一色塗りにしない）、毒は紫の沼と黄緑の泡。
+## 溶岩は黒い皮と金色の割れ目（禁止の赤・選択のだいだいの一色塗りにしない）、毒は紫の沼と黄緑の泡、凍える水は紺に白い薄氷のひび。
 const DEADLY := {
 	&"lava":
 	{"crust": Color("#3a2430"), "glow": Color("#ffc23d"), "edge": Color("#e2562b"), "heat": 1.7},
@@ -25,6 +25,8 @@ const DEADLY := {
 		"heat": 0.35,
 		"bubbles": 1.0
 	},
+	&"icewater":
+	{"crust": Color("#123f78"), "glow": Color("#d9f6ff"), "edge": Color("#4fb4e6"), "heat": 0.45},
 }
 
 var spec: NatureLayout.WaterSpec
