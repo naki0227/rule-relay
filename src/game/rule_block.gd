@@ -352,7 +352,11 @@ func _integrate_climb(delta: float) -> bool:
 	velocity_y = 0.0
 	var rise := minf(Tuning.CLIMB_SPEED * delta, _climb_bottom - bottom)
 	if rise <= 0.0:
-		return true  # つかまっている
+		# つかまっている。落ちてきて 1 cm 未満だけ上で止まったら、ぴったりの高さに直す
+		# （浮いた筏の上面が岸より 1 mm 高いと、岸から横に来るブロックが引っかかる）
+		if rise < 0.0 and not test_move(global_transform, Vector3(0.0, rise, 0.0)):
+			global_position.y += rise
+		return true
 	var motion := Vector3(0.0, rise, 0.0)
 	var hit := KinematicCollision3D.new()
 	if test_move(global_transform, motion, hit):

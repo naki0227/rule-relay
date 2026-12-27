@@ -89,8 +89,11 @@ func _build_rock() -> void:
 	if set_node != null and set_node.world != null and set_node.world.terrain != null:
 		style = set_node.world.terrain.style_for(spec.cell)
 	var skin := spec.skin
+	var stage := set_node.world as StageWorld if set_node != null else null
 	if skin == "" and style != null and style.id == Biome.Id.CASTLE:
 		skin = "brick"
+	elif skin == "" and stage != null and stage.def.stage_id.begins_with("o3_"):
+		skin = "girder"  # 温室（夜の温室も）では、せり上がる鉄骨の台
 	column.mesh = TerrainMesher.build_box(spec.size, style, skin)
 	column.material_override = TerrainMesher.material()
 	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)

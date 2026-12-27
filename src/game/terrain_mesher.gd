@@ -259,6 +259,9 @@ static func _add_face(
 	if BrickMesher.KINDS.has(String(kinds[cell])):
 		BrickMesher.add_face(ctx, cell, n, String(kinds[cell]), sink)
 		return
+	if GlassMesher.KINDS.has(String(kinds[cell])):
+		GlassMesher.add_face(ctx, cell, n, String(kinds[cell]), sink)
+		return
 	# 面の上の2軸（正の向き）。x 向きの面は z と y、y 向きは x と z、z 向きは x と y
 	var u := Vector3i(0, 0, 1) if n.x != 0 else Vector3i(1, 0, 0)
 	var v := Vector3i(0, 0, 1) if n.y != 0 else Vector3i(0, 1, 0)
@@ -627,7 +630,7 @@ static func _shade(
 static func _add_edge_details(ctx: Context, cell: Vector3i, sink: Sink) -> void:
 	if ctx.solid(cell + Vector3i.UP) or ctx.fixed.has(cell):
 		return
-	if BrickMesher.KINDS.has(String(ctx.cells[cell])):
+	if BrickMesher.KINDS.has(String(ctx.cells[cell])) or GlassMesher.KINDS.has(ctx.cells[cell]):
 		return
 	var style := ctx.style(cell)
 	if style.edge_detail <= 0.0:

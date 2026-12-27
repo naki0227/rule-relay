@@ -78,7 +78,6 @@
   "tests/integration/test_optional_o1_probes.gd": 7802,
   "tests/integration/test_optional_o2.gd": 7333,
   "tests/integration/test_optional_o2_probes.gd": 13052,
-  "tests/integration/test_optional_o3.gd": 7690,
   "tests/integration/test_optional_o3_probes.gd": 4150,
   "tests/integration/test_optional_overworld.gd": 11811,
   "tests/integration/test_optional_sightlines.gd": 65962,
