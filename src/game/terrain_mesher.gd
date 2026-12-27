@@ -47,12 +47,13 @@ const BARK_LIGHT := Color("#8a6446")
 const WOOD_DARK := Color("#a57a4d")
 const WOOD_LIGHT := Color("#c99f6b")
 ## 組んで作った床と壁。2 マスごとの継ぎ目のある板張り・石張りに見せる。
-## 真ちゅう・鉄・ほうろう = からくり工房、月の石・藍の瓦 = 星の夜の逆さの塔。
+## 真ちゅう・鉄・ほうろう = からくり工房、月の石・藍の瓦・船板 = 星の夜のさかさの塔と船。
 const METALS: Dictionary[String, Array] = {
 	"brass": [Color("#a77f3f"), Color("#dcb566"), Color("#5e4626")],
 	"enamel": [Color("#d6cbb2"), Color("#f4ebd7"), Color("#9c8f77")],
 	"iron": [Color("#4b5563"), Color("#7d8996"), Color("#272d36")],
 	"moon": [Color("#b9b6cf"), Color("#f1ecff"), Color("#6a6790")],
+	"plank": [Color("#8d6f58"), Color("#dcbd96"), Color("#4c3a3c")],
 	"slate": [Color("#39407c"), Color("#6f7cc8"), Color("#232757")],
 }
 ## 継ぎ目の幅（マスの割合）。

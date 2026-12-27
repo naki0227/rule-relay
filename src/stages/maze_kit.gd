@@ -7,7 +7,9 @@ extends RefCounted
 ## 掘るときに「空まで」を表す高さ。
 const SKY := 60
 ## 上に何があっても、空の下でも、見た目の変わらない種類。
-const WHOLE: PackedStringArray = ["wood", "leaf", "brass", "iron", "enamel", "moon", "slate"]
+const WHOLE: PackedStringArray = [
+	"wood", "leaf", "brass", "iron", "enamel", "moon", "slate", "plank"
+]
 
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。
 var grass_from := 0

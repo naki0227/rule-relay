@@ -71,6 +71,7 @@ func test_gate_o2_1_tailwind_needs_height() -> void:
 
 ## 横風の橋（6 m/秒）は、重くないと渡れない（斜めに歩いても流される）。
 func test_gate_o2_2_crosswind_bridge_needs_heavy() -> void:
+	director.classic_stages = true
 	await _enter("o2_2")
 	await _walk_to(Vector3(-5.5, 0.0, -1.5), 0.3)
 	assert_false(
@@ -81,6 +82,7 @@ func test_gate_o2_2_crosswind_bridge_needs_heavy() -> void:
 
 ## 重いと浮くを両方ホットバーに置くと打ち消し合い、横風に流される。
 func test_gate_o2_2_heavy_and_float_cancel_out() -> void:
+	director.classic_stages = true
 	await _enter("o2_2")
 	await _walk_to(Vector3(0.5, 0.0, -4.5), 0.3)
 	await _recall_all_from("anchor")
@@ -96,6 +98,7 @@ func test_gate_o2_2_heavy_and_float_cancel_out() -> void:
 
 ## 見晴らしから持ち上げ＋自分のジャンプで高く上がって、北の島へまっすぐ滑空しても届かない（雲の段が要る）。
 func test_gate_o2_2_deck_to_the_goal_needs_the_cloud_step() -> void:
+	director.classic_stages = true
 	await _enter("o2_2")
 	await _walk_route(
 		[
@@ -117,6 +120,7 @@ func test_gate_o2_2_deck_to_the_goal_needs_the_cloud_step() -> void:
 
 ## 雲の段は、板が押されていない間は沈んでいて、乗ろうとすると落ちる（下で止まって詰むことはない）。
 func test_gate_o2_2_sunken_cloud_step_is_a_fall() -> void:
+	director.classic_stages = true
 	await _enter("o2_2")
 	assert_true(_door("cloud_step").is_open(), "sunk at the start")
 	var step := _door("cloud_step")

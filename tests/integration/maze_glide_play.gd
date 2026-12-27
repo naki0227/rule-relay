@@ -40,3 +40,33 @@ func _spiral_way(
 		var angle := deg_to_rad(at + turn * (h - base))
 		var spot := middle + Vector3(cos(angle), 0, sin(angle)) * radius
 		await _walk_to(Vector3(spot.x, h, spot.z), 0.5)
+
+
+## 拾ってかばんに入れたままにする（ホットバーにある能力だけが効く）。
+func _pick_to_bag(at: Vector3, action: RuleAction.Kind) -> void:
+	assert_true(await _try_walk_to(at, 0.6), "reached the item at %s" % at)
+	w.interact(null)
+	await wait_physics_frames(3)
+	_bag(action)
+
+
+## ホットバーの能力をかばんへ（無ければ何もしない）。
+func _bag(action: RuleAction.Kind) -> void:
+	var slot := _slot_of(action)
+	if slot != -1:
+		var vessel := w.ledger.hotbar_vessel(slot, _me().player_id)
+		assert_true(w.ledger_actions.move_to_inventory(vessel.id), "%d to the bag" % action)
+
+
+## かばんの能力をホットバーの空きへ（もうホットバーにあれば何もしない）。
+func _unbag(action: RuleAction.Kind) -> void:
+	if _slot_of(action) != -1:
+		return
+	for v in w.ledger.inventory_vessels(_me().player_id):
+		var t := w.ledger.token(v.token_id)
+		if t != null and t.action == action and not t.is_prohibition:
+			for slot in RuleLedger.HOTBAR_SIZE:
+				var held := w.ledger.hotbar_vessel(slot, _me().player_id)
+				if held == null and w.ledger_actions.move_to_hotbar(v.id, slot):
+					return
+	fail("no %d in the bag" % action)
