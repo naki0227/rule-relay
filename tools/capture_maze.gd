@@ -3,6 +3,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 960x540x24" godot --rendering-driver vulkan --resolution 960x540 \
 ##   xvfb-run -a -s "-screen 0 960x540x24" godot --rendering-driver vulkan \
 ##     --resolution 960x540 --script res://tools/capture_maze.gd -- --stage=quarry --out=/tmp/shots
+## 協力の配置は --party=2（通信なしで形だけを撮る）。
 
 
 func _initialize() -> void:
@@ -21,6 +22,12 @@ func _run() -> void:
 	var director := PartyDirector.new()
 	director.profile = "zz_capture"
 	root.add_child(director)
+	var party := maxi(1, int(_arg("party")))
+	if party > 1:
+		var seats := PackedInt32Array(range(1, party + 1))
+		var multi := StageCatalog.by_id(id, StageCatalog.layout_for(id, seats))
+		id = "zz_capture_party"
+		StageCatalog.test_stages[id] = func() -> StageDef: return multi
 	director.enter_stage(id)
 	for i in 30:
 		await physics_frame

@@ -1,5 +1,5 @@
 extends RefCounted
-## 採石場（1-6）のソロ配置: 岩山の中と外を行き来する立体迷路（2026-12-22 本人「立体迷路みたいに」
+## 採石場（1-6）のソロ配置（協力の配置は quarry_coop.gd）: 岩山の中と外を行き来する立体迷路（2026-12-22 本人「立体迷路みたいに」
 ## 「もっと広く」「HumanFallFlat みたいに広いステージ」）。考え方は docs/stage-redesign/quarry-maze.md。
 ##
 ## 芯になる仕掛けは「岩の柱」。上がっている間は上の段の橋で、下の通路の壁。板に重しを載せると沈んで、
@@ -8,6 +8,8 @@ extends RefCounted
 ## 段: 0 = 広間・東西の部屋、8 = テラス、10〜14 = 塔。石に乗って跳ね、昇りながら自分も跳ぶと足もとが
 ## 6.94 m まで上がる（2026-12-22 に測った）ので、テラスはそれより 1 m 高くしてある。
 
+const COOP := true
+const CoopLayout := preload("res://src/stages/mazes/quarry_coop.gd")
 const J := RuleAction.Kind.JUMP
 const TERRACE := 8
 const RIM := 12
@@ -18,7 +20,10 @@ var m := MazeKit.new()
 
 
 static func build(stage: StageDef) -> void:
-	new()._build(stage)
+	if VariantKit.coop(stage):
+		CoopLayout.build(stage)
+	else:
+		new()._build(stage)
 
 
 func _build(stage: StageDef) -> void:

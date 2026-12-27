@@ -2,7 +2,7 @@
 
 W1のソロは、2026-12-26から1ステージごとに形も解き方も違う**立体迷路**（`src/stages/mazes/`）。
 装備・名前付きの「投げる」・ジャンプ禁止は出さず、能力の置き場所・持ち主・返す順だけで考えさせる。
-協力の配置（`src/stages/meadow_layouts.gd`）は変えていない。
+協力の配置は `src/stages/meadow_layouts.gd`。1-6 だけは協力も立体迷路（`src/stages/mazes/quarry_coop.gd`）。
 
 ## ソロ（立体迷路）
 

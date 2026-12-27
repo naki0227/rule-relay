@@ -17,6 +17,15 @@ func _maze_ids() -> PackedStringArray:
 	return ids
 
 
+## 協力の配置も立体迷路にした面（const COOP）。
+func _coop_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for id in _maze_ids():
+		if StageMazes.has_maze(id, false):
+			ids.append(id)
+	return ids
+
+
 func _stage(id: String) -> StageDef:
 	return StageCatalog.by_id(id, StageCatalog.layout_for(id, PackedInt32Array([1])))
 
@@ -42,6 +51,30 @@ func test_every_maze_stays_in_the_budget() -> void:
 		var counts := PerfCounts.of(director.world)
 		assert_lt(counts["nodes"], MAX_NODES, "%s %s" % [id, counts])
 		assert_lt(counts["surfaces"], MAX_SURFACES, "%s %s" % [id, counts])
+
+
+## 協力の配置も同じ大きさと予算。解けることと関所は test_maze_<stage_id>_coop.gd が、操作だけで確かめる
+## （MazeAudit は跳べる人の歩きで調べるので、跳ぶ力を分け合う協力の関所には使えない）。
+func test_every_coop_maze_is_as_big_and_stays_in_the_budget() -> void:
+	for id in _coop_ids():
+		for count in range(2, StageDef.MAX_PLAYERS + 1):
+			var seats := PackedInt32Array(range(1, count + 1))
+			var stage := StageCatalog.by_id(id, StageCatalog.layout_for(id, seats))
+			var label := "%s x%d" % [id, count]
+			assert_true(stage.problems().is_empty(), "%s %s" % [label, stage.problems()])
+			var found := MazeAudit.measure(stage)
+			var size := found["size"] as Vector3i
+			assert_true(maxi(size.x, size.z) >= MIN_SPAN, "%s is wide enough %s" % [label, size])
+			assert_true(size.y >= MIN_HEIGHT, "%s is tall enough %s" % [label, size])
+			assert_true(int(found["stacked_columns"]) >= MIN_STACKED, "%s paths overlap" % label)
+			StageCatalog.test_stages["zz_coop_maze"] = func() -> StageDef: return stage
+			director.enter_stage("zz_coop_maze")
+			await wait_physics_frames(3)
+			var counts := PerfCounts.of(director.world)
+			StageCatalog.test_stages.erase("zz_coop_maze")
+			print("    ", label, " ", size, " ", counts["nodes"], " ", counts["surfaces"])
+			assert_lt(counts["nodes"], MAX_NODES, "%s %s" % [label, counts])
+			assert_lt(counts["surfaces"], MAX_SURFACES, "%s %s" % [label, counts])
 
 
 ## 天井の下の動物は、天井の上ではなく、自分のいる段の床を見る。
