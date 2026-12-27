@@ -63,9 +63,9 @@ func _ride_the_plume() -> void:
 
 
 ## 南から追い風に乗って湖をこえる。
-func _over_the_lake() -> void:
+func _over_the_lake() -> bool:
 	await _walk_to(Vector3(0.5, 0, 17.0))
-	await _leap(Vector3(0.5, 0, 14.3), Vector3(0.5, 0, 7.2))
+	return await _leap(Vector3(0.5, 0, 14.3), Vector3(0.5, 0, 7.2))
 
 
 func _leap(edge: Vector3, land: Vector3) -> bool:
@@ -84,7 +84,9 @@ func _leap(edge: Vector3, land: Vector3) -> bool:
 		await tree.physics_frame
 	_me().move_intent = Vector2.ZERO
 	print("    leapt to %s" % _me().global_position)
-	return absf(_me().global_position.y - land.y) < 0.3
+	# 溶岩に落ちて出発点へ戻されても同じ高さに立つので、場所でも確かめる
+	var off := _me().global_position - land
+	return absf(off.y) < 0.3 and Vector2(off.x, off.z).length() < 3.0
 
 
 func test_heavy_through_the_cave_then_light_up_the_tower() -> void:
@@ -118,7 +120,7 @@ func test_lend_the_weight_to_the_stone_in_the_wind() -> void:
 	assert_true(await _until_cell("vent_stone", Vector3i(18, 5, 0), 60), "stays on the plate")
 	assert_true(await _wait_door("tower_gate", false))
 	await _route([Vector3(18.0, 5, 13.0), Vector3(18.0, 0, 24.0), Vector3(13.0, 0, 20.0)])
-	await _over_the_lake()
+	assert_true(await _over_the_lake(), "the tailwind carried me over the lake")
 	await _walk_to(Vector3(0.5, 0, 4.0))
 	_me().move_intent = Vector2(0.0, 1.0)
 	await wait_physics_frames(30)
@@ -152,3 +154,28 @@ func test_the_cave_wind_and_the_lake_need_the_right_weight() -> void:
 	await _park_the_cave_stone()
 	_bag(HEAVY)
 	assert_false(await _try_walk_to(Vector3(-4.0, -8, 0.5), 0.4, 400), "blown back")
+	for i in 600:
+		_face(Vector3(-4.0, -8, 0.5))
+		_me().move_intent = Vector2(0.0, 1.0)
+		if i % 20 == 0:
+			w.press_action(JUMP)
+		await tree.physics_frame
+		assert_lt(_me().global_position.x, -6.0, "jumping does not beat the wind either")
+	_me().move_intent = Vector2.ZERO
+
+
+## 湖の関所と帰り道: 追い風の外では跳んでも届かない。塔の島からは、北の追い風で外の岸へ戻れる。
+func test_only_the_tailwind_crosses_the_lake() -> void:
+	await _enter(ID)
+	await _walk_to(Vector3(-4.0, 0, 17.0))
+	assert_false(
+		await _leap(Vector3(-4.0, 0, 14.3), Vector3(-4.0, 0, 7.2)), "too wide without wind"
+	)
+	await wait_physics_frames(240)
+	await _route([Vector3(-9.5, 0, 17.5), Vector3(0.5, 0, 17.0)])
+	assert_true(await _over_the_lake(), "over with the wind")
+	await _route([Vector3(4.5, 0, 5.8), Vector3(4.6, 0, 4.4), Vector3(6.6, 0, 3.8)])
+	await _route([Vector3(6.6, 0, -3.4), Vector3(4.6, 0, -3.5), Vector3(4.5, 0, -5.8)])
+	await _walk_to(Vector3(0.5, 0, -5.5))
+	assert_true(await _leap(Vector3(0.5, 0, -6.7), Vector3(0.5, 0, -14.6)), "back to the shore")
+	assert_lt(_me().global_position.z, -13.5, "on the far shore")

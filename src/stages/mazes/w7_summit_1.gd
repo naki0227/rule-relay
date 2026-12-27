@@ -166,9 +166,9 @@ func _things(stage: StageDef) -> void:
 	# 塔と、西のたて穴の吹き上げ
 	wind.add_wind(Vector3i(-2, DEEP, -2), Vector3i(2, TOP, 2), Vector3i.UP, 7.0)
 	wind.add_wind(Vector3i(-20, DEEP, 3), Vector3i(-18, 1, 5), Vector3i.UP, 6.0)
-	# 湖をわたる追い風（南から塔へ、塔から北へ）
-	wind.add_wind(Vector3i(-2, 0, 7), Vector3i(2, 5, 17), NORTH, 6.0)
-	wind.add_wind(Vector3i(-2, 0, -15), Vector3i(2, 5, -6), NORTH, 6.0)
+	# 湖をわたる追い風。岸の手前は無風にして、立ち止まって助走を決められるようにする（南から塔へ、塔から北へ）
+	wind.add_wind(Vector3i(-2, 0, 7), Vector3i(2, 5, 14), NORTH, 6.0)
+	wind.add_wind(Vector3i(-2, 0, -15), Vector3i(2, 5, -7), NORTH, 6.0)
 	# 棚を吹きぬける風と、洞くつの向かい風
 	wind.add_wind(Vector3i(17, LEDGE, -13), Vector3i(20, LEDGE + 2, 7), NORTH, 3.0)
 	wind.add_wind(Vector3i(-15, DEEP, 0), Vector3i(-5, DEEP + 1, 0), WEST, 6.5)
