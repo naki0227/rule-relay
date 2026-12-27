@@ -48,7 +48,6 @@ const STAGES := {
 	"w5_first_signs": Id.FLOWER,
 	"w5_range_signs": Id.FLOWER,
 	"ban_garden": Id.FLOWER,
-	"w6_river_run": Id.WATER_CLOUD,
 }
 
 static var _styles: Dictionary[int, BiomeStyle] = {}
