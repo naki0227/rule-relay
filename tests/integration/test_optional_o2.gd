@@ -188,6 +188,7 @@ func test_o2_4_upside_tower_dash_through_the_gales() -> void:
 ## 重いで横風の橋を渡って浮くとダッシュを取り、重いを板の上の箱に渡して雲の段を上げ、塔から滑空して
 ## 風の壁をダッシュで抜け、雲の段のワープで北の島へ。
 func test_o2_5_sky_maelstrom() -> void:
+	director.classic_stages = true
 	await _enter("o2_5")
 	var anchor := _block("anchor")
 	await _walk_to(Vector3(0.5, 0.0, -1.5), 0.3)

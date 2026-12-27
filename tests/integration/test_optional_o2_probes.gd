@@ -177,6 +177,7 @@ func test_gate_o2_4_one_dash_does_not_pass_both_gales() -> void:
 ## 塔のてっぺんから持ち上げて滑空し、風の壁をダッシュで抜けても、はるか北の島へは届かない（ワープで行く）。
 ## 浮くとダッシュは、西の小島から持ってきた（仲間から受け取った）ことにする。
 func test_gate_o2_5_tower_glide_does_not_reach_the_far_island() -> void:
+	director.classic_stages = true
 	await _enter("o2_5")
 	assert_true(await _ride_warp(Vector3(4.5, 0.0, 5.5)), "warped to the tower")
 	_receive(FLOAT)

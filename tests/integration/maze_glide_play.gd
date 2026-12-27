@@ -74,6 +74,11 @@ func _unbag(action: RuleAction.Kind) -> void:
 
 ## edge から跳び、dash_z より北へ出たら 1 回だけダッシュして、target へ滑空する。着いた所を返す。
 func _dash_glide(edge: Vector3, target: Vector3, dash_z: float, below := -14.0) -> Vector3:
+	return await _dash_when(edge, target, func(p: Vector3) -> bool: return p.z < dash_z, below)
+
+
+## 同じく、ready(いまの位置) が真になったら target のほうへダッシュする。
+func _dash_when(edge: Vector3, target: Vector3, ready: Callable, below := -14.0) -> Vector3:
 	if not await _walk_to(edge, 0.25):
 		return _me().global_position
 	var dashed := false
@@ -83,8 +88,8 @@ func _dash_glide(edge: Vector3, target: Vector3, dash_z: float, below := -14.0) 
 		_me().move_intent = _steer(target) if flat.length() > 0.3 else Vector2.ZERO
 		if i == 4:
 			w.press_action(JUMP)
-		elif i > 4 and not dashed and at.z < dash_z:
-			_face(Vector3(at.x, at.y, at.z - 5.0))
+		elif i > 4 and not dashed and ready.call(at):
+			_face(Vector3(target.x, at.y, target.z))
 			w.press_action(RuleAction.Kind.DASH)
 			dashed = true
 		elif i > 16 and _me().is_on_floor():
