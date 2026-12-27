@@ -173,9 +173,9 @@ func _waters(stage: StageDef) -> void:
 func _flag_rock() -> void:
 	m.fill(-4, -4, -4, 4, -1, 5)
 	m.column(0, 0, 3, 0, LEDGE - 1)
-	m.column(0, 1, 4, LEDGE - 2, LEDGE)
+	m.column(0, 1, 4, LEDGE - 2, LEDGE - 1)
 	m.fill(-1, 0, -5, 1, LEDGE - 1, -4)
-	m.fill(-4, LEDGE + 1, 2, -3, LEDGE + 1, 4)
+	m.fill(3, LEDGE, 1, 4, LEDGE, 4)
 	m.carve(-1, LEDGE, -4, 1, MazeKit.SKY, -1)
 	m.carve(-2, LEDGE - 1, 0, 1, MazeKit.SKY, 2)
 
