@@ -182,23 +182,23 @@ func mechanism_status() -> String:
 func _grand_gate_status(m: MechanismSet) -> String:
 	for creature: Creature in director.world.creatures.values():
 		if creature.cell() == creature.warp_entry:
-			return "どうぶつが転送待ちです\n広場のワープの石を空けよう"
+			return "どうぶつが転送待ちです\n向こうのワープの石を空けよう"
 	var missing := PackedStringArray()
 	if not m.is_source_active("west_lever"):
 		missing.append("西のレバー")
 	if not m.is_source_active("east_plate"):
 		missing.append("東の板（４人分）")
 	if not m.is_source_active("far_chime"):
-		missing.append("北東の時の鐘")
+		missing.append("北の時の鐘")
 	if missing.is_empty():
 		for creature: Creature in director.world.creatures.values():
 			if (
 				not creature.is_wish_met()
 				and (not creature.can_walk() or not creature.can(RuleAction.Kind.JUMP))
 			):
-				return "北の扉が開きました\nどうぶつに移動とジャンプを貸そう"
-		return "北の扉の条件がそろいました"
-	return "北の扉に必要なもの\n" + "\n".join(missing)
+				return "奥の扉が開きました\nどうぶつに移動とジャンプを貸そう"
+		return "奥の扉の条件がそろいました"
+	return "奥の扉に必要なもの\n" + "\n".join(missing)
 
 
 func _fill(

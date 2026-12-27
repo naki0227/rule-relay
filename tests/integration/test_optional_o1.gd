@@ -1,5 +1,6 @@
 extends "res://tests/integration/optional_playthrough.gd"
 ## 寄り道 O1「からくり工房」を、想定の解き方でひとりで最初から最後まで遊ぶ（通しプレイ）。
+## 旧配置（classic）での検査。いまのソロの立体迷路は test_maze_o1_*.gd。
 ## 操作はプレイヤーと同じ（歩く・跳ぶ・渡す・拾う・F・キーを押す）だけで、瞬間移動はしない。
 ## 抜け道と詰みの試遊は test_optional_o1_probes.gd。
 
@@ -8,11 +9,6 @@ const SINGLE := TriggerMode.Kind.SINGLE_SHOT
 const SIGNAL := TriggerMode.Kind.SIGNAL
 
 # --- O1-1 歯車の渡し ----------------------------------------------------------
-
-
-func before_each() -> void:
-	super()
-	director.classic_stages = false
 
 
 ## 箱に W を繰り返しで渡してから D を単発で押してワープへ送ると、箱は小島で北へ進んで板に乗る。
