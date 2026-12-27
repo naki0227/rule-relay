@@ -94,9 +94,13 @@ func _stern_hold() -> void:
 	m.carve(-1, DECK, 1, 1, DECK + 4, 2)
 	m.carve(9, DECK, 6, 9, DECK + 3, 8)
 	# 風の通り道の突きあたり
-	m.fill(-7, DECK, 4, -5, DECK, 4, "nightslate")
+	m.fill(-7, DECK, 4, -2, DECK, 4, "nightslate")
 	m.fill(-2, DECK, 5, -2, DECK, 5, "nightslate")
-	m.fill(-4, DECK, 6, -4, DECK, 17, "nightslate")  # 箱が帆柱の穴へ落ちないふち
+	m.fill(-4, DECK, 6, -4, DECK, 17, "nightslate")
+	# 箱の真上の低い屋根。ジャンプを渡しても浮けないので、ふちを越えて帆柱の穴や板の向こうへ行かない。
+	# 西と南の横は開いていて、箱に手が届く
+	m.fill(-6, DECK + 1, 6, -4, DECK + 1, 17, "plank")
+	m.fill(-7, DECK + 1, 4, -2, DECK + 1, 5, "plank")
 	# 棚とその段々
 	m.fill(-8, SHELF - 1, 18, 8, SHELF - 1, 21, "moon")
 	for i in 5:
@@ -173,6 +177,7 @@ func _flag_moon() -> void:
 func _mechanisms(stage: StageDef) -> void:
 	var anchor := StageDef.BlockSpec.new("anchor", Vector3i(-6, DECK, 17))
 	anchor.color = CampaignKit.LIFT_COLOR
+	anchor.low_top = true
 	anchor.tokens.append(StageDef.TokenSpec.new(RuleAction.Kind.HEAVY))
 	stage.blocks.append(anchor)
 	VariantKit.plate(stage, "keel_plate", PLATE, 4)
@@ -187,7 +192,7 @@ func _mechanisms(stage: StageDef) -> void:
 	CampaignKit.item(stage, RuleAction.Kind.FLOAT, Vector3(3.5, YARD, -9.5))
 	CampaignKit.wish_creature(stage, "lamb", Vector3(-6.5, SHELF, 20.5), Creature.MODEL_WISH)
 	# 風の通り道（箱を舳先のほうへ運ぶ）
-	stage.nature.add_wind(Vector3i(-6, DECK, 6), Vector3i(-6, DECK + 1, 17), Vector3i(0, 0, -1))
+	stage.nature.add_wind(Vector3i(-6, DECK, 6), Vector3i(-5, DECK + 1, 17), Vector3i(0, 0, -1))
 	# 帆柱のあいだの横風
 	stage.nature.add_wind(
 		Vector3i(-14, YARD - 1, -2), Vector3i(16, YARD + 7, 8), Vector3i(1, 0, 0), 6.0
