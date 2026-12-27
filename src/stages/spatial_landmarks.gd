@@ -121,6 +121,22 @@ static func _mesh(key: String) -> Mesh:
 			return _box(Color("#2c4a94"))
 		"cloth_gold":
 			return _box(Color("#d9ab4e"))
+		"iron":
+			return _box(Color("#33343f"))
+		"wax":
+			return _box(Color("#f3e8cf"))
+		"flame":
+			return _shine(SphereMesh.new(), Color("#ffb648"), 2.2)
+		"glass_a":
+			return _shine(BoxMesh.new(), Color("#2f6fd0"), 0.75)
+		"glass_b":
+			return _shine(BoxMesh.new(), Color("#d2455a"), 0.75)
+		"glass_c":
+			return _shine(BoxMesh.new(), Color("#efb743"), 0.85)
+		"glass_d":
+			return _shine(BoxMesh.new(), Color("#48a98c"), 0.7)
+		"halo":
+			return _halo()
 		"icicle":
 			var ice := CylinderMesh.new()
 			ice.radial_segments = 7
@@ -171,6 +187,39 @@ static func _blossom(tint: Color) -> Mesh:
 	material.roughness = 0.9
 	petals.material = material
 	return petals
+
+
+## 自分で光って見える物（炎・ステンドグラス）。まわりを照らす明かりは置かない。
+static func _shine(mesh: PrimitiveMesh, tint: Color, energy: float) -> Mesh:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.35
+	material.emission_enabled = true
+	material.emission = tint
+	material.emission_energy_multiplier = energy
+	mesh.material = material
+	return mesh
+
+
+## 燭台の後ろの壁に広がる、暖かい明かり（面に重ねて明るくするだけの板）。
+static func _halo() -> Mesh:
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 0.68, 0.32, 0.34))
+	fade.add_point(0.4, Color(1.0, 0.6, 0.27, 0.12))
+	fade.set_color(fade.get_point_count() - 1, Color(1.0, 0.5, 0.2, 0.0))
+	var spot := GradientTexture2D.new()
+	spot.gradient = fade
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.5)
+	spot.fill_to = Vector2(1.0, 0.5)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_texture = spot
+	var plate := QuadMesh.new()
+	plate.material = material
+	return plate
 
 
 static func _box(tint: Color) -> Mesh:

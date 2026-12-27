@@ -189,6 +189,8 @@ func _mechanisms(stage: StageDef) -> void:
 		Vector3i(3, 4, 1),
 		["stone_low_plate", "stone_west_plate", "stone_east_plate"]
 	)
+	gate.brick = true
+
 	gate.require_all = true
 	VariantKit.hint(stage, Vector3(4.5, MIDDLE, 1.5), "signal", "乗る", "乗っている間、合図の石が動く")
 

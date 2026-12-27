@@ -156,6 +156,9 @@ func _ready() -> void:
 		var inward := def.spatial_arrival_route[0] - def.spawn_point(0)
 		camera_rig.yaw = atan2(-inward.x, -inward.z)
 		player.view_yaw = camera_rig.yaw
+	if def.first_look.is_finite():
+		camera_rig.look_toward(def.first_look - def.spawn_point(0))
+		player.view_yaw = camera_rig.yaw
 	if def.stage_id == StageCatalog.INTRO_ID:
 		IntroMeadow.new().plant(self)
 

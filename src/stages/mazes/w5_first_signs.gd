@@ -4,11 +4,11 @@ extends RefCounted
 ## 芯: 札は消えない。必ずどこかの物に付けておくことになり、付いた物と、その上に立つ人を縛る。石は進めれば
 ## よいので「跳ぶ」の札が付いていてもよく、台は跳ねればよいので「前」の札が付いていてもよい。
 ##
-## 段: 0 = 芝の道と生け垣の抜け道、2 = 北の植えこみ、4 = うさぎの窓、10 = 生け垣の上の道、14 = あずまやの旗。
+## 段: 0 = 芝の道と生け垣の抜け道、2 = 北の植えこみ、4 = うさぎの窓、10 = 生け垣の上の道、17 = あずまやの旗。
 
 const TOP := 10
 const NEST := 4
-const FLAG := 14
+const FLAG := 17
 const MID := Vector2i(0, -8)
 
 const GUIDE := "その札は、付いていても困らない物に預けられる"
@@ -30,7 +30,8 @@ func _build(stage: StageDef) -> void:
 	_mechanisms(stage)
 	m.blossoms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(1.0, 0, 16.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(1.0, 0, 30.0))
+	stage.first_look = Vector3(0.5, FLAG + 2, -7.5)
 	stage.checkpoints = [Vector3(8.5, 0, -7.5), Vector3(15.5, TOP, -1.5)]
 	stage.clear_condition = CampaignKit.clear_with(
 		AABB(Vector3(-1, FLAG - 0.1, -9), Vector3(3, 3, 3)), {}, VariantKit.all_bells(stage)
@@ -44,6 +45,23 @@ func _build(stage: StageDef) -> void:
 ## 芝の円い庭と、外の道を区切る低い生け垣。
 func _garden() -> void:
 	m.arc_fill(m.arc(MID, Vector2(0, 27.4)), -3, -1, "grass")
+	# 南へのびる並木道。輪の上に、あずまやの旗が見える遠さから始める
+	for z in range(18, 34):
+		var half := 6 if z < 30 else 5 - (z - 30)
+		m.fill(-half, -3, z, half, -1, z, "grass")
+	m.paint(-1, 13, 1, 32, -1, "brick")
+	for side: int in [-1, 1]:
+		for i in 3:
+			m.column(5 * side, 20 + i * 4, 0, 0, 2, "leaf")
+			m.fill(
+				mini(4 * side, 5 * side),
+				0,
+				21 + i * 4,
+				maxi(4 * side, 5 * side),
+				0,
+				22 + i * 4,
+				"leaf"
+			)
 	for from: int in [102, 192, 282, 12]:
 		m.arc_fill(m.arc(MID, Vector2(22, 23.2), from, from + 66), 0, 2, "leaf")
 	for angle: int in [90, 180, 270, 0]:
@@ -114,7 +132,10 @@ func _mechanisms(stage: StageDef) -> void:
 	var lift := m.lift(stage, "sign_lift", 2, -17, 0)
 	StageParts.sign(lift.tokens, RuleAction.Kind.JUMP)
 	VariantKit.plate(stage, "walk_plate", Vector3i(-8, 0, -16))
-	MazeKit.pillar(stage, "stair_gate", Vector3i(-1, 2, -20), Vector3i(3, 4, 1), ["walk_plate"])
+	var gate := MazeKit.pillar(
+		stage, "stair_gate", Vector3i(-1, 2, -20), Vector3i(3, 4, 1), ["walk_plate"]
+	)
+	gate.brick = true
 	stage.bells = [StageDef.BellSpec.new("terrace_bell", Vector3(-14.5, NEST, -13.5))]
 	var bunny := CampaignKit.wish_creature(
 		stage, "sign_bunny", Vector3(-14.5, NEST, -10.5), Creature.MODEL_WISH, [], "木の実"
@@ -124,6 +145,7 @@ func _mechanisms(stage: StageDef) -> void:
 	var bridge := MazeKit.riser(
 		stage, "pavilion_bridge", Vector3i(-1, 0, -2), Vector3i(3, TOP, 7), ["terrace_bell"]
 	)
+	bridge.brick = true
 	bridge.mode = MechanismSpecs.DoorMode.LATCH
 	m.socket(bridge)
 	VariantKit.hint(stage, Vector3(-6.5, 0, -2.5), "recall", "F", "札を取ると自分に付く。使わない物へ預けよう")

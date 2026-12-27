@@ -8,7 +8,7 @@ extends RefCounted
 const SKY := 60
 
 ## 上面も側面も断面も、同じ素材のまま見せる種類（巨木・葉・石積み・屋根）。ほかの岩は上面だけ草や砂になる。
-const WHOLE: Array[String] = ["wood", "leaf", "brick", "slate", "frost"]
+const WHOLE: Array[String] = ["wood", "leaf", "brick", "slate", "frost", "timber"]
 
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。
 var grass_from := 0
@@ -407,6 +407,7 @@ static func clear(stage: StageDef, loadout: Array[RuleAction.Kind]) -> void:
 	stage.hint_spots.clear()
 	stage.annex_cells.clear()
 	stage.spatial_landmarks.clear()
+	stage.first_look = Vector3.INF
 	stage.terrain_boxes = []
 	stage.mechanisms = MechanismSpecs.new()
 	stage.nature = NatureLayout.new()

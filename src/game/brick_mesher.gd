@@ -2,7 +2,8 @@ class_name BrickMesher
 extends RefCounted
 ## 石積みの面を作る（TerrainMesher の "brick"・"slate"・"frost"。W5 札の城）。当たり判定は箱のまま、見た目だけ。
 
-## 城の石積み（"brick"）と、屋根の石板（"slate"）と、切り出した氷（"frost"。すべらない）。目地の奥に、1 段ごとに半分ずらした石を並べる。
+## 城の石積み（"brick"）と、屋根の石板（"slate"）と、
+## 切り出した氷（"frost"。すべらない）、木の板（"timber"）、赤いじゅうたん（"carpet"。paint で床に敷く）。目地の奥に、1 段ごとに半分ずらした石を並べる。
 ## どのワールドでも城に見えるように色は共通。壁は青みの灰、床は暖かい敷石、屋根は藍。
 const KINDS := {
 	"brick":
@@ -11,6 +12,10 @@ const KINDS := {
 	[Color("#2b3d72"), Color("#48619f"), Color("#2f437b"), Color("#4a63a3"), Color("#1d2a50")],
 	"frost":
 	[Color("#8fc6e0"), Color("#b9e2f0"), Color("#a3cfe9"), Color("#e6f6fb"), Color("#5f9cc0")],
+	"timber":
+	[Color("#5f4028"), Color("#8a6140"), Color("#7b5535"), Color("#a67a4d"), Color("#3a2618")],
+	"carpet":
+	[Color("#6d7084"), Color("#a3a5b2"), Color("#8f2738"), Color("#a5324a"), Color("#d9ab4e")],
 }
 ## 目地の深さと、石のまわりの目地の幅の半分（m）。
 const MORTAR_DEPTH: float = 0.06
@@ -25,9 +30,14 @@ static func add_face(
 	var u := Vector3i(0, 0, 1) if n.x != 0 else Vector3i(1, 0, 0)
 	var v := Vector3i(0, 0, 1) if n.y != 0 else Vector3i(0, 1, 0)
 	var origin := Vector3(cell) + (Vector3(n) if n.x + n.y + n.z > 0 else Vector3.ZERO)
+	if kind == "carpet" and n.y <= 0:
+		kind = "brick"  # じゅうたんは上の面だけ
 	var palette := KINDS[kind] as Array
 	var ao := TerrainMesher._face_ao(ctx, cell, n, u, v)
 	var frame := [origin, Vector3(u), Vector3(v), Vector3(n), ao]
+	if kind == "carpet":
+		_add_carpet(ctx, cell, frame, palette, sink)
+		return
 	var joint := palette[4] as Color
 	# となりが詰まっている側は目地の板を奥行きぶん延ばす（入り隅で床と壁のあいだに空が見えない）
 	var under := Rect2(0, 0, 1, 1).grow_individual(
@@ -42,7 +52,9 @@ static func add_face(
 	var u1 := 1.0 - (MORTAR_HALF if ctx.solid(cell + u) else 0.0)
 	var v0 := MORTAR_HALF if ctx.solid(cell - v) else 0.0
 	var v1 := 1.0 - (MORTAR_HALF if ctx.solid(cell + v) else 0.0)
-	if n.y != 0:
+	if kind == "timber":
+		_add_boards(cell, n, frame, palette, sink)
+	elif n.y != 0:
 		# 床: 長さ 2 マスの敷石を、列ごとに 1 マスずらす
 		var low_joint := posmod(cell.x + cell.z, 2) == 0
 		var slab := Vector3i(floori((cell.x + posmod(cell.z, 2)) / 2.0), cell.y, cell.z)
@@ -83,6 +95,50 @@ static func add_face(
 		var back := Vector3(n) * -0.4
 		sink.tri2(a, b, b + back, joint, joint, joint)
 		sink.tri2(a, b + back, a + back, joint, joint, joint)
+
+
+## 赤いじゅうたん。となりがじゅうたんでない辺に、金の縁を付ける。
+static func _add_carpet(
+	ctx: TerrainMesher.Context,
+	cell: Vector3i,
+	frame: Array,
+	palette: Array,
+	sink: TerrainMesher.Sink
+) -> void:
+	var edge := func(side: Vector3i) -> float:
+		return 0.0 if String(ctx.cells.get(cell + side, "")) == "carpet" else 0.12
+	var x0 := edge.call(Vector3i.LEFT) as float
+	var x1 := 1.0 - (edge.call(Vector3i.RIGHT) as float)
+	var z0 := edge.call(Vector3i.FORWARD) as float
+	var z1 := 1.0 - (edge.call(Vector3i.BACK) as float)
+	var red := (palette[2] as Color).lerp(palette[3], 0.35 + 0.3 * TerrainMesher._hash(cell))
+	_add_patch(sink, frame, Rect2(x0, z0, x1 - x0, z1 - z0), 0.0, red, red)
+	var gold := palette[4] as Color
+	for strip: Rect2 in [
+		Rect2(0, 0, x0, 1),
+		Rect2(x1, 0, 1.0 - x1, 1),
+		Rect2(x0, 0, x1 - x0, z0),
+		Rect2(x0, z1, x1 - x0, 1.0 - z1)
+	]:
+		if strip.has_area():
+			_add_patch(sink, frame, strip, 0.0, gold, gold)
+
+
+## 木の床と梁。横に長い板を 1 マスに 2 枚（板の継ぎ目は 4 マスおき、列ごとにずらす）。
+static func _add_boards(
+	cell: Vector3i, n: Vector3i, frame: Array, palette: Array, sink: TerrainMesher.Sink
+) -> void:
+	var along := cell.z if n.x != 0 else cell.x
+	var across := cell.z if n.y != 0 else cell.y
+	for row in 2:
+		var line := across * 2 + row
+		var shift := posmod(along + line * 3, 4)
+		var board := Vector3i(floori((along + line * 3) / 4.0), line, n.x + n.y * 2 + n.z * 3)
+		var base := 2 if n.y > 0 else 0
+		var tone := (palette[base] as Color).lerp(palette[base + 1], TerrainMesher._hash(board))
+		var left := MORTAR_HALF if shift == 0 else 0.0
+		var low := row * 0.5 + 0.02
+		_add_patch(sink, frame, Rect2(left, low, 1.0 - left, 0.46), 0.0, tone, tone)
 
 
 ## 石積みの面の上の長方形 area（u, v）を、面から depth だけ奥に 1 枚足す。frame は [原点, u, v, 向き, 陰]。

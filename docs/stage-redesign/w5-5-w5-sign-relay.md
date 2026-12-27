@@ -2,7 +2,7 @@
 
 ## ソロの立体迷路（2026-12-26・ネタバレ。本人の試遊待ち）
 
-- 実装 `src/stages/mazes/w5_sign_relay.gd` / 検査 `tests/integration/test_maze_w5_sign_relay.gd`。67 × 55 m、高さ 27 m。
+- 実装 `src/stages/mazes/w5_sign_relay.gd` / 検査 `tests/integration/test_maze_w5_sign_relay.gd`。67 × 66 m、高さ 27 m。
 - 形: 堀に囲まれた城の正面。同じ城壁を、0 = 門の通路、5 = 壁の中の通路、10 = 胸壁の道、16 = 門の屋上（旗）と、
   4 つの高さで通る。旗は出発点の正面、いま入る門の真上。
 - 芯: 門の上の石は、鳴り続ける鐘に追われて東へ戻る。西の板に寄せて「右」の札を付けると、そこに留まって橋が上がる。

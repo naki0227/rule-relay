@@ -15,6 +15,8 @@ const MODEL := "switch_door"
 const MOVE_TIME: float = 0.6
 ## モデルの扉板の高さ（高い扉はモデルを縦に伸ばす）。
 const MODEL_HEIGHT: float = 2.0
+## 石積みの門に巻く帯の色（城の旗布の金と同じ）。
+const BRICK_BAND := Color("#d9ab4e")
 
 var spec: MechanismSpecs.DoorSpec
 var open_amount: float = 0.0
@@ -86,12 +88,13 @@ func _build_rock() -> void:
 	var style: BiomeStyle = null
 	if set_node != null and set_node.world != null and set_node.world.terrain != null:
 		style = set_node.world.terrain.style_for(spec.cell)
-	column.mesh = TerrainMesher.build_box(spec.size, style)
+	var brick := spec.brick or (style != null and style.id == Biome.Id.CASTLE)
+	column.mesh = TerrainMesher.build_box(spec.size, style, brick)
 	column.material_override = TerrainMesher.material()
 	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)
 	_rock.add_child(column)
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = TerrainGrid.INLAY_COLOR
+	paint.albedo_color = BRICK_BAND if brick else TerrainGrid.INLAY_COLOR
 	# 高さ 1 の段では、帯が柱の上に浮かないよう真ん中に 1 本だけ
 	var bands: Array[float] = [size.y - 1.5, 1.2]
 	if spec.size.y < 2:

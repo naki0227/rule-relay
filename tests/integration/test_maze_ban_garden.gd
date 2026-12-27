@@ -68,6 +68,10 @@ func _through_the_castle() -> void:
 	for i in 3:
 		await _walk_to(Vector3(-5.5, 17 + i, -3.0 + i * 2), 0.5)
 	await _ring("shrine_bell")
+	# 南の胸壁の切れ目から、外の階段で旗の露台へ下りる
+	await _route([Vector3(5.0, 19, 7.5), Vector3(5.4, 18, 11.5)])
+	for i in 5:
+		await _walk_to(Vector3(4.5 - i, 17 - i, 11.5), 0.4)
 	await _walk_into_goal()
 	assert_true(await _cleared())
 
