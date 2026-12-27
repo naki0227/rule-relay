@@ -290,7 +290,7 @@ func _may_warp(b: Dictionary, stone: WarpStone) -> bool:
 		):
 			return false
 		return block.is_grounded() and not block.is_moving_horizontally()
-	return true
+	return not stone.spec.blocks_only
 
 
 ## 行き先の石の上に、もう誰か（何か）が乗っているか。乗っていれば、降りるまで移さない。
