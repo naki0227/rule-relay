@@ -442,6 +442,15 @@ func _terrain_piece(model_name: String) -> Node3D:
 	return piece
 
 
+## 当たり判定の上だけを 1 cm 低くする（高さ 1 の口をくぐる箱。StageDef.BlockSpec.low_top）。
+func lower_top() -> void:
+	for child in get_children():
+		var shape := child as CollisionShape3D
+		if shape != null and shape.shape is BoxShape3D:
+			(shape.shape as BoxShape3D).size.y = SIZE * 0.99
+			shape.position.y = -SIZE * 0.005
+
+
 func _build_visuals() -> void:
 	var color: Color = get_meta("color", Color(0.85, 0.65, 0.35))
 	# 見た目は Blender のモデル（art/source/*.blend）。能力のブロックは各面のパネルをブロックの色にする。
@@ -459,10 +468,8 @@ func _build_visuals() -> void:
 	var box_shape := BoxShape3D.new()
 	# 横は少しだけ細くする。となりの地形と面がぴったり接していると、物理エンジン（Jolt）の
 	# 動きの判定が、最初から重なっているとみなして床を見落とした（地形のセルを動くブロックにしたとき）
-	# 上も 1 cm だけ低くする。高さ 1 の穴（箱だけが通れる）で、天井に触れて動けなくならないように
-	box_shape.size = Vector3(SIZE * 0.98, SIZE * 0.998, SIZE * 0.98)
+	box_shape.size = Vector3(SIZE * 0.98, SIZE, SIZE * 0.98)
 	shape.shape = box_shape
-	shape.position.y = -SIZE * 0.001
 	add_child(shape)
 
 	# 付与先の表示: 少し大きい箱の裏面だけを赤で描く（反転ハル）。色だけに頼らず文字ラベルも併用する

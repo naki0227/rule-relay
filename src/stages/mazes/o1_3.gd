@@ -165,6 +165,7 @@ func _mechanisms(stage: StageDef) -> void:
 		stage.blocks.append(stone)
 	var launcher := StageDef.BlockSpec.new("launcher", Vector3i(19, HIGH, -3))
 	launcher.launcher_direction = Vector3i(-1, 0, 0)
+	launcher.low_top = true
 	stage.blocks.append(launcher)
 	CampaignKit.item(stage, RuleAction.Kind.LEFT, Vector3(-17.5, HIGH, 2.5))
 	CampaignKit.item(stage, RuleAction.Kind.HEAVY, Vector3(-20.5, LOW, 4.5))

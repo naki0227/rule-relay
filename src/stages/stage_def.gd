@@ -100,6 +100,8 @@ class BlockSpec:
 	var color: Color = Color(0.85, 0.65, 0.35)
 	var tokens: Array[TokenSpec] = []
 	var launcher_direction: Vector3i = Vector3i.ZERO
+	## 高さ 1 の口（箱だけが通れる）をくぐる箱。天井に触れて止まらないよう、当たり判定を 1 cm 低くする。
+	var low_top := false
 
 	func _init(p_key: String, p_cell: Vector3i) -> void:
 		key = p_key

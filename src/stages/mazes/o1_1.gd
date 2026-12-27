@@ -188,6 +188,7 @@ func _clock_tower() -> void:
 
 func _mechanisms(stage: StageDef) -> void:
 	var cog := StageDef.BlockSpec.new("cog", Vector3i(-22, LOFT, 0))
+	cog.low_top = true
 	cog.color = CampaignKit.LIFT_COLOR
 	stage.blocks.append(cog)
 	CampaignKit.item(stage, RuleAction.Kind.RIGHT, Vector3(-24.5, FLAG, -2.5))

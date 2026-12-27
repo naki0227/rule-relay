@@ -105,6 +105,8 @@ func _ready() -> void:
 			if b.is_launcher()
 			else add_block(b.cell, b.color)
 		)
+		if b.low_top:
+			block.lower_top()
 		entity_ids[b.key] = block.entity_id
 	for c in def.creatures:
 		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
