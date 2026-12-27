@@ -8,6 +8,8 @@ const SHADER := preload("res://src/game/gimmicks/fall_sheet.gdshader")
 const THROW := 0.35
 ## 溶岩は水よりねばるので、ゆっくり落ちる（m/秒）。
 const PACE := {&"water": 5.0, &"lava": 0.9, &"poison": 0.8}
+## 灯りを持つ溶岩の滝の幅（細い滝は岩の照り返しだけ。灯りの数を増やしすぎない）。
+const GLOW_WIDTH := 4.0
 
 var spec: NatureLayout.FallSpec
 var sheet: MeshInstance3D
@@ -26,6 +28,8 @@ func _ready() -> void:
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sheet)
 	_add_spray()
+	if spec.liquid == &"lava" and spec.width >= GLOW_WIDTH:
+		_add_glow()
 
 
 ## 幕の断面（縁からの外向きの距離 x、高さ y）。手前の浅い流れから、弧を描いて落ちる。
@@ -125,3 +129,19 @@ func _add_spray() -> void:
 	spray.scale_amount_max = 1.2
 	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(spray)
+
+
+## 大きな溶岩の滝の照り返し（人・石・まわりの物を照らす。岩は VolcanoRock が自分で明るむ）。影は作らない。
+func _add_glow() -> void:
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.light_color = Color("#ff8a3c")
+	glow.light_energy = 2.2
+	glow.omni_range = 11.0
+	glow.shadow_enabled = false
+	var drop := spec.lip.y - spec.bottom
+	glow.position = (
+		Vector3(spec.lip.x, spec.bottom + minf(drop * 0.4, 3.0), spec.lip.z)
+		+ Vector3(spec.direction) * 2.0
+	)
+	add_child(glow)

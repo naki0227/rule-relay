@@ -41,6 +41,8 @@ var inlays: Dictionary[Vector3i, Node3D] = {}
 var fixed: Dictionary[Vector3i, bool] = {}
 ## セル → 見た目の値（BiomeStyle）。build の前に入れる（StageWorld）。空なら草原。見た目だけ。
 var style_lookup: Callable = Callable()
+## 区画のメッシュに上から掛ける材質（火の山の岩）。null なら TerrainMesher.material のまま。見た目だけ。
+var skin: Material
 ## 直前の作り直しで作った区画のメッシュの数（性能の予算のテスト用。tests/integration/test_perf_budget.gd）。
 var rebuilt_chunks: int = 0
 ## 地形から抜けた（動くブロックになった）セル。その下の土台の上面を見せるために覚えておく。
@@ -241,6 +243,7 @@ func _rebuild_dirty() -> void:
 		if view == null:
 			view = MeshInstance3D.new()
 			view.name = "Chunk_%d_%d" % [chunk.x, chunk.y]
+			view.material_override = skin
 			_visual.add_child(view)
 			_chunks[chunk] = view
 		view.mesh = TerrainMesher.build_chunk(_mesh_context, under, list, base)
