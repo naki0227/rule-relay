@@ -99,7 +99,7 @@ func crumble(x0: int, z0: int, x1: int, z1: int, width: int, low: int, grain := 
 			_cells.erase(cell)
 
 
-## 丸い塔・切り株・木の幹（幹は kind = "wood"、葉の茂みは "leaf"）。
+## 丸い塔・切り株・木の幹（幹は kind = "wood"、葉の茂みは "leaf"、青い氷の崖は "glacier" = 床は滑らない）。
 func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: fill(a, y0, b, a, y1, b, kind))
 
@@ -306,6 +306,24 @@ func hazard(
 	return spec
 
 
+## 雪庇（張り出した雪）: 上面が top 以上の列の外側へ、高さ y0〜y1 のひさしを depth マス出す。
+## 登る（グローブ）は頭がつかえた所で止まる。氷の崖・雪の峰の、登らせない縁に使う。
+func eaves(area: Rect2i, top: int, y0: int, y1: int, depth := 1, kind := "rock") -> void:
+	for ring in depth:
+		var rim: Dictionary[Vector2i, bool] = {}
+		for x in range(area.position.x, area.end.x):
+			for z in range(area.position.y, area.end.y):
+				var from := Vector3i(x, y1, z)
+				if not _cells.has(from) or (ring == 0 and not _cells.has(Vector3i(x, top - 1, z))):
+					continue
+				for a: int in [-1, 0, 1]:
+					for b: int in [-1, 0, 1]:
+						if not _cells.has(from + Vector3i(a, 0, b)):
+							rim[Vector2i(x + a, z + b)] = true
+		for at in rim:
+			fill(at.x, y0, at.y, at.x, y1, at.y, kind)
+
+
 func solid(cell: Vector3i) -> bool:
 	return _cells.has(cell)
 
@@ -448,9 +466,9 @@ func _kind(cell: Vector3i, under_sky: bool) -> String:
 	if _cells[cell] in WHOLE and not _paint.has(cell):
 		return _cells[cell]  # 巨木は中まで木、城は中まで石積み（切り口も洞も同じ素材に見せる）
 	if _cells.has(cell + Vector3i.UP):
-		return "rock"
+		return "ice" if _cells[cell] == "glacier" else "rock"
 	if _paint.has(cell):
 		return _paint[cell]
-	if _cells[cell] != "rock":
+	if not _cells[cell] in ["rock", "glacier"]:
 		return _cells[cell]
 	return "grass" if under_sky and cell.y + 1 >= grass_from else "sand"

@@ -59,7 +59,7 @@ func test_glide_from_the_bridge_and_from_the_peak() -> void:
 	await _over_the_pond()
 	await _climb_the_back()
 	await _route([Vector3(8.0, 8, -3.5), Vector3(15.5, 8, -3.5)])
-	assert_true(await _glide(Vector3(16.0, 8, -6.4), Vector3(17.5, 4, -13.0)), "to the bell rock")
+	assert_true(await _glide_across(Vector3(16.0, 8, -6.4), Vector3(17.5, 4, -13.0)), "to the bell rock")
 	await _walk_to(Vector3(14.5, 1, -15.8))
 	await _ring("ridge_bell")
 	await _route(
@@ -71,14 +71,14 @@ func test_glide_from_the_bridge_and_from_the_peak() -> void:
 		]
 	)
 	await _walk_to(Vector3(17.0, 4, -14.0))
-	assert_true(await _glide(Vector3(16.4, 4, -17.6), Vector3(15.0, 0, -28.5)), "to the isle")
+	assert_true(await _glide_across(Vector3(16.4, 4, -17.6), Vector3(15.0, 0, -28.5)), "to the isle")
 	await _jump_across(Vector3(11.3, 0, -28.5), Vector3(6.8, 0, -28.5))
 	await _route([Vector3(3.5, 0, -29.0), Vector3(-7.0, 3, -29.0), Vector3(-10.5, 0, -24.0)])
 	await _climb_from_the_foot()
 	await _shove("back_stone", FORWARD, 2, Vector3(0, -0.5, 1.6))
 	await _leap_from("back_stone", Vector3(0.5, 15, -13.0))
 	await _walk_to(Vector3(6.3, 14, -13.5))
-	assert_true(await _glide(Vector3(6.5, 14, -23.4), Vector3(10.5, 4, -32.5)), "to the flag")
+	assert_true(await _glide_across(Vector3(6.5, 14, -23.4), Vector3(10.5, 4, -32.5)), "to the flag")
 	assert_true(await _cleared())
 
 
@@ -99,7 +99,7 @@ func test_the_peak_needs_the_stone() -> void:
 	await _climb_the_back()
 	await _route([Vector3(8.0, 8, -3.5), Vector3(15.5, 8, -3.5)])
 	assert_false(
-		await _glide(Vector3(16.0, 8, -6.4), Vector3(12.5, 5, -30.5)), "the flag is too far"
+		await _glide_across(Vector3(16.0, 8, -6.4), Vector3(12.5, 5, -30.5)), "the flag is too far"
 	)
 
 

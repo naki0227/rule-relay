@@ -96,6 +96,8 @@ class WarpSpec:
 	var partner: String = ""
 	## 転送先が行き止まりの石。箱だけは前進を貸してから転送する。
 	var needs_forward := false
+	## 石（動くブロック）だけを移す。人と生き物が乗っても何も起きない。
+	var blocks_only := false
 
 	func _init(p_key: String, p_cell: Vector3i, p_partner: String = "") -> void:
 		key = p_key

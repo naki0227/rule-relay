@@ -131,7 +131,7 @@ func test_a_dropped_stone_comes_back_through_the_lava() -> void:
 	for i in 16:
 		if stone.global_position.y > 7.0:
 			break
-		await _throw_push("low_stone", RIGHT)
+		await _toss_and_push("low_stone", RIGHT)
 	await wait_physics_frames(200)
 	print("    back at %s" % stone.global_position)
 	assert_eq(stone.cell(), Vector3i(-13, 8, -6), "the lava gave it back")

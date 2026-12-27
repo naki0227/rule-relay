@@ -277,3 +277,97 @@ func _ride_leap(key: String, land: Vector3) -> bool:
 	_me().move_intent = Vector2.ZERO
 	print("    ride leap %s ended at %s" % [key, _me().global_position])
 	return _me().global_position.y > land.y - 0.3 and absf(_me().global_position.x - land.x) < 2.0
+
+
+## 石にくり返しの力を貸し、そばを歩いて付いていき、done(マス) になったら取り戻す（W を貸すと歩けないので使えない）。
+func _drive(key: String, action: RuleAction.Kind, beside: Vector3, done: Callable) -> void:
+	var stone := _block(key)
+	await _walk_to(stone.global_position + beside, 0.4)
+	await _lend(stone, _slot_of(action), REPEAT)
+	for i in 3600:
+		if done.call(stone.cell()) and not stone.is_moving_horizontally():
+			break
+		var flat := _face(stone.global_position + beside)
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.5 else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	assert_true(done.call(stone.cell()), "%s driven to %s" % [key, stone.cell()])
+	await _recall_lent(key, action)
+
+
+## 投げて貸し、離れた所から単発で動かす。
+func _throw_push(key: String, action: RuleAction.Kind, times := 1) -> void:
+	for i in times:
+		await _throw_lend(_block(key), _slot_of(action), SHOT)
+		await _fire(action)
+		await wait_physics_frames(20)
+
+
+## ワープの石へ歩いて乗り、移るのを待つ（出口がふさがっていれば移らず false）。
+func _step_warp(at: Vector3, frames: int = 600) -> bool:
+	var near := false
+	var stood := 0
+	for i in frames:
+		var flat := _face(at)
+		if near and flat.length() > 3.0 or near and absf(_me().global_position.y - at.y) > 3.0:
+			_me().move_intent = Vector2.ZERO
+			await wait_physics_frames(10)
+			return true
+		near = near or flat.length() < 1.2
+		stood = stood + 1 if flat.length() < 0.25 else 0
+		if stood > 90:
+			break
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.2 else Vector2.ZERO
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	return false
+
+
+## グローブで壁を登る。foot まで歩き、toward へ押しつけたまま top の高さまで。着いた高さを返す。
+func _scale(foot: Vector3, toward: Vector3, top: float, frames: int = 900) -> float:
+	await _walk_to(foot, 0.3)
+	for i in frames:
+		_face(foot + toward * 30.0)
+		_me().move_intent = Vector2(0.0, 1.0)
+		await tree.physics_frame
+		if _me().global_position.y >= top:
+			break
+	_me().move_intent = Vector2.ZERO
+	return _me().global_position.y
+
+
+## 縁から to へ向かって歩いて離れ（浮く力があれば滑空し）、足が着くまで進む。着いた所を返す。
+func _glide(to: Vector3, frames: int = 900) -> Vector3:
+	for i in frames:
+		var flat := _face(to)
+		_me().move_intent = Vector2(0.0, 1.0) if flat.length() > 0.3 else Vector2.ZERO
+		await tree.physics_frame
+		if flat.length() < 0.6 and _me().is_on_floor():
+			break
+	_me().move_intent = Vector2.ZERO
+	await wait_physics_frames(5)
+	return _me().global_position
+
+
+## 自分が貸した力だけを取り戻す（石にはじめから付いている力は残る）。
+func _recall_lent(key: String, action: RuleAction.Kind) -> void:
+	for i in 600:
+		if _slot_at_hand(action) >= 0:
+			return
+		if w.is_within_reach(_block(key)):
+			w.interact(_block(key))
+		await tree.physics_frame
+	fail("could not take %s back from %s" % [RuleAction.Kind.keys()[action], key])
+
+
+## かばんの中の力をホットバーの空きへ出す。
+func _to_hotbar(action: RuleAction.Kind) -> void:
+	for v in w.ledger.inventory_vessels(_me().player_id):
+		if w.ledger.token(v.token_id).action == action:
+			assert_true(w.ledger_actions.move_to_hotbar(v.id, _free_slot()), "in hand")
+
+
+## ホットバーの力をかばんへしまう（重い・浮くなど、手にあると自分に効く力を休ませる）。
+func _to_inventory(action: RuleAction.Kind) -> void:
+	var v := w.ledger.hotbar_vessel(_slot_of(action), _me().player_id)
+	assert_true(w.ledger_actions.move_to_inventory(v.id), "in the bag")

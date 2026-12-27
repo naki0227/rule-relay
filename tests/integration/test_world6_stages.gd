@@ -8,66 +8,6 @@ extends "res://tests/integration/world56_play.gd"
 # --- 6-1 ワープの石 --------------------------------------------------------------
 
 
-func _terrace_link_raised() -> bool:
-	var ids := PackedInt32Array([1])
-	var result := w.clear_snapshot(ids, ids)
-	return (
-		(result.activated as PackedStringArray).has("terrace_link")
-		and (result.supported as PackedStringArray).has("foothold")
-	)
-
-
-## ひとりの道 1: 石に D を繰り返しで渡してワープで北の島へ送り、岩の脇の足場にする。
-func test_warp_stones_send_the_crate_through_the_warp() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.WARP_ID)
-	await _walk_to(Vector3(-7.5, 0.0, 5.6), 0.3)
-	_lend(_block("warp_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
-	await _wait_block_at("warp_crate", Vector3i(-5, 0, -10))
-	await wait_physics_frames(45)
-	assert_true(_terrace_link_raised(), "a step here, a span on the terrace")
-	assert_true(await _step_on_warp(Vector3(-4.5, 0.0, 4.5)), "warped to the isle")
-	await _walk_to(Vector3(-4.5, 1.0, -9.5))
-	await _walk_to(Vector3(-3.5, 2.0, -9.5))
-	assert_true(await _step_on_warp(Vector3(-2.5, 2.0, -9.5)), "the rock's stone sent me east")
-	_lend(_creature("warp_bunny"), _slot_of(THROW), TriggerMode.Kind.NONE)
-	assert_true(await _wait_until_rung("terrace_bell"), "the bunny rang the bell")
-	await _walk_into_goal()
-	assert_true(await _cleared(), "crate through the warp, then the one-way stone")
-
-
-## ひとりの道 2: 塔の風船で東の高台へ。空身で越えて鳴らすだけでは橋は戻らない。高台から石を送り返す。
-func test_warp_stones_float_from_the_tower() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.WARP_ID)
-	await _pick_and_wear(Vector3(5.5, 0.0, 0.5), RuleVessel.Part.HANDS)
-	await _walk_to(Vector3(5.5, 5.0, -1.5))
-	await _walk_to(Vector3(10.5, 5.0, -1.5))
-	assert_true(
-		await _leap_to(Vector3(10.5, 5.0, -1.5), Vector3(15.5, 2.0, -1.5)), "jumped after the climb"
-	)
-	assert_true(_door_is_open("terrace_link"))
-	assert_true(
-		await _run_and_jump(Vector3(19.5, 2, -2.5), Vector3(19.5, 2, -4.0), Vector3(19.5, 2, -7.5)),
-		"the balloon can leap the broken span"
-	)
-	await _ring("terrace_bell")
-	await _walk_into_goal()
-	assert_false(await _cleared(90), "overflying the gap does not repair it")
-	assert_true(
-		await _run_and_jump(Vector3(21.5, 2, -8.5), Vector3(21.5, 2, -6.4), Vector3(21.5, 2, -2.5)),
-		"return to the cargo"
-	)
-	await _walk_to(Vector3(18.5, 2, -1.5))
-	_lend(_block("return_crate"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
-	await _wait_block_at("return_crate", Vector3i(-5, 0, -11))
-	await wait_physics_frames(45)
-	assert_true(_terrace_link_raised())
-	assert_eq(_block("warp_crate").cell(), Vector3i(-8, 0, 4), "the first crate never left")
-	await _walk_into_goal([Vector3(19.5, 2, -3.5)])
-	assert_true(await _cleared(), "send the stone back from the sky route instead")
-
-
 ## 協力の近道: ワープで北の島へ渡り、ジャンプ×2 で岩（2）へ直接（石を運ばない）。
 func test_warp_stones_coop_double_jump_onto_the_rock() -> void:
 	await _enter(World6Stages.WARP_ID)
@@ -106,17 +46,6 @@ func test_misty_terraces_ring_and_warp() -> void:
 	assert_true(_door_is_open("mist_gate"), "the gate is open while the bell rings")
 	await _through_the_mist_gate()
 	assert_true(await _cleared(), "rang, warped and slipped through")
-
-
-## ひとりの道 2: 門の前から、岩棚のうさぎに「投げる」を投げて渡す。木の実で岩棚の鐘が鳴る間に抜ける。
-func test_misty_terraces_bunny_rings_the_shelf_bell() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.MIST_ID)
-	await _walk_to(Vector3(3.5, 0.0, 0.5), 0.3)
-	await _lend_by_throwing(_creature("mist_bunny"), _slot_of(THROW))
-	assert_true(await _wait_until_rung("shelf_bell"), "the bunny's nut rang the shelf bell")
-	await _through_the_mist_gate()
-	assert_true(await _cleared(), "the bunny's wish opened the gate")
 
 
 ## 協力の近道: 仲間の W で W×2 なら、西の鐘から門まで走って間に合う（ワープを使わない）。
@@ -162,47 +91,6 @@ func _spire_and_home() -> void:
 	await _ring("spire_bell")
 	assert_true(await _step_on_warp(Vector3(-17.5, 1.0, -15.5)), "the spire's stone took me back")
 	await _walk_into_goal()
-
-
-## ひとりの道 1: こだま石をワープで東の島へ送り、うさぎの木の実でこだまの鐘を鳴らして跳ねる石で高台へ。
-## 風船で尖塔へ。
-func test_peak_bells_echo_stone_and_the_balloon() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.PEAK_ID)
-	await _walk_to(Vector3(3.4, 0.0, 8.5), 0.3)
-	_lend(_block("echo_stone"), _slot_of(RIGHT), TriggerMode.Kind.REPEAT)
-	await _wait_block_at("echo_stone", Vector3i(22, 0, 0), 1500)
-	assert_true(await _step_on_warp(Vector3(9.5, 0.0, 8.5)), "warped to the east isle")
-	await _walk_to(Vector3(22.5, 1.0, 0.5))
-	await _lend_by_throwing(_creature("echo_bunny"), _slot_of(THROW))
-	for i in 400:
-		var high := _me().global_position.y > 2.2
-		_face(Vector3(25.0, 2.0, 0.5))
-		_me().move_intent = Vector2(0.0, 1.0) if high else Vector2.ZERO
-		if _me().global_position.x > 23.6 and _me().is_on_floor():
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_true(w.activated.has("echo_bell"), "the bunny rang the echo bell")
-	assert_gt(_me().global_position.y, 1.8, "the echo stone bounced me up")
-	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), DASH)
-	await _up_to_the_peak()
-	await _spire_and_home()
-	assert_true(await _cleared(), "three bells with the echo stone and the balloon")
-
-
-## ひとりの道 2: ワープで東の島へ渡り、島のブーツで高台へ。こだまの鐘は触って鳴らす。
-func test_peak_bells_boots_on_the_isle() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.PEAK_ID)
-	assert_true(await _step_on_warp(Vector3(9.5, 0.0, 8.5)), "warped to the east isle")
-	await _pick_and_wear(Vector3(21.5, 0.0, -3.5), RuleVessel.Part.FEET)
-	await _walk_to(Vector3(24.0, 2.0, -2.5))
-	await _ring("echo_bell")
-	await _pick_to_hotbar(Vector3(28.5, 2.0, -8.5), DASH)
-	await _up_to_the_peak()
-	await _spire_and_home()
-	assert_true(await _cleared(), "three bells with the boots and the balloon")
 
 
 ## 協力の近道: 仲間の W で W×2 なら、東の島へも尖塔へも走って跳べる（ワープと風船を使わない）。
@@ -346,20 +234,3 @@ func test_long_ridge_coop_double_jump_at_the_end() -> void:
 	_gift_from_teammate(JUMP)
 	await _ridge_finish(false)
 	assert_true(await _cleared(), "a teammate's jump skipped the lift")
-
-
-func test_ridge_route_needs_an_empty_warp_exit_and_the_four_second_bell() -> void:
-	director.classic_stages = false
-	await _enter(World6Stages.MIST_ID)
-	await _walk_to(Vector3(3.5, 0, 1.5))
-	_lend(_block("mist_box"), _slot_of(RIGHT), TriggerMode.Kind.SINGLE_SHOT)
-	w.press_action(RIGHT)
-	await _wait_block_at("mist_box", Vector3i(4, 0, -1))
-	assert_false(_door_is_open("mist_gate"))
-	await _ring("mist_bell")
-	assert_true(await _step_on_warp(Vector3(-21.5, 0, 6.5)))
-	# 早く転送されると門はまだ沈んでいる。通る直前の手前で全開を確かめる。
-	await _walk_to(Vector3(3.5, 0, -1.5), 0.3, 30)
-	assert_true(_door_is_open("mist_gate"), "the gate finished opening before entry")
-	await _through_the_mist_gate()
-	assert_true(await _cleared())

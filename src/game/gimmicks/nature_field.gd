@@ -26,8 +26,10 @@ func advance(delta: float) -> void:
 
 
 ## p で吹いている風の速さ（m/秒。重なっていれば足す）。
+## 足が床すれすれ（床の高さより 1 mm 下など）でも、床の上に吹く風が途切れないよう、少し上で調べる。
 func wind_at(p: Vector3) -> Vector3:
 	var total := Vector3.ZERO
+	p.y += 0.05
 	for spec in layout.winds:
 		if spec.is_blowing(clock) and spec.area().has_point(p):
 			total += spec.velocity()

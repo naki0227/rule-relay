@@ -157,3 +157,35 @@ func test_an_updraft_lifts_the_light_and_not_the_heavy() -> void:
 	world.player.global_position = Vector3(3.0, 3.0, 2.9)
 	await wait_physics_frames(90)
 	assert_almost(world.player.global_position.y, 0.0, 0.05, "falls outside the wind")
+
+
+## 天井の低い所へ風で運ばれても、石も人も天井の上へは出ない（登る力を貸した石も、天井で止まる）。
+func test_the_wind_under_a_roof_never_puts_anything_on_top() -> void:
+	world.queue_free()
+	world = GameWorld.new()
+	tree.root.add_child(world)
+	(
+		world
+		. build_terrain(
+			[
+				[Vector3i(-6, -1, -3), Vector3i(6, -1, 3), "grass"],
+				[Vector3i(4, 0, -1), Vector3i(4, 3, 1), "rock"],
+				[Vector3i(0, 2, -1), Vector3i(3, 3, 1), "rock"],
+			]
+		)
+	)
+	world.terrain.solid = true
+	NatureBuilder.build(world, layout)
+	world.spawn_player(Vector3(-4.5, 0.0, 1.5))
+	var block := world.add_block(Vector3i(-1, 0, 0))
+	world.ledger.place_on_entity(
+		RuleAction.Kind.CLIMB, false, block.entity_id, TriggerMode.Kind.REPEAT
+	)
+	var highest := 0.0
+	for i in 480:
+		await tree.physics_frame
+		highest = maxf(highest, block.global_position.y)
+	assert_gt(block.global_position.x, 2.0, "blown in under the roof")
+	assert_lt(highest, 2.0, "the stone stays under the roof")
+	assert_lt(world.player.global_position.y, 0.5, "so does the player")
+	assert_gt(world.player.global_position.x, 0.0, "blown in too")

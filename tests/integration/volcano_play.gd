@@ -51,7 +51,7 @@ func _unbag(action: RuleAction.Kind) -> void:
 
 
 ## edge から走って跳び、land の真上まで空中を進んで降りる（浮く・追い風）。立てた高さが land と同じなら true。
-func _glide(edge: Vector3, land: Vector3, frames := 900) -> bool:
+func _glide_across(edge: Vector3, land: Vector3, frames := 900) -> bool:
 	if not get_failures().is_empty():
 		return false
 	await _walk_to(edge, 0.3)
@@ -75,7 +75,7 @@ func _glide(edge: Vector3, land: Vector3, frames := 900) -> bool:
 
 
 ## 遠くの石に移動を投げ渡し、1 マス動かす。
-func _throw_push(key: String, action: RuleAction.Kind) -> void:
+func _toss_and_push(key: String, action: RuleAction.Kind) -> void:
 	await _throw_lend(_block(key), _slot_of(action), SHOT)
 	w.press_action(action)
 	await wait_physics_frames(45)
