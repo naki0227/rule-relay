@@ -11,6 +11,8 @@ const SHELF := 4
 const HALL := 8
 const RIDGE := 16
 const FLAG := 18
+## 出発点の丘。
+const HILL := 10
 
 const GUIDE := "鐘を鳴らす前に架かっていたものを、よく見ておこう"
 
@@ -26,13 +28,14 @@ func _build(stage: StageDef) -> void:
 	m.grass_from = SHELF
 	_ridge()
 	_foot()
+	_lookout()
 	_south_path()
 	_bell_hall()
 	_inner_stairs()
 	_east()
 	_mechanisms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(1.5, 0, 19.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(1.5, HILL, 36.5))
 	stage.checkpoints = [
 		Vector3(-23.5, HALL, 2.5),
 		Vector3(-4.5, RIDGE, -5.5),
@@ -89,6 +92,15 @@ func _foot() -> void:
 	m.fill(0, 6, 5, 8, 8, 7, "rock")
 
 
+## 出発点の丘。尾根の橋と、その先の旗が正面に見える。尾根へは遠く、石を持って来ても届かない。
+func _lookout() -> void:
+	m.column(1, 36, 7, -2, HILL - 1)
+	m.column(8, 33, 4, -2, SHELF + 2)
+	m.column(-6, 34, 4, -2, SHELF + 1)
+	m.column(1, 24, 6, -2, -1)
+	m.stairs(Vector2i(-1, 23), Vector2i(0, 1), 5, 0, HILL, 1)
+
+
 ## 南の面を西へ上がる道。途中の岩棚（4）に、溝をのぞく窓。
 func _south_path() -> void:
 	m.carve(-25, 0, 2, -1, 40, 6)
@@ -129,7 +141,8 @@ func _east() -> void:
 	# 尾根のふちの高い岩。段（18）の外を回り込めない
 	for x in range(9, 29):
 		var fold := posmod(floori(x / 2.0) * 37, 5)
-		m.fill(x, RIDGE, 2, x, RIDGE + 3 + fold / 2, 3, "rock")
+		# 旗のわきだけは、段と同じ高さまで（出発点の丘から旗が見える）
+		m.fill(x, RIDGE, 2, x, FLAG - 1 if x > 17 else RIDGE + 3 + fold / 2, 3, "rock")
 		m.fill(x, RIDGE, -9, x, RIDGE + 4 + fold / 2, -7, "rock")
 	m.carve(9, RIDGE, -6, 17, 40, 1)
 	m.fill(18, RIDGE, -7, 26, FLAG - 1, 1, "rock")
