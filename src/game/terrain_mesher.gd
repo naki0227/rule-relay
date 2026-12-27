@@ -156,8 +156,9 @@ static func build_chunk(
 	return _to_mesh(sink)
 
 
-## 大きさ size の、草をかぶった岩の柱（最小の角が原点。brick なら石積み）。style はそのワールドの色（無ければ草原）。
-static func build_box(size: Vector3i, style: BiomeStyle = null, brick := false) -> ArrayMesh:
+## 大きさ size の、草をかぶった岩の柱（最小の角が原点。whole を渡すと、中まで同じその種類 = 石積み・鉄骨など）。
+## style はそのワールドの色（無ければ草原）。
+static func build_box(size: Vector3i, style: BiomeStyle = null, whole := "") -> ArrayMesh:
 	var ctx := Context.new()
 	if style != null:
 		ctx.style_at = func(_c: Vector3i) -> BiomeStyle: return style
@@ -165,7 +166,7 @@ static func build_box(size: Vector3i, style: BiomeStyle = null, brick := false) 
 		for y in size.y:
 			for z in size.z:
 				var kind := "grass" if y == size.y - 1 else "rock"
-				ctx.cells[Vector3i(x, y, z)] = "brick" if brick else kind
+				ctx.cells[Vector3i(x, y, z)] = kind if whole == "" else whole
 	var surface: Array[Vector3i] = []
 	surface.assign(ctx.cells.keys())
 	return build_chunk(ctx, [], surface, [])
@@ -243,6 +244,9 @@ static func _add_face(
 ) -> void:
 	if BrickMesher.KINDS.has(String(kinds[cell])):
 		BrickMesher.add_face(ctx, cell, n, String(kinds[cell]), sink)
+		return
+	if GlassMesher.KINDS.has(String(kinds[cell])):
+		GlassMesher.add_face(ctx, cell, n, String(kinds[cell]), sink)
 		return
 	# 面の上の2軸（正の向き）。x 向きの面は z と y、y 向きは x と z、z 向きは x と y
 	var u := Vector3i(0, 0, 1) if n.x != 0 else Vector3i(1, 0, 0)
@@ -573,7 +577,7 @@ static func _shade(
 static func _add_edge_details(ctx: Context, cell: Vector3i, sink: Sink) -> void:
 	if ctx.solid(cell + Vector3i.UP) or ctx.fixed.has(cell):
 		return
-	if BrickMesher.KINDS.has(String(ctx.cells[cell])):
+	if BrickMesher.KINDS.has(String(ctx.cells[cell])) or GlassMesher.KINDS.has(ctx.cells[cell]):
 		return
 	var style := ctx.style(cell)
 	if style.edge_detail <= 0.0:

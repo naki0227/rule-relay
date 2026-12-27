@@ -7,8 +7,10 @@ extends RefCounted
 ## 掘るときに「空まで」を表す高さ。
 const SKY := 60
 
-## 上面も側面も断面も、同じ素材のまま見せる種類（巨木・葉・石積み・屋根）。ほかの岩は上面だけ草や砂になる。
-const WHOLE: Array[String] = ["wood", "leaf", "brick", "slate", "frost", "timber"]
+## 上面も側面も断面も、同じ素材のまま見せる種類（巨木・葉・石積み・屋根・温室のガラスと鉄骨）。ほかの岩は上面だけ草や砂になる。
+const WHOLE: Array[String] = [
+	"wood", "leaf", "brick", "slate", "frost", "timber", "pane", "iron", "tile", "terra", "soil"
+]
 
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。
 var grass_from := 0
@@ -322,6 +324,16 @@ func eaves(area: Rect2i, top: int, y0: int, y1: int, depth := 1, kind := "rock")
 							rim[Vector2i(x + a, z + b)] = true
 		for at in rim:
 			fill(at.x, y0, at.y, at.x, y1, at.y, kind)
+
+
+## 箱の中の岩（"rock"）だけを、kind に取り替える（stairs など、岩で積む部品のあとに呼ぶ）。
+func dress(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, kind: String) -> void:
+	for x in range(x0, x1 + 1):
+		for y in range(y0, y1 + 1):
+			for z in range(z0, z1 + 1):
+				var cell := Vector3i(x, y, z)
+				if _cells.get(cell, "") == "rock":
+					_cells[cell] = kind
 
 
 func solid(cell: Vector3i) -> bool:

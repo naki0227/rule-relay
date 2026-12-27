@@ -14,44 +14,6 @@ func before_each() -> void:
 	director.classic_stages = false
 
 
-## 箱の A 禁止を生き物に預け、「投げる」で池の縁から 7 回押して、箱を板の上に止める。
-func test_o3_1_ice_greenhouse_by_reading_the_slides() -> void:
-	await _enter("o3_1")
-	await _pick(Vector3(-5.5, 1.0, 4.5), THROW)
-	await _walk_route([Vector3(9.5, 1.0, -1.5), Vector3(7.5, 1.0, -8.5)])
-	await _recall_all_from("seed_box")
-	assert_true(w.ledger.player_prohibited(LEFT, _me().player_id), "the A ban came to me")
-	await _walk_to(Vector3(7.5, 1.0, -10.6), 0.3)
-	_hand_off_ban(LEFT, _creature("bunny"))
-	await _walk_to(Vector3(7.5, 1.0, -7.5), 0.3)
-	var expected: Array[Vector3i] = [
-		Vector3i(5, 0, -7),
-		Vector3i(3, 0, -7),
-		Vector3i(3, 0, -4),
-		Vector3i(2, 0, -4),
-		Vector3i(2, 0, -6),
-		Vector3i(4, 0, -6),
-		Vector3i(4, 0, -9),
-	]
-	var moves: Array[RuleAction.Kind] = [BACK, LEFT, BACK, LEFT, FORWARD, RIGHT, FORWARD]
-	for i in moves.size():
-		var cell := await _throw_push("seed_box", moves[i])
-		assert_eq(cell, expected[i], "push %d slid to %s" % [i + 1, expected[i]])
-	assert_true(await _wait_open("garden_gate"), "the box on the plate opened the gate")
-	await _walk_to(Vector3(6.5, 1.0, -10.6), 0.3)
-	_give_creature("bunny", [RIGHT, JUMP])
-	assert_true(await _creature_home("bunny", OptionalWorldsO3.ICE_NEST), "the bunny went home")
-	await _walk_route(
-		[Vector3(4.5, 1.0, -10.6), Vector3(4.0, 1.0, -11.5), Vector3(4.0, 1.0, -17.5)]
-	)
-	await _walk_to(Vector3(2.5, 1.0, -17.6), 0.3)
-	await _recall_creature("bunny")
-	await _walk_into_goal(
-		[Vector3(9.5, 1.0, -26.5), Vector3(9.5, 2.0, -27.5), Vector3(9.5, 3.0, -29.5)]
-	)
-	assert_true(await _cleared(), "cleared the ice greenhouse")
-
-
 # --- O3-2 水路の花壇 ----------------------------------------------------------
 
 

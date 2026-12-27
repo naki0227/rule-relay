@@ -91,6 +91,8 @@ func _add_batch(key: String, placements: Array) -> void:
 	var view := MultiMeshInstance3D.new()
 	view.name = key
 	view.multimesh = batch
+	if key.begins_with("pane"):
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
 
 
@@ -137,6 +139,20 @@ static func _mesh(key: String) -> Mesh:
 			return _shine(BoxMesh.new(), Color("#48a98c"), 0.7)
 		"halo":
 			return _halo()
+		"frame":
+			return _box(Color("#f4f1e2"))
+		"pane":
+			return _pane(Color(0.72, 0.95, 0.88, 0.2))
+		"giant_leaf":
+			var blade := SphereMesh.new()
+			blade.radius = 0.5
+			blade.height = 1.0
+			blade.radial_segments = 8
+			blade.rings = 4
+			blade.material = (_box(Color("#4f9a4a")) as BoxMesh).material
+			return blade
+		"pane_night":
+			return _pane(Color(0.42, 0.55, 0.95, 0.2))
 		"icicle":
 			var ice := CylinderMesh.new()
 			ice.radial_segments = 7
@@ -220,6 +236,18 @@ static func _halo() -> Mesh:
 	var plate := QuadMesh.new()
 	plate.material = material
 	return plate
+
+
+## 温室のおおいのガラス。向こうの空が透ける（Glasshouse が並べる）。
+static func _pane(tint: Color) -> Mesh:
+	var box := BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 0.12
+	material.metallic_specular = 0.8
+	box.material = material
+	return box
 
 
 static func _box(tint: Color) -> Mesh:
