@@ -65,9 +65,9 @@ func test_use_the_terrace_launcher_and_keep_the_nut() -> void:
 	await _throw_lend(launcher, _slot_of(RIGHT), SHOT)
 	w.press_action(RIGHT)
 	await wait_physics_frames(90)
-	assert_eq(launcher.cell(), Vector3i(13, 7, -28), "slid into line")
+	assert_eq(launcher.cell(), Vector3i(12, 7, -28), "slid into line")
 	await _throw_lend(launcher, _slot_of(THROW), REPEAT)
-	assert_true(await _wait_until_rung("nut_bell"), "the launcher rang the bell")
+	assert_true(await _wait_until_rung("stack_bell"), "the launcher rang the bell")
 	await _cross_to_the_terrace()
 	await _walk_to(_creature(KIT).global_position + Vector3(1.4, 0, 0), 0.5)
 	await _give_creature(KIT, [_slot_of(RIGHT)])
@@ -75,11 +75,11 @@ func test_use_the_terrace_launcher_and_keep_the_nut() -> void:
 	await _route([Vector3(3.5, 6, -24.5), Vector3(5.5, 7, -24.6)])
 	await _recall_creature(KIT)
 	await _route([Vector3(3.5, 6, -24.5), Vector3(5.5, 7, -24.5), Vector3(7.5, 8, -24.6)])
-	await _walk_to(Vector3(11.2, 7, -26.5))
+	await _route([Vector3(9.4, 7, -24.6), Vector3(9.4, 7, -26.0)])
 	await _press_reach(launcher)
 	await _route(
 		[
-			Vector3(9.0, 7, -26.2),
+			Vector3(9.4, 7, -24.6),
 			Vector3(8.4, 8, -24.6),
 			Vector3(6.9, 8, -24.6),
 			Vector3(5.5, 7, -24.5),
@@ -90,10 +90,57 @@ func test_use_the_terrace_launcher_and_keep_the_nut() -> void:
 	await _home_to_the_flag()
 
 
-## 台に貸した力を F で全部取り戻す。
+## 寄せないまま「投げる」を発射台へ渡しても詰まない。玉は戻しの鐘に当たり、台が海へ落ちて、力が全部戻る。
+func test_a_throw_wasted_on_the_launcher_comes_back() -> void:
+	await _up_to_the_window()
+	var launcher := _block("terrace_launcher")
+	await _throw_lend(launcher, _slot_of(JUMP), REPEAT)
+	await _throw_lend(launcher, _slot_of(THROW), REPEAT)
+	assert_false(_me().can(THROW), "the throw is gone")
+	assert_true(await _wait_until_rung("return_bell"), "the ball hit the bell right in front")
+	for i in 600:
+		if _me().can(THROW):
+			break
+		await tree.physics_frame
+	assert_true(_me().can(THROW) and _me().can(JUMP), "both came back")
+	await wait_physics_frames(600)
+	assert_eq(launcher.cell(), Vector3i(11, 7, -28), "the launcher is where it was")
+	assert_false(_door_closed("sea_bridge"), "and the sea is still open")
+	await _throw_lend(launcher, _slot_of(RIGHT), SHOT)
+	w.press_action(RIGHT)
+	await wait_physics_frames(90)
+	await _throw_lend(launcher, _slot_of(THROW), REPEAT)
+	assert_true(await _wait_until_rung("stack_bell"), "the same launcher still works")
+	await _cross_to_the_terrace()
+
+
+## 跳ぶ力も投げる力も発射台に預けて橋を渡っても詰まない。岩こぶの子どもには、下の平らな道から手が届く。
+func test_the_jump_of_the_kit_is_in_reach_from_the_flat_path() -> void:
+	await _up_to_the_window()
+	await _throw_lend(_creature(KIT), _slot_of(LEFT), TriggerMode.Kind.NONE)
+	assert_true(await _wait_wish(KIT))
+	var launcher := _block("terrace_launcher")
+	await _throw_lend(launcher, _slot_of(RIGHT), SHOT)
+	w.press_action(RIGHT)
+	await wait_physics_frames(90)
+	await _throw_lend(launcher, _slot_of(JUMP), SHOT)
+	await _throw_lend(launcher, _slot_of(THROW), REPEAT)
+	assert_true(await _wait_until_rung("stack_bell"), "the launcher rang the bell")
+	await _cross_to_the_terrace()
+	assert_false(_me().can(JUMP) or _me().can(THROW), "nothing left to climb with")
+	await _route([Vector3(2.0, 5, -22.5), Vector3(7.5, 5, -22.5)])
+	await _recall_creature(KIT)
+	assert_true(_me().can(JUMP), "the jump of the kit is mine now")
+	await _route([Vector3(2.0, 5, -22.5), Vector3(2.4, 5, -24.4), Vector3(5.5, 7, -24.4)])
+	await _route([Vector3(7.5, 8, -24.5), Vector3(9.4, 7, -24.6), Vector3(9.4, 7, -26.0)])
+	await _press_reach(launcher)
+	assert_true(_me().can(THROW))
+
+
+## 台に貸した力を F で取り戻す（鐘の音で動く力は、台に付いたまま）。
 func _press_reach(stone: RuleBlock) -> void:
 	for i in 120:
-		if w.ledger.tokens_on(stone.entity_id).is_empty():
+		if _me().can(THROW):
 			return
 		if w.is_within_reach(stone):
 			w.interact(stone)
@@ -112,3 +159,13 @@ func test_the_sea_and_the_sunken_steps_cannot_be_jumped() -> void:
 	w.press_action(JUMP)
 	assert_false(await _try_walk_to(Vector3(0.5, 5, -23.0), 0.5, 240), "the sea is too wide")
 	assert_false(_door_closed("sea_bridge"))
+
+
+## 関所: 向こうの島の上の発射台は、橋を渡る前には狙えない（投げたメダルはひさしに当たって戻る）。
+func test_the_top_launcher_is_out_of_sight_from_the_window() -> void:
+	await _up_to_the_window()
+	assert_true(w.ledger.tokens_on(_block("launcher").entity_id).is_empty())
+	await _throw_lend(_block("launcher"), _slot_of(RIGHT), SHOT)
+	await wait_physics_frames(60)
+	assert_true(w.ledger.tokens_on(_block("launcher").entity_id).is_empty(), "nothing arrived")
+	assert_true(_me().can(RIGHT), "and the ability came back")

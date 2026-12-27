@@ -39,7 +39,15 @@ func _back_to_the_bell() -> void:
 	await _ring_time_bell()
 
 
+## 戸の奥の敷居から、底の無い割れ目を跳び越える。
+func _over_the_crack() -> void:
+	await _walk_to(Vector3(-16.4, 1, -5.45), 0.2)
+	await wait_physics_frames(20)
+	await _jump_across(Vector3(-16.4, 1, -5.45), Vector3(-19.6, 1, -5.6))
+
+
 func _up_the_north_west_and_over_to_the_flag() -> void:
+	await _over_the_crack()
 	await _route([Vector3(-26, 4, -7), Vector3(-26, 12, -25.5), Vector3(-15, 16, -25.5)])
 	await _route([Vector3(-15, 16, -20.0), Vector3(-9.8, 16, -20.0)])
 	await _ring("island_bell")
@@ -65,13 +73,43 @@ func test_leave_the_stone_pushing_at_the_door() -> void:
 	await _up_the_north_west_and_over_to_the_flag()
 
 
+## 石を戸の奥へ入れて、上の台地から谷へ飛び降りてしまっても詰まない。石は敷居で止まり、閉じた戸の外から
+## 押せば割れ目へ落ちて、元の台地へ戻る。
+func test_the_stone_left_behind_the_door_comes_home() -> void:
+	await _fetch_the_stone()
+	await _move_to(LEFT, Vector3(0, -0.5, 1.5), func(at: Vector3i) -> bool: return at.x == -13)
+	await _move_to(FORWARD, Vector3(1.5, -0.5, 0), func(at: Vector3i) -> bool: return at.z == -7)
+	await _move_to(LEFT, Vector3(0.5, -0.5, 1.5), func(at: Vector3i) -> bool: return at.x == -15)
+	await _lend(_block(STONE), _slot_of(LEFT), REPEAT)
+	await _back_to_the_bell()
+	await wait_physics_frames(60 * 16)
+	await _route([Vector3(8, 8, 8), Vector3(2.5, 0, 4.2), Vector3(-3.4, 0, 3.8)])
+	await _route([Vector3(-9, 0, 0), Vector3(-13.5, 0, -5.6)])
+	await _recall_all_from(STONE)
+	await _walk_to(Vector3(-15.5, 0, -5.45), 0.3)
+	await _hop_block(STONE, LEFT)
+	assert_eq(_block(STONE).cell(), Vector3i(-17, 1, -7), "the stone sits on the sill")
+	await _route([Vector3(-16.4, 1, -5.45)])
+	assert_true(await _wait_door("west_door", false))
+	await _over_the_crack()
+	assert_true(await _wait_door("west_door", true), "the door shut behind us")
+	await _route([Vector3(-26, 4, -7), Vector3(-26, 12, -25.5), Vector3(-15, 16, -25.5)])
+	await _route([Vector3(-15, 16, -18), Vector3(-19.5, 16, -10), Vector3(-19.5, 0, -2.5)])
+	await _route([Vector3(-13.5, 0, -3.5), Vector3(-14.4, 0, -6.5)])
+	await _push_block(STONE, LEFT)
+	await wait_physics_frames(180)
+	assert_eq(_block(STONE).cell(), Vector3i(16, 8, -13), "the stone is home again")
+	assert_true(w.ledger.tokens_on(_block(STONE).entity_id).is_empty())
+	assert_true(_me().can(LEFT) and _me().can(JUMP), "and nothing is lost")
+
+
 ## 石をせり上がる壁の上に置き、低い道を開けたまま、戸が沈んでいるうちに走り込む。
 func test_hold_the_wall_down_and_run() -> void:
 	await _fetch_the_stone()
 	await _move_to(LEFT, Vector3(0, -0.5, 1.5), func(at: Vector3i) -> bool: return at.x == -6)
 	await _back_to_the_bell()
 	await _route([Vector3(8, 8, 8), Vector3(2.5, 0, 4.2), Vector3(-3.4, 0, 3.8)])
-	await _route([Vector3(-9, 0, 0), Vector3(-13.5, 0, -6.6), Vector3(-18, 1, -6.8)])
+	await _route([Vector3(-9, 0, 0), Vector3(-13.5, 0, -6.6), Vector3(-16.4, 1, -6.6)])
 	assert_false(_door_closed("west_wall"), "the stone kept the wall down")
 	await _up_the_north_west_and_over_to_the_flag()
 

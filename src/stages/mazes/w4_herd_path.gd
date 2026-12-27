@@ -27,6 +27,7 @@ func _build(stage: StageDef) -> void:
 	_trunk()
 	_bog(stage)
 	_cave()
+	_root_cell()
 	_crag()
 	_dead_trees()
 	_herd(stage)
@@ -91,10 +92,17 @@ func _cave() -> void:
 	m.carve(-2, 3, 5, 1, 6, 8)
 	m.carve(-3, 0, 16, 2, MazeKit.SKY, 21)
 	m.fill(-3, 0, 16, 2, 0, 19)
+	# 門の前まで、段の無い低い道。跳べなくなっても、段の上で待つ子羊や石に手が届く
+	m.carve(-3, 0, 18, -2, 0, 19)
 	m.carve(-15, 0, 20, -4, 3, 22)
 	m.shaft(-13, 21, 2, 0, MazeKit.SKY)
 	# 裂け目をまたぐ根
 	m.fill(-5, BOG - 1, 18, 4, BOG - 1, 19, "wood")
+
+
+## ふもとの岩の小部屋。天びんの前を一度でも誰かが通ると戸が開いたままになり、奥の石から天びんの前へ戻れる。
+func _root_cell() -> void:
+	m.carve(7, 0, 21, 8, 3, 26)
 
 
 func _crag() -> void:
@@ -107,7 +115,8 @@ func _crag() -> void:
 func _dead_trees() -> void:
 	for tree: Array in [[11, 20, 14, 1], [-17, -16, 13, -1], [16, -17, 12, 1], [-12, 18, 9, -1]]:
 		for h: int in tree[2]:
-			var lean := roundi(sin(h * 0.45) * 1.6) * int(tree[3])
+			# 根もとの 5 段は真っすぐ（段になると、石が枝の上まで跳ね上がって取り戻せなくなる）
+			var lean := roundi(sin(h * 0.45) * 1.6) * int(tree[3]) if h > 4 else 0
 			m.column(tree[0] + lean, tree[1], 2 if h < 5 else 1, BOG + h, BOG + h, "wood")
 			if h == tree[2] - 5 or h == tree[2] - 2:
 				var side: int = tree[3] * (1 if h % 2 == 0 else -1)
@@ -131,6 +140,7 @@ func _herd(stage: StageDef) -> void:
 		var lamb := CampaignKit.wish_creature(
 			stage, key, spots[key], Creature.MODEL_WISH, [RuleAction.Kind.JUMP]
 		)
+		lamb.single_jump_only = true  # 自分のジャンプを重ねて渡して、手が尽きないように
 		lamb.nest_offset = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)][wishes.size()]
 		lamb.wish_text = "みんなで天びんに乗りたい"
 		wishes[key] = nest
@@ -150,5 +160,15 @@ func _mechanisms(stage: StageDef) -> void:
 	MazeKit.pillar(
 		stage, "cave_gate", Vector3i(-2, 1, 13), Vector3i(4, 4, 1), ["outer_plate", "inner_plate"]
 	)
+	# 子羊を先に行かせて、自分だけ跳べずにふもとに残っても、座った子羊の所へ戻れる
+	VariantKit.plate(stage, "scale_step", Vector3i(-3, SCALE, 2), 1, Vector2i(1, 3))
+	var root_door := MazeKit.pillar(
+		stage, "root_door", Vector3i(7, 0, 24), Vector3i(2, 4, 1), ["scale_step"]
+	)
+	root_door.mode = MechanismSpecs.DoorMode.LATCH
+	stage.mechanisms.warps = [
+		MechanismSpecs.WarpSpec.new("root_stone", Vector3i(8, 0, 21), "scale_stone"),
+		MechanismSpecs.WarpSpec.new("scale_stone", Vector3i(-7, SCALE, 2)),
+	]
 	MazeKit.riser(stage, "islet_root", Vector3i(10, 6, -1), Vector3i(4, 3, 3), ["inner_plate"])
 	MazeKit.riser(stage, "herd_bridge", Vector3i(-20, 9, 0), Vector3i(11, 3, 3), ["scale_plate"])
