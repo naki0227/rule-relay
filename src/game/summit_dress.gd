@@ -18,7 +18,6 @@ const MOST_TREES := 30
 const MOST_ICICLES := 170
 const MOST_PUFFS := 110
 ## 人や仕掛けから離す距離（m）
-const CLEAR := 2.6
 
 
 static func build(sc: BiomeScenery, world: GameWorld, def: StageDef, style: BiomeStyle) -> void:
@@ -104,9 +103,18 @@ static func _crags(
 
 ## 人が来る所（チェックポイント・鐘・石・仕掛けのある上面）か。当たり判定の無い木を、通り道に立てない。
 static func _in_use(region: Array[Vector2i], y: float, busy: Array) -> bool:
-	return busy.any(
-		func(p: Vector3) -> bool:
-			return absf(p.y - y) < 2.5 and region.has(Vector2i(floori(p.x), floori(p.z)))
+	return region.any(
+		func(cell: Vector2i) -> bool:
+			var at := Vector3(cell.x + 0.5, y, cell.y + 0.5)
+			return busy.any(
+				func(p: Variant) -> bool:
+					if p is AABB:
+						return (p as AABB).has_point(at + Vector3.UP * 0.2)
+					var spot := p as Vector3
+					return (
+						absf(spot.y - y) < 2.5 and Vector2i(floori(spot.x), floori(spot.z)) == cell
+					)
+			)
 	)
 
 
@@ -125,7 +133,7 @@ static func _pick_spots(
 		var at := Vector3(cell.x + 0.5, y, cell.y + 0.5)
 		if picked.any(func(p: Vector3) -> bool: return p.distance_to(at) < 1.9):
 			continue
-		if busy.any(func(p: Vector3) -> bool: return p.distance_to(at) < CLEAR):
+		if BiomePlayDecor._near_busy(at, busy):
 			continue
 		picked.append(at)
 		result.append(at)
