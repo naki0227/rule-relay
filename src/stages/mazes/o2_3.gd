@@ -32,7 +32,9 @@ func _build(stage: StageDef) -> void:
 	_star_trail()
 	_mechanisms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(17.5, RIM, 7.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(17.5, RIM, 10.5))
+	# 北西を向いて始める。左に星の島と旗、右に星の並び
+	stage.first_look = Vector3(-44.0, RIM, -18.0)
 	stage.checkpoints = [Vector3(-17.5, RIM, 0.5)]
 	stage.clear_condition = CampaignKit.clear_with(
 		AABB(Vector3(-46, STAR - 0.1, -2), Vector3(4, 3, 4)),
@@ -110,7 +112,7 @@ func _outer_stairs() -> void:
 			m.fill(x, base + i - 1, z, x + 1, base + i, z, "moon")
 		var turn := -5 if north else 6
 		m.fill(16, base + 6, turn, 20, base + 7, turn + 2, "nightslate")
-	m.fill(11, RIM - 2, 6, 20, RIM - 1, 8, "nightslate")
+	m.fill(11, RIM - 2, 6, 20, RIM - 1, 11, "nightslate")
 	m.fill(18, FLOOR - 2, -5, 18, RIM - 9, -5, "brass")
 	m.fill(18, FLOOR, 8, 18, RIM - 1, 8, "brass")
 

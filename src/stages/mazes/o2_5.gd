@@ -6,10 +6,11 @@ extends RefCounted
 ## 錨の箱から重いを抜くと、箱も渦に流されて、北のかごの板に乗る。
 ## 高い所から目の灯台へは飛びこめない。低い島まで流されてから、薄い幕をダッシュで抜ける。
 ##
-## 段: 16 = 東（出発）、12 = 北と灯台の上、8 = 西、6 = 南、2 = 灯台の足もと。
+## 段: 8 = 東の島の下の回廊（出発）、16 = 東、12 = 北と灯台の上、8 = 西、6 = 南、2 = 灯台の足もと。
 
 const EAST := 16
 const NORTH := 12
+const UNDER := 8
 const WEST := 8
 const SOUTH := 6
 const EYE := 2
@@ -29,13 +30,14 @@ static func build(stage: StageDef) -> void:
 func _build(stage: StageDef) -> void:
 	MazeKit.clear(stage, [RuleAction.Kind.FORWARD, RuleAction.Kind.RIGHT, RuleAction.Kind.JUMP])
 	_arms()
+	_under_east()
 	_bridge()
 	_east_and_north()
 	_west_and_south()
 	_lighthouse()
 	_mechanisms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(16.0, EAST, 19.0))
+	stage.spawn_points = CampaignKit.spawns(Vector3(15.5, UNDER, 19.5))
 	stage.checkpoints = [
 		Vector3(2.5, NORTH, -20.5), Vector3(-20.5, WEST, 4.5), Vector3(4.5, SOUTH, 18.5)
 	]
@@ -76,10 +78,32 @@ func _arc(from: float, to: float, near: float, far: float, y: int, crest: int) -
 
 
 func _arms() -> void:
-	_arc(-24.0, 58.0, 20.0, 29.0, EAST, 8)
+	_arc(-24.0, 44.0, 20.0, 29.0, EAST, 8)
 	_arc(-118.0, -62.0, 18.0, 27.0, NORTH, 0)
 	_arc(152.0, 212.0, 16.0, 25.0, WEST, 8)
 	_arc(62.0, 126.0, 14.0, 22.0, SOUTH, -7)
+
+
+## 東の島の下にもう 1 層、弓なりの回廊。海側の柱が上の島を支え、まんなかの階段が上の島の床へ抜ける。
+func _under_east() -> void:
+	for x in range(8, 30):
+		for z in range(-12, 28):
+			var spot := Vector2(x, z)
+			var turn := rad_to_deg(spot.angle())
+			if turn < -14.0 or turn > 58.0 or spot.length() < 19.0 or spot.length() > 28.0:
+				continue
+			m.carve(x, UNDER, z, x, EAST - 3, z)
+			m.fill(x, UNDER - 2, z, x, UNDER - 1, z, "moon")
+	for turn: float in [-10.0, 6.0, 22.0, 38.0, 54.0]:
+		var foot := Vector2.from_angle(deg_to_rad(turn)) * 26.5
+		var x := roundi(foot.x)
+		var z := roundi(foot.y)
+		m.fill(x, UNDER, z, x, EAST - 3, z, "brass")
+		m.fill(x, UNDER - 5, z, x, UNDER - 3, z, "nightslate")
+	# 階段（北へ登る）と、床の抜け穴
+	m.carve(24, EAST - 2, 4, 25, EAST - 1, 9)
+	for i in 8:
+		m.fill(24, UNDER, 11 - i, 25, UNDER + i, 11 - i, "nightslate")
 
 
 ## 東から北への、幅 1 の橋。外へはじく強い風が吹く。
@@ -128,6 +152,9 @@ func _lighthouse() -> void:
 	m.column(0, 0, 2, EYE, LAMP - 1, "enamel")
 	m.spiral(Vector2i(0, 0), Vector2(2.5, 6.9), 112.0, 36.0, Vector2i(EYE + 1, LAMP), "brass")
 	m.shaft(0, 0, 2, LAMP, LAMP + 1)
+	# 出発の回廊から旗が見えるよう、南東の手すりだけ切る
+	m.carve(3, LAMP + 1, 3, 8, LAMP + 1, 8)
+	m.fill(5, LAMP + 1, 5, 5, LAMP + 1, 5, "brass")
 	# 灯の屋根
 	for x: int in [-5, 5]:
 		for z: int in [-5, 5]:
