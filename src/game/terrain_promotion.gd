@@ -22,7 +22,10 @@ static func build(
 	w.add_child(w.terrain)
 	if w is StageWorld:
 		w.terrain.solid = (w as StageWorld).def.solid_terrain
-		w.terrain.skin = VolcanoRock.material_for((w as StageWorld).def)
+		var def := (w as StageWorld).def
+		w.terrain.skin = VolcanoRock.material_for(def)
+		if w.terrain.skin == null:
+			w.terrain.skin = SummitRock.material_for(def)
 	w.terrain.build(boxes, fixed_cells, inlays)
 	var sorted := w.terrain.cells.keys()
 	sorted.sort()

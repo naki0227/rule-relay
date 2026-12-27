@@ -67,7 +67,10 @@ static func build(sc: BiomeScenery, bounds: AABB, def: StageDef) -> void:
 		rng,
 		22
 	)
-	obj._draw(id)
+	if style.decor_set == SummitStyles.PALACE:
+		obj._palace()
+	else:
+		obj._draw(id)
 	var view := sc._commit(obj._st, NAMES[id], BiomeSky.land_material())
 	view.position = at
 	view.scale = Vector3.ONE * size
@@ -325,6 +328,43 @@ func _glacier() -> void:
 			[[0, 1.5, TEAL], [2, 1, Color.WHITE], [2.1, 1.22, TEAL], [4 + i % 3, 0, Color.WHITE]],
 			8
 		)
+
+
+## 空の頂のステージの奥に浮かぶ、白い石と金の丸屋根の宮殿。
+func _palace() -> void:
+	var stone := Color("fdf3e4")
+	var lapis := Color("4a63c9")
+	_tower(
+		Vector3.ZERO, [[0, 7.4, stone], [0.9, 7.2, stone], [1.0, 6.4, GOLD], [1.2, 6.3, stone]], 24
+	)
+	var halls := [[Vector3.ZERO, 2.7, 9.0], [Vector3(0, 0, -3.4), 2.0, 12.5]]
+	for side: float in [-1.0, 1.0]:
+		halls.append([Vector3(side * 4.6, 0, 1.6), 1.25, 6.0])
+		halls.append([Vector3(side * 3.6, 0, -2.6), 1.4, 8.4])
+	for hall: Array in halls:
+		var at := (hall[0] as Vector3) + Vector3.UP
+		var r := float(hall[1])
+		var h := float(hall[2])
+		var walls := [
+			[0, r, stone],
+			[h * 0.56, r * 0.94, stone],
+			[h * 0.57, r * 1.12, GOLD],
+			[h * 0.62, r * 1.12, GOLD],
+			[h * 0.63, r * 0.8, stone],
+			[h * 0.74, r * 0.8, stone],
+			[h * 0.75, r * 0.98, GOLD],
+			[h * 0.78, r * 1.02, lapis],
+			[h * 0.86, r * 0.9, lapis],
+			[h * 0.94, r * 0.5, lapis],
+			[h, r * 0.1, GOLD],
+			[h + 1.3, 0, GOLD]
+		]
+		_tower(at, walls, 16)
+		for k in 7:
+			var dir := Vector3.BACK.rotated(Vector3.UP, (k - 3) * 0.42)
+			var foot := at + dir * r * 1.02
+			BiomeSky.beam(_st, foot, foot + Vector3.UP * h * 0.55, 0.16 * r, IVORY)
+	_arc(Vector3(0, 1.1, 4.6), 2.2, 0.36, GOLD, PI)
 
 
 func _harp() -> void:

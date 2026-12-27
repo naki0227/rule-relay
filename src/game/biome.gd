@@ -85,8 +85,11 @@ static func style(id: Id) -> BiomeStyle:
 	return _styles[id]
 
 
+## ステージの中の見た目。W6・W8 は、ステージの中だけの値（SummitStyles）を使う。
 static func style_for_stage(stage_id: String) -> BiomeStyle:
-	return style(for_stage(stage_id))
+	var id := for_stage(stage_id)
+	var dressed := SummitStyles.of(id)
+	return dressed if dressed != null else style(id)
 
 
 ## 値の決め方（docs/adr/0026）: 1 枚の画面でワールドが分かるように、上面の色・崖の層・空の色・霧・日の光の色と

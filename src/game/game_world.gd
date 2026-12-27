@@ -49,6 +49,8 @@ var replica: bool = false
 var avatars: Dictionary[int, PlayerAvatar] = {}
 ## メッセージの送り先を差し替える（ホストが参加者の代わりに操作するとき、その人へ返すため）。
 var post_sink: Callable = Callable()
+## 送り届ける石の、まだ着いていない区切り（StageDef.BlockSpec.rests）。
+var rest_cells: Dictionary[int, Array] = {}
 ## 持ち物の画面からの操作の窓口（参加者ならホストへの依頼になる）。
 var ledger_actions: LedgerActions = LedgerActions.new()
 ## 自然の仕掛け（風・氷・水。docs/adr/0015）。置き方は NatureBuilder が StageDef.nature から入れる。
@@ -70,8 +72,6 @@ var _launchers: Dictionary[int, Vector3i] = {}
 var _launch_timers: Dictionary[int, float] = {}
 var _history: CheckpointHistory = CheckpointHistory.new()
 var _home_cells: Dictionary[int, Vector3i] = {}
-## 送り届ける石の、まだ着いていない区切り（StageDef.BlockSpec.rests）。
-var rest_cells: Dictionary[int, Array] = {}
 var _spawn_point: Vector3 = Vector3.ZERO
 ## 狙っている付与先（ブロックか生き物。どちらも entity_id・set_highlight を持つ）。
 var _highlighted: Node3D

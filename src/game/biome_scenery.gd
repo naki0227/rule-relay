@@ -75,9 +75,13 @@ static func build_stage(world: GameWorld, def: StageDef, style: BiomeStyle) -> B
 	scenery._build_ring(bounds, rng)
 	WorldLandmark.build(scenery, bounds, def)
 	scenery._build_below(bounds, rng)
-	scenery._build_sky_features(bounds, rng)
+	if style.decor_set in [SummitStyles.PEAK, SummitStyles.PALACE]:
+		SummitDress.sky(scenery, style, bounds, def.festival, rng)
+	else:
+		scenery._build_sky_features(bounds, rng)
 	BiomePlayDecor.build(scenery, world, def, style, rng)
 	MeadowHills.banks(scenery, def, world.terrain)
+	SummitDress.build(scenery, world, def, style)
 	scenery.apply_quality()
 	return scenery
 
@@ -215,6 +219,8 @@ func _add_far_props(
 	if shape in [&"spire", &"peak", &"volcano"]:
 		return
 	var models := BiomeDecor.far_models(_style.id)
+	if _style.decor_set == SummitStyles.PALACE:
+		models = ["decor_cloud_puff"]
 	var count := 1 + int(radius / 2.5)
 	var lift := _top_lift(shape, height)
 	for k in count:

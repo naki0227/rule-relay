@@ -49,7 +49,7 @@ func _build(stage: StageDef) -> void:
 		Vector3(-15.5, 0, -8.5),
 		Vector3(-7.5, 0, 19.5),
 		Vector3(17.5, 0, -21.5),
-		Vector3(16.5, 0, 2.5),
+		Vector3(16.5, 0, 0.5),
 		Vector3(17.5, 0, 31.5),
 	]
 	stage.clear_condition = CampaignKit.clear_with(
@@ -72,7 +72,7 @@ func _ground() -> void:
 	for x in range(-34, 33):
 		for z in range(-35, 34):
 			var far := Vector2(x, z + 1).length() + _wave(x & ~1, z & ~1)
-			var abyss := x > 11.0 + _wave(z, x) * 0.5 and z > 4
+			var abyss := x > 11.0 + _wave(z, x) * 0.5 and z > 3.5 + _wave(x, z) * 0.5
 			if far > 34.0 or abyss:
 				continue
 			m.fill(x, -6, z, x, -1, z, "rock")
@@ -189,7 +189,7 @@ func _lake(stage: StageDef) -> void:
 			var inside := x > -29 and x < -19 and z > -14 and z < 8
 			var middle := x > -24 and z > -8 and z < 2 and x < -19
 			if (not inside and (x < -28 or z < -13 or (x > -20 and z < -7))) or middle:
-				var wave := posmod(floori(x / 2.0) * 5 + floori(z / 2.0) * 3, 4)
+				var wave := posmod(floori(x / 3.0) * 5 + floori(z / 4.0) * 3, 4)
 				m.fill(x, 0, z, x, 3 + wave - 1, z, "glacier" if middle else "rock")
 	m.hazard(stage, Vector3i(-28, -1, 2), Vector3i(-20, -1, 7), &"icewater")
 	m.hazard(stage, Vector3i(-28, -1, -7), Vector3i(-24, -1, 1), &"icewater")
