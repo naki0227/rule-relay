@@ -39,7 +39,7 @@ func _up_the_north_tower() -> void:
 
 
 func _to_the_flag() -> void:
-	await _lands(Vector3(2.5, 18, -17.5), Vector3(18.5, 10, -13.5), 5.0)
+	await _lands(Vector3(2.5, 18, -17.5), Vector3(15.5, 10, -16.5), 5.0)
 	await _walk_into_goal()
 	assert_true(await _cleared())
 
@@ -67,5 +67,5 @@ func test_sinking_past_the_gale_works_too() -> void:
 func test_the_gale_guards_the_high_road() -> void:
 	await _enter("o2_1")
 	await _take_the_balloon()
-	var at := await _glide(Vector3(2.5, 22, 7.4), Vector3(18.5, 10, -13.5), 6.0)
+	var at := await _glide(Vector3(2.5, 22, 7.4), Vector3(15.5, 10, -16.5), 6.0)
 	assert_lt(at.y, 9.0, "the gale stops the straight way (at %s)" % at)

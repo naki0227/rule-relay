@@ -29,6 +29,7 @@ func _build(stage: StageDef) -> void:
 	_lower_bell()
 	_outer_stairs()
 	_star_isle()
+	_star_trail()
 	_mechanisms(stage)
 	m.finish(stage)
 	stage.spawn_points = CampaignKit.spawns(Vector3(17.5, RIM, 7.5))
@@ -93,7 +94,7 @@ func _lower_bell() -> void:
 	for x: int in [-12, 12]:
 		for z: int in [-12, 12]:
 			m.column(x, z, 1, FLOOR - 3, RIM + 1, "brass")
-	m.hanging_roof(0, 0, FLOOR - 3, 11)
+	m.hanging_roof(0, 0, FLOOR - 3, 7)
 
 
 ## 東の外の、つづら折りの段。鐘の外（-8）からふち（24）へ。
@@ -126,6 +127,20 @@ func _star_isle() -> void:
 			var turn := absf(wrapf(spot.angle() - PI / 2.0, -fifth, fifth))
 			if spot.length() * (4.0 * sin(fifth - turn) + 9.0 * sin(turn)) <= 36.0 * sin(fifth):
 				m.fill(-48, STAR + 8 + y, z, -48, STAR + 8 + y, z, "enamel")
+
+
+## 出発点の正面から星の島まで、弓なりに並んだ小さな星（目印。乗れない高さ）。
+func _star_trail() -> void:
+	for star: Vector3i in [
+		Vector3i(13, 30, -20),
+		Vector3i(3, 33, -28),
+		Vector3i(-10, 34, -31),
+		Vector3i(-23, 33, -28),
+		Vector3i(-34, 31, -20),
+	]:
+		m.fill(star.x - 2, star.y, star.z, star.x + 2, star.y, star.z, "enamel")
+		m.fill(star.x, star.y - 2, star.z, star.x, star.y + 2, star.z, "enamel")
+		m.fill(star.x - 1, star.y - 1, star.z, star.x + 1, star.y + 1, star.z, "enamel")
 
 
 # --- 仕掛け -------------------------------------------------------------------

@@ -60,7 +60,14 @@ func test_walking_the_windy_rim() -> void:
 	await _out_of_the_bell()
 	await _climb_the_stairs()
 	await _send_the_kit_home()
-	await _route([Vector3(5.0, 20, 7.8), Vector3(8.5, 20, 0.5), Vector3(5.5, 20, -7.0), Vector3(-2.8, 20, -7.4)])
+	await _route(
+		[
+			Vector3(5.0, 20, 7.8),
+			Vector3(8.5, 20, 0.5),
+			Vector3(5.5, 20, -7.0),
+			Vector3(-2.8, 20, -7.4)
+		]
+	)
 	_bag(FLOAT)
 	_unbag(HEAVY)
 	await _route([Vector3(-2.3, 20, -8.4), Vector3(1.4, 23, -9.0), Vector3(1.4, 24, -12.0)])

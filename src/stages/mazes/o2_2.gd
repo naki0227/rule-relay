@@ -37,7 +37,7 @@ func _build(stage: StageDef) -> void:
 	_flag_moon()
 	_mechanisms(stage)
 	m.finish(stage)
-	stage.spawn_points = CampaignKit.spawns(Vector3(16.0, DECK, 6.5))
+	stage.spawn_points = CampaignKit.spawns(Vector3(18.5, DECK, 6.5))
 	stage.checkpoints = [Vector3(12.5, LOW, 4.5)]
 	stage.clear_condition = CampaignKit.clear_with(
 		AABB(Vector3(-2, FLAG - 0.1, -45), Vector3(4, 3, 4)),

@@ -9,7 +9,7 @@ extends RefCounted
 
 const SOUTH := Vector2i(0, 18)
 const NORTH := Vector2i(-8, -18)
-const EAST := Vector2i(18, -14)
+const EAST := Vector2i(15, -17)
 const TIP := 4
 const COURT := 14
 const ATTIC := 22
@@ -36,7 +36,7 @@ func _build(stage: StageDef) -> void:
 	stage.spawn_points = CampaignKit.spawns(Vector3(-1.0, COURT, 4.5))
 	stage.checkpoints = [Vector3(-8.5, ROOT, -6.5)]
 	stage.clear_condition = CampaignKit.clear_with(
-		AABB(Vector3(17, FLAG - 0.1, -17), Vector3(4, 3, 4)),
+		AABB(Vector3(14, FLAG - 0.1, -19), Vector3(4, 3, 4)),
 		{"bunny": AABB(Vector3(-1, LOFT + 2.5, -23), Vector3(2, 2, 2))}
 	)
 	stage.target_minutes = 24
