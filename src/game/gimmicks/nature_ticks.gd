@@ -8,6 +8,7 @@ extends RefCounted
 ##   浮いたブロックは床に立つのと同じ扱いで、自分の W/A/S/D・ジャンプも使え、流れに 1 マスずつ運ばれる。
 ## - 浮かないブロックは水に沈む（底なしなので、島から落ちたブロックと同じく元の位置へ戻る）。
 ## - 氷: 最後まで進み切った横の移動の後、下が氷なら同じ向きにもう 1 マスすべる（塞がれるまで続く）。
+## - 吹き上げ: 重くないブロックは範囲の上の端まで昇って、そこに浮く。
 ## - 風: 床に立って止まっているブロックを、風下へ 1 マスずつ運ぶ（重いブロックは運ばない）。
 ## 生き物: 風・流れで押され、浮く・泳ぐなら水面に浮かぶ（泳げなければ沈み、元の場所へ戻る）。
 ## 落ちている器: 風・流れで 1 マスずつ運ばれる。崖の下へは落とさず、壁は越えない（地形で止まる）。
@@ -39,8 +40,20 @@ static func _block(w: GameWorld, field: NatureField, id: int, delta: float) -> v
 			return
 	var dir := Vector3i.ZERO
 	if weight <= 0:
+		_lift_block(field, block)
 		dir = field.wind_direction_at(block.global_position)
 	_drift_block(field, block, dir, delta)
+
+
+## 吹き上げ: 重くないブロックを、範囲のいちばん上のマスまで持ち上げて浮かせておく（空中の足場になる）。
+static func _lift_block(field: NatureField, block: RuleBlock) -> void:
+	var updraft := field.updraft_at(block.global_position)
+	if updraft == null:
+		return
+	# 上面を風の範囲より少し上に出す。乗った人は風に押されず、床と同じように立って跳べる
+	var hold := float(updraft.max_cell.y) + NatureTuning.UPDRAFT_LIP
+	block.set_climb_target(hold)
+	block.afloat = absf(block.global_position.y - RuleBlock.SIZE * 0.5 - hold) < 0.05
 
 
 static func _block_in_water(
@@ -87,6 +100,8 @@ static func _creature(w: GameWorld, field: NatureField, c: Creature) -> void:
 	if weight <= 0:
 		push += field.wind_at(c.global_position)
 	c.external_velocity = Vector3(push.x, 0.0, push.z)
+	if push.y > 0.0:
+		c.surface_hold = field.updraft_at(c.global_position).area().end.y - 0.5
 
 
 ## 落ちている器（器と、退出した人の手元から落ちた能力）を、風・流れで 1 マスずつ運ぶ。

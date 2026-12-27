@@ -9,6 +9,8 @@ extends RefCounted
 var pond: Rect2i = Rect2i()
 var winds: Array[WindSpec] = []
 var waters: Array[WaterSpec] = []
+## 滝（見た目だけ。水・溶岩の体はこれと別に waters で置く）。
+var falls: Array[FallSpec] = []
 
 
 ## 風の吹く範囲。範囲の中のプレイヤー・生き物・ブロック・落ちている器を direction へ押す
@@ -16,7 +18,7 @@ var waters: Array[WaterSpec] = []
 class WindSpec:
 	var min_cell: Vector3i
 	var max_cell: Vector3i
-	## 東西南北のどれか（ブロックはマス単位で運ぶので斜めは無し）
+	## 東西南北か、真上（吹き上げ）。ブロックはマス単位で運ぶので斜めは無し
 	var direction: Vector3i
 	var strength: float = NatureTuning.WIND_STRENGTH
 	var period: float = 0.0
@@ -37,6 +39,10 @@ class WindSpec:
 		if period <= 0.0:
 			return true
 		return fposmod(clock + phase, period) < on_time
+
+	## 真上への風（吹き上げ）か。軽いものを範囲の上の端まで持ち上げる。
+	func is_updraft() -> bool:
+		return direction == Vector3i.UP
 
 	## 押す速さ（m/秒）。
 	func velocity() -> Vector3:
@@ -78,6 +84,38 @@ class WaterSpec:
 	## 流れの速さ（m/秒）。
 	func flow() -> Vector3:
 		return Vector3(current) * current_speed
+
+
+## 滝の幕。lip は落ち口の縁の真ん中（y は流れの面の高さ）、width は幅、direction は落ちる側の向き。
+## run は縁より手前の浅い流れの長さ、bottom は落ちた先の面の高さ。当たり判定は無く、裏へ通り抜けられる。
+class FallSpec:
+	var lip: Vector3
+	var width: float
+	var bottom: float
+	var direction: Vector3i
+	var run: float = 0.0
+	var liquid: StringName = &"water"
+
+	func _init(p_lip: Vector3, p_width: float, p_bottom: float, p_direction: Vector3i) -> void:
+		lip = p_lip
+		width = p_width
+		bottom = p_bottom
+		direction = p_direction
+
+
+func add_fall(
+	lip: Vector3,
+	width: float,
+	bottom: float,
+	direction: Vector3i,
+	run := 0.0,
+	liquid: StringName = &"water"
+) -> FallSpec:
+	var spec := FallSpec.new(lip, width, bottom, direction)
+	spec.run = run
+	spec.liquid = liquid
+	falls.append(spec)
+	return spec
 
 
 ## 吹き続ける風を足す。
@@ -130,7 +168,7 @@ func add_current(
 
 
 func is_empty() -> bool:
-	return winds.is_empty() and waters.is_empty()
+	return winds.is_empty() and waters.is_empty() and falls.is_empty()
 
 
 ## 置き方の矛盾（テスト用。空なら正常）。terrain_boxes は StageDef と同じ形式。
@@ -138,8 +176,8 @@ func is_empty() -> bool:
 func problems(terrain_boxes: Array) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for spec in winds:
-		if not _is_cardinal(spec.direction):
-			errors.append("wind direction must be north, south, east or west")
+		if not _is_cardinal(spec.direction) and not spec.is_updraft():
+			errors.append("wind direction must be north, south, east, west or up")
 		if spec.strength <= 0.0:
 			errors.append("wind strength must be positive")
 		if spec.period > 0.0 and (spec.on_time <= 0.0 or spec.on_time >= spec.period):

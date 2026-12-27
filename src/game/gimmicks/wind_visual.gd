@@ -8,6 +8,9 @@ const SPIN := &"spin"
 ## 吹いていない間のかざぐるまの回る速さ（倍率）。止めきらず、風がまた来ることを見せる。
 const CALM_SPIN: float = 0.12
 
+## 吹き上げのすじの色
+const UPDRAFT_COLOR := Color(1.0, 0.86, 0.68, 0.6)
+
 var spec: NatureLayout.WindSpec
 var field: NatureField
 var leaves: CPUParticles3D
@@ -23,6 +26,9 @@ func setup(p_spec: NatureLayout.WindSpec, p_field: NatureField) -> void:
 
 
 func _ready() -> void:
+	if spec.is_updraft():
+		_build_updraft()
+		return
 	var area := spec.area()
 	var dir := Vector3(spec.direction)
 	leaves = CPUParticles3D.new()
@@ -59,6 +65,36 @@ func _ready() -> void:
 	_update(0.0)
 
 
+## 吹き上げ: かざぐるまの代わりに、範囲をまっすぐ昇る光るすじ。
+func _build_updraft() -> void:
+	var area := spec.area()
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.albedo_color = UPDRAFT_COLOR
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.035, 1.5, 0.035)
+	streak.material = paint
+	leaves = CPUParticles3D.new()
+	leaves.name = "Updraft"
+	leaves.mesh = streak
+	# 下の端の近くで生まれ、上の端で消える
+	leaves.position = Vector3(area.get_center().x, area.position.y + 0.6, area.get_center().z)
+	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	leaves.emission_box_extents = Vector3(area.size.x * 0.45, 0.4, area.size.z * 0.45)
+	leaves.direction = Vector3.UP
+	leaves.spread = 0.0
+	leaves.gravity = Vector3.ZERO
+	leaves.initial_velocity_min = spec.strength * 0.9
+	leaves.initial_velocity_max = spec.strength * 1.3
+	leaves.lifetime = maxf(area.size.y / (spec.strength * 1.1), 0.6)
+	leaves.preprocess = leaves.lifetime
+	leaves.amount = clampi(int(area.size.x * area.size.y * area.size.z * 0.4), 16, 120)
+	leaves.local_coords = false
+	add_child(leaves)
+	_update(0.0)
+
+
 func _process(delta: float) -> void:
 	_update(delta)
 
@@ -70,6 +106,8 @@ func is_blowing() -> bool:
 func _update(delta: float) -> void:
 	var blowing := is_blowing()
 	leaves.emitting = blowing
+	if _rig == null:
+		return
 	_spin = move_toward(_spin, 1.0 if blowing else CALM_SPIN, delta * 2.0)
 	if _rig.has(SPIN):
 		_rig.play(SPIN, _spin * spec.strength / NatureTuning.WIND_STRENGTH)
