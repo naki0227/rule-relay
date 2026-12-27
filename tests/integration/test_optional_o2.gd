@@ -120,6 +120,7 @@ func _finish_o2_2_from_the_north_lip() -> void:
 
 ## 滑空で降り、重いと浮くを入れ替えて強い風の段を登り、風を追い風にして西の島へ滑空する。
 func test_o2_3_falling_isles_swap_heavy_and_float() -> void:
+	director.classic_stages = true
 	await _enter("o2_3")
 	var on_isle := await _glide_to(Vector3(3.5, 8.0, 0.4), Vector3(4.5, 2.0, -15.5))
 	assert_almost(on_isle.y, 2.0, 0.3, "glided down to the cloud step (%s)" % on_isle)

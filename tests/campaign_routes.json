@@ -48,7 +48,7 @@
   "o1_5": "test_maze_o1_5::test_a_box_waits_at_the_west_gate",
   "o2_1": "test_maze_o2_1::test_the_low_wind_carries_over",
   "o2_2": "test_maze_o2_2::test_heavy_both_ways",
-  "o2_3": "test_optional_o2::test_o2_3_falling_isles_swap_heavy_and_float",
+  "o2_3": "test_maze_o2_3::test_walking_the_windy_rim",
   "o2_4": "test_optional_o2::test_o2_4_upside_tower_dash_through_the_gales",
   "o2_5": "test_optional_o2::test_o2_5_sky_maelstrom",
   "o3_1": "test_optional_o3::test_o3_1_ice_greenhouse_by_reading_the_slides",

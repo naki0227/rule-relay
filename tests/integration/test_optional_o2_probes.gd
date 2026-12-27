@@ -131,6 +131,7 @@ func test_gate_o2_2_sunken_cloud_step_is_a_fall() -> void:
 ## 雲の段（高さ 2）から持ち上げ＋自分のジャンプで西の島（高さ 8）へ滑空しても、着く前に低くなる。
 ## 風の無い高い段の西半分からふつうに跳んでも届かない（持ち上げてから滑空する）。
 func test_gate_o2_3_low_starts_fall_short() -> void:
+	director.classic_stages = true
 	await _enter("o2_3")
 	var on_isle := await _glide_to(Vector3(3.5, 8.0, 0.4), Vector3(4.5, 2.0, -15.5))
 	assert_almost(on_isle.y, 2.0, 0.3, "down on the cloud step")
@@ -143,6 +144,7 @@ func test_gate_o2_3_low_starts_fall_short() -> void:
 
 ## 南の高い雲（高さ 8）から持ち上げて滑空しても、西の島へは届かない。
 func test_gate_o2_3_spawn_cloud_to_the_west_island_falls_short() -> void:
+	director.classic_stages = true
 	await _enter("o2_3")
 	await _walk_to(Vector3(-3.5, 8.0, 0.4), 0.2)
 	var landed := await _lift_jump_toward(
