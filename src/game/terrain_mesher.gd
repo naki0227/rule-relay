@@ -47,11 +47,13 @@ const BARK_LIGHT := Color("#8a6446")
 const WOOD_DARK := Color("#a57a4d")
 const WOOD_LIGHT := Color("#c99f6b")
 ## 組んで作った床と壁。2 マスごとの継ぎ目のある板張り・石張りに見せる。
-## 真ちゅう・鉄・ほうろう = からくり工房、月の石・藍の瓦・船板 = 星の夜のさかさの塔と船。
+## 真ちゅう・鉄・ほうろう・差し色・炉の火 = からくり工房（色は面ごとに ClockworkStyles）、月の石・藍の瓦・船板 = 星の夜のさかさの塔と船。
 const METALS: Dictionary[String, Array] = {
 	"brass": [Color("#a77f3f"), Color("#dcb566"), Color("#5e4626")],
 	"enamel": [Color("#d6cbb2"), Color("#f4ebd7"), Color("#9c8f77")],
 	"iron": [Color("#4b5563"), Color("#7d8996"), Color("#272d36")],
+	"trim": [Color("#8a5a45"), Color("#c08d70"), Color("#4c2f26")],
+	"ember": [Color("#7a3a26"), Color("#b0603a"), Color("#4a2018")],
 	"moon": [Color("#b9b6cf"), Color("#f1ecff"), Color("#6a6790")],
 	"plank": [Color("#8d6f58"), Color("#dcbd96"), Color("#4c3a3c")],
 	"nightslate": [Color("#39407c"), Color("#6f7cc8"), Color("#232757")],
@@ -366,7 +368,7 @@ static func _add_face(
 			sink.verts.append(q)
 			sink.normals.append(out)
 			var color := (
-				_metal_color(METALS[kind], cell, n, u, v, Vector2(a, b))
+				_metal_color(style.metals.get(kind, METALS[kind]), cell, n, u, v, Vector2(a, b))
 				if metal
 				else _color(has_below, kind, style, fixed, n, q, wv, p.y, top, out, open_top)
 			)

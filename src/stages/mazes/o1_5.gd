@@ -64,11 +64,11 @@ func _axle() -> void:
 	m.fill(-16, AXLE - 1, -1, 16, AXLE - 1, 1, "brass")
 	for y in range(-5, 6):
 		var half := floori(sqrt(27.0 - y * y))
-		m.fill(-half, AXLE + y, -3, half, AXLE + y, 3, "brass")
+		m.fill(-half, AXLE + y, -3, half, AXLE + y, 3, "trim")
 	m.carve(-6, AXLE, -2, 6, AXLE + 3, 2)
 	# 戸のある大きな板。まわりこめない広さ
 	m.fill(9, AXLE - 4, -10, 9, AXLE + 8, 7, "iron")
-	m.fill(9, AXLE + 9, -6, 9, AXLE + 9, 4, "brass")
+	m.fill(9, AXLE + 9, -6, 9, AXLE + 9, 4, "trim")
 	m.carve(9, AXLE, -1, 9, AXLE + 3, 1)
 	# 巣のテラス
 	m.fill(1, AXLE - 2, -7, 8, AXLE - 1, -3, "brass")
@@ -95,7 +95,7 @@ func _bottom() -> void:
 		m.fill(x, -4, 18, x, BASE - 3, 18, "iron")
 		m.fill(x, -4, 8, x, BASE - 3, 8, "iron")
 		m.fill(x, -4, 9, x, -4, 17, "iron")
-	m.gear(Vector3i(-4, BASE, 15), 1, 1, 6, 1)
+	m.gear(Vector3i(-4, BASE, 15), 1, 1, 6, 1, 0.0, "trim")
 
 
 ## 西の小部屋。輪の底から、戸をくぐって登る。
@@ -120,7 +120,7 @@ func _east_room() -> void:
 func _tower_and_deck() -> void:
 	var at := TOWER
 	m.column(at.x, at.y, 5, BASE - 10, AXLE + 5, "iron")
-	m.column(at.x, at.y, 6, AXLE + 6, AXLE + 7, "brass")
+	m.column(at.x, at.y, 6, AXLE + 6, AXLE + 7, "trim")
 	m.shaft(at.x, at.y, 4, BASE, AXLE + 4)
 	m.spiral(at, Vector2(1.6, 4.9), 228, 41.5, Vector2i(BASE + 1, AXLE - 1), "brass")
 	m.spiral(at, Vector2(1.6, 4.9), 222, 144, Vector2i(AXLE, AXLE), "brass")

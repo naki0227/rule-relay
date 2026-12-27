@@ -60,8 +60,8 @@ func _yard() -> void:
 	m.fill(-5, FLOOR, 19, -5, FLOOR + 6, 20, "iron")
 	m.fill(-9, FLOOR, 19, -9, FLOOR + 6, 20, "iron")
 	m.carve(-8, FLOOR, 19, -6, FLOOR + 7, 20)
-	m.fill(-9, FLOOR + 7, 18, -5, FLOOR + 8, 20, "brass")
-	m.wheel(Vector3i(-7, FLOOR + 11, 19), 2, 8, 0)
+	m.fill(-9, FLOOR + 7, 18, -5, FLOOR + 8, 20, "trim")
+	m.wheel(Vector3i(-7, FLOOR + 11, 19), 2, 8, 0, 1, false, "trim")
 	m.fill(-8, FLOOR, 19, -8, FLOOR, 20, "iron")
 	m.fill(-6, FLOOR, 19, -6, FLOOR, 20, "iron")
 
@@ -78,6 +78,9 @@ func _works() -> void:
 		m.carve(12, FLOOR + 1, z, 12, FLOOR + 3, z + 2)
 		m.carve(-12, FLOOR + 1, z, -12, FLOOR + 3, z + 2)
 	m.fill(-3, FLOOR - 1, -3, 3, FLOOR - 1, 12, "brass")
+	# 炉の火がのぞく、戸の両わきの細い口
+	for x: int in [-4, 4]:
+		m.fill(x, FLOOR + 1, 13, x, FLOOR + 3, 13, "ember")
 	# 鋳型の箱の溝。途中で床が切れて、下の鋳型の床へ落ちる
 	m.fill(-8, FLOOR, 2, -7, FLOOR + 1, 8, "iron")
 	m.fill(-5, FLOOR, 2, -5, FLOOR + 1, 7, "iron")
@@ -100,7 +103,11 @@ func _pit() -> void:
 	m.column(-9, 5, 1, PIT, PIT + 1, "brass")
 	m.gear(Vector3i(-9, PIT + 2, 5), 1, 1, 6, 1, 0.0, "iron")
 	for x: int in [-4, 5]:
-		m.wheel(Vector3i(x, PIT + 2, 12), 1, 6, 0)
+		m.wheel(Vector3i(x, PIT + 2, 12), 1, 6, 0, 1, false, "trim")
+	# 炉の焚き口（鋳型の床の南と東の壁）
+	for x: int in [-8, 0, 8]:
+		m.fill(x - 1, PIT + 1, 13, x + 1, PIT + 2, 13, "ember")
+	m.fill(12, PIT + 1, 8, 12, PIT + 2, 10, "ember")
 
 
 ## 塀の上の高さの回廊。階段は西へ登る。
@@ -123,8 +130,10 @@ func _gantry() -> void:
 		m.fill(-12, WALK + 7, z, 12, WALK + 7, z, "iron")
 	m.fill(6, WALK + 7, -1, 6, WALK + 7, 8, "brass")
 	m.fill(6, FLOOR + 6, 4, 6, WALK + 6, 4, "iron")
-	m.column(6, 4, 2, FLOOR + 4, FLOOR + 6, "brass")
-	m.wheel(Vector3i(6, WALK + 8, 8), 2, 8, 0)
+	m.column(6, 4, 2, FLOOR + 4, FLOOR + 6, "trim")
+	m.column(6, 4, 1, FLOOR + 6, FLOOR + 6, "ember")
+	m.fill(6, FLOOR + 6, 4, 6, FLOOR + 6, 4, "iron")
+	m.wheel(Vector3i(6, WALK + 8, 8), 2, 8, 0, 1, false, "trim")
 
 
 ## 奥の溶鉱炉。足場 → 戸 → 炉の部屋 → 煙突のらせん → 屋根の旗。
@@ -142,14 +151,15 @@ func _casting_house() -> void:
 		m.fill(x, -8, -15, x, WALK - 4, -15, "iron")
 		m.fill(x, -8, -27, x, WALK - 7, -27, "iron")
 	m.column(at.x, at.y, 5, WALK - 6, FLAG + 6, "iron")
-	m.column(at.x, at.y, 6, FLAG + 7, FLAG + 8, "brass")
+	m.column(at.x, at.y, 5, FLAG + 5, FLAG + 5, "ember")
+	m.column(at.x, at.y, 6, FLAG + 7, FLAG + 8, "trim")
 	m.shaft(at.x, at.y, 4, WALK, FLAG + 8)
 	m.spiral(at, Vector2(1.6, 4.9), 130, 40, Vector2i(WALK + 1, FLAG), "brass")
 	m.carve(-1, WALK, -22, 1, WALK + 3, -20)
 	m.carve(-1, FLAG, -22, 1, FLAG + 3, -20)
 	# 低い煙突
 	m.column(7, -22, 2, FLAG, FLAG + 5, "iron")
-	m.column(7, -22, 1, FLAG + 6, FLAG + 6, "brass")
+	m.column(7, -22, 1, FLAG + 6, FLAG + 6, "ember")
 	# 巣の段々
 	m.fill(-4, WALK, -19, -4, WALK, -19, "brass")
 	m.fill(-5, WALK, -19, -5, WALK + 1, -19, "brass")

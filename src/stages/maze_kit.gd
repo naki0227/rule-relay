@@ -18,6 +18,8 @@ const WHOLE: Array[String] = [
 	"brass",
 	"iron",
 	"enamel",
+	"trim",
+	"ember",
 	"moon",
 	"nightslate",
 	"plank"

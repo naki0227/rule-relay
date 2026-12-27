@@ -136,3 +136,33 @@ func test_the_ice_peak_and_the_sky_palace_dress_only_their_own_stages() -> void:
 		var a := pair[0] as BiomeStyle
 		var b := pair[1] as BiomeStyle
 		assert_gt(_distance(a.rock, b.rock) + _distance(a.sky_top, b.sky_top), WORLD_GAP)
+
+
+## O1 の 5 面（ClockworkStyles）: 色の主役が面ごとに違い、かすみは薄く、ルールの色が床と空の上で見分けられる。
+## 広場の地方の値は変えない。
+func test_the_five_workshops_each_have_their_own_colors() -> void:
+	var plaza := Biome.style(Biome.Id.CLOCKWORK)
+	assert_true(plaza.metals.is_empty(), "the plaza keeps its brass")
+	var made: Array[BiomeStyle] = []
+	for stage_id: String in ClockworkStyles.SETS:
+		var s := Biome.style_for_stage(stage_id)
+		assert_eq(s.id, Biome.Id.CLOCKWORK, stage_id)
+		assert_lt(s.fog_density, plaza.fog_density * 0.5, "%s is clear" % stage_id)
+		var floor_color := _middle(s, "brass")
+		for c: Color in _large_areas(s) + [floor_color, _middle(s, "iron")] as Array[Color]:
+			var reddish := c.h * 360.0 <= 45.0 or c.h * 360.0 >= 345.0
+			assert_false(reddish and c.s > 0.5 and c.v > 0.7, "%s uses %s" % [stage_id, c])
+		for area: Color in [floor_color, s.top_dark, s.top_light, s.sky_top, s.sky_horizon]:
+			for rule: String in RULE_COLORS:
+				assert_gt(_distance(area, RULE_COLORS[rule]), RULE_GAP, "%s %s" % [stage_id, rule])
+		assert_lt(s.fixed_rock.get_luminance(), s.rock.get_luminance() - 0.1, stage_id)
+		for other in made:
+			var gap := _distance(floor_color, _middle(other, "brass"))
+			gap += _distance(_middle(s, "iron"), _middle(other, "iron"))
+			gap += _distance(s.sky_top, other.sky_top)
+			assert_gt(gap, WORLD_GAP, "%s vs %s" % [s.decor_set, other.decor_set])
+		made.append(s)
+
+
+static func _middle(s: BiomeStyle, kind: String) -> Color:
+	return (s.metals[kind][0] as Color).lerp(s.metals[kind][1] as Color, 0.5)
