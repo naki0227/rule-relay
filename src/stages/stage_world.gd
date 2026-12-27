@@ -107,6 +107,8 @@ func _ready() -> void:
 			if b.is_launcher()
 			else add_block(b.cell, b.color)
 		)
+		if b.low_top:
+			block.lower_top()
 		entity_ids[b.key] = block.entity_id
 		if not b.rests.is_empty():
 			rest_cells[block.entity_id] = b.rests.duplicate()

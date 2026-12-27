@@ -88,13 +88,15 @@ func _build_rock() -> void:
 	var style: BiomeStyle = null
 	if set_node != null and set_node.world != null and set_node.world.terrain != null:
 		style = set_node.world.terrain.style_for(spec.cell)
-	var brick := spec.brick or (style != null and style.id == Biome.Id.CASTLE)
-	column.mesh = TerrainMesher.build_box(spec.size, style, brick)
+	var skin := spec.skin
+	if skin == "" and style != null and style.id == Biome.Id.CASTLE:
+		skin = "brick"
+	column.mesh = TerrainMesher.build_box(spec.size, style, skin)
 	column.material_override = TerrainMesher.material()
 	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)
 	_rock.add_child(column)
 	var paint := StandardMaterial3D.new()
-	paint.albedo_color = BRICK_BAND if brick else TerrainGrid.INLAY_COLOR
+	paint.albedo_color = BRICK_BAND if skin == "brick" else TerrainGrid.INLAY_COLOR
 	# 高さ 1 の段では、帯が柱の上に浮かないよう真ん中に 1 本だけ
 	var bands: Array[float] = [size.y - 1.5, 1.2]
 	if spec.size.y < 2:

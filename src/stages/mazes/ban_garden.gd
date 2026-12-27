@@ -240,7 +240,7 @@ func _mechanisms(stage: StageDef) -> void:
 	var gate := MazeKit.pillar(
 		stage, "castle_gate", Vector3i(8, GATE, -1), Vector3i(1, 8, 3), ["gate_plate"]
 	)
-	gate.brick = true
+	gate.skin = "brick"
 	m.socket(gate)
 	stage.bells = [
 		StageDef.BellSpec.new("east_bell", Vector3(25.5, NORTH, -24.5)),

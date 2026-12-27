@@ -135,7 +135,7 @@ func _mechanisms(stage: StageDef) -> void:
 	var gate := MazeKit.pillar(
 		stage, "stair_gate", Vector3i(-1, 2, -20), Vector3i(3, 4, 1), ["walk_plate"]
 	)
-	gate.brick = true
+	gate.skin = "brick"
 	stage.bells = [StageDef.BellSpec.new("terrace_bell", Vector3(-14.5, NEST, -13.5))]
 	var bunny := CampaignKit.wish_creature(
 		stage, "sign_bunny", Vector3(-14.5, NEST, -10.5), Creature.MODEL_WISH, [], "木の実"
@@ -145,7 +145,7 @@ func _mechanisms(stage: StageDef) -> void:
 	var bridge := MazeKit.riser(
 		stage, "pavilion_bridge", Vector3i(-1, 0, -2), Vector3i(3, TOP, 7), ["terrace_bell"]
 	)
-	bridge.brick = true
+	bridge.skin = "brick"
 	bridge.mode = MechanismSpecs.DoorMode.LATCH
 	m.socket(bridge)
 	VariantKit.hint(stage, Vector3(-6.5, 0, -2.5), "recall", "F", "札を取ると自分に付く。使わない物へ預けよう")

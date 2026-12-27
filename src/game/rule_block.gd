@@ -442,6 +442,15 @@ func _terrain_piece(model_name: String) -> Node3D:
 	return piece
 
 
+## 当たり判定の上だけを 1 cm 低くする（高さ 1 の口をくぐる箱。StageDef.BlockSpec.low_top）。
+func lower_top() -> void:
+	for child in get_children():
+		var shape := child as CollisionShape3D
+		if shape != null and shape.shape is BoxShape3D:
+			(shape.shape as BoxShape3D).size.y = SIZE * 0.99
+			shape.position.y = -SIZE * 0.005
+
+
 func _build_visuals() -> void:
 	var color: Color = get_meta("color", Color(0.85, 0.65, 0.35))
 	# 見た目は Blender のモデル（art/source/*.blend）。能力のブロックは各面のパネルをブロックの色にする。

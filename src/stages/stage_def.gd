@@ -104,6 +104,8 @@ class BlockSpec:
 	var launcher_direction: Vector3i = Vector3i.ZERO
 	## 送り届ける石の区切り（進む順）。ここに立つと、その後に島から落ちても、最初の位置でなくここへ戻る。
 	var rests: Array[Vector3i] = []
+	## 高さ 1 の口（箱だけが通れる）をくぐる箱。天井に触れて止まらないよう、当たり判定を 1 cm 低くする。
+	var low_top := false
 
 	func _init(p_key: String, p_cell: Vector3i) -> void:
 		key = p_key

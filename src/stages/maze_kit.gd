@@ -8,7 +8,20 @@ extends RefCounted
 const SKY := 60
 
 ## 上面も側面も断面も、同じ素材のまま見せる種類（巨木・葉・石積み・屋根）。ほかの岩は上面だけ草や砂になる。
-const WHOLE: Array[String] = ["wood", "leaf", "brick", "slate", "frost", "timber"]
+const WHOLE: Array[String] = [
+	"wood",
+	"leaf",
+	"brick",
+	"slate",
+	"frost",
+	"timber",
+	"brass",
+	"iron",
+	"enamel",
+	"moon",
+	"nightslate",
+	"plank"
+]
 
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。
 var grass_from := 0
@@ -102,6 +115,61 @@ func crumble(x0: int, z0: int, x1: int, z1: int, width: int, low: int, grain := 
 ## 丸い塔・切り株・木の幹（幹は kind = "wood"、葉の茂みは "leaf"、青い氷の崖は "glacier" = 床は滑らない）。
 func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: fill(a, y0, b, a, y1, b, kind))
+
+
+## さかさの円すい屋根。上の面が y（立つ高さではなく一番上のマス）、半径 radius から下へ細くなる。
+func hanging_roof(x: int, z: int, y: int, radius: int, kind := "nightslate") -> void:
+	var top := y
+	for r in range(radius, 0, -2):
+		var deep := 1 if r == radius else 3
+		column(x, z, r, top - deep + 1, top, kind)
+		top -= deep
+	fill(x, top - 2, z, x, top, z, kind)
+
+
+## 寝かせた歯車（上を歩ける丸い床）。at はまんなかの一番下のマス、厚みは thick。teeth 枚の歯が半径 radius から
+## tooth マス外へ出る。turn 度だけ回す。
+func gear(
+	at: Vector3i, radius: int, thick: int, teeth: int, tooth := 2, turn := 0.0, kind := "brass"
+) -> void:
+	_cog(
+		radius,
+		teeth,
+		tooth,
+		turn,
+		func(a: int, b: int) -> void:
+			fill(at.x + a, at.y, at.z + b, at.x + a, at.y + thick - 1, at.z + b, kind)
+	)
+
+
+## 立てた歯車（壁の飾り。まんなか at、厚みは奥行き deep マス、正面は南北。east_west なら東西）。
+func wheel(
+	at: Vector3i, radius: int, teeth: int, hole: int, deep := 1, east_west := false, kind := "brass"
+) -> void:
+	_cog(
+		radius,
+		teeth,
+		1,
+		0.0,
+		func(a: int, b: int) -> void:
+			var far := Vector2(a, b).length()
+			var spoke := absi(a) <= 0 or absi(b) <= 0
+			if far < hole + 0.4 and far > 1.5 and not spoke:
+				return
+			for i in deep:
+				var c := at + (Vector3i(i, b, a) if east_west else Vector3i(a, b, i))
+				fill(c.x, c.y, c.z, c.x, c.y, c.z, kind)
+	)
+
+
+func _cog(radius: int, teeth: int, tooth: int, turn: float, each: Callable) -> void:
+	var span := radius + tooth
+	for a in range(-span, span + 1):
+		for b in range(-span, span + 1):
+			var far := Vector2(a, b).length()
+			var part := wrapf((rad_to_deg(atan2(b, a)) - turn) * teeth / 360.0, 0.0, 1.0)
+			if far <= radius + 0.4 or (far <= span + 0.4 and (part < 0.25 or part >= 0.75)):
+				each.call(a, b)
 
 
 ## 丸い部屋・たて穴。
