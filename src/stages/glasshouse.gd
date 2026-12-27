@@ -53,7 +53,13 @@ static func _glass(
 
 ## 丸屋根: 半径 radius の円の壁が wall の高さまで立ち、その上に高さ rise の丸い屋根。middle は床の中心。
 static func dome(
-	stage: StageDef, middle: Vector3, radius: float, wall: float, rise: float, sides := 20
+	stage: StageDef,
+	middle: Vector3,
+	radius: float,
+	wall: float,
+	rise: float,
+	sides := 20,
+	glass := "pane"
 ) -> void:
 	var rows: Array[PackedVector3Array] = [ring(middle, radius, sides)]
 	for i in 5:
@@ -61,7 +67,7 @@ static func dome(
 		rows.append(
 			ring(middle + Vector3.UP * (wall + rise * sin(turn)), radius * cos(turn), sides)
 		)
-	shell(stage, rows, true)
+	shell(stage, rows, true, 0.34, glass)
 	# 頂の明かり取り
 	var top := middle + Vector3.UP * (wall + rise)
 	var lamp: Array[PackedVector3Array] = [
@@ -69,7 +75,7 @@ static func dome(
 		ring(top + Vector3.UP * rise * 0.18, radius * 0.27, 10),
 		ring(top + Vector3.UP * rise * 0.36, 0.4, 10)
 	]
-	shell(stage, lamp, true, 0.26)
+	shell(stage, lamp, true, 0.26, glass)
 
 
 static func ring(middle: Vector3, radius: float, sides: int) -> PackedVector3Array:
@@ -109,6 +115,23 @@ static func _leaf(stage: StageDef, a: Vector3, b: Vector3, width: float) -> void
 			)
 		]
 	)
+
+
+## 光る草: 根もと at から弓なりにのびる茎 count 本の先に、光る丸い花をつける（夜の温室）。
+static func glow_plant(
+	stage: StageDef, at: Vector3, height: float, key: String, count := 5
+) -> void:
+	for i in count:
+		var turn := Basis(Vector3.UP, i * TAU / count + height)
+		var tall := height * (1.0 - 0.13 * (i % 3))
+		var knee := at + Vector3.UP * tall * 0.8 + turn * Vector3(tall * 0.12, 0, 0)
+		var tip := at + Vector3.UP * tall + turn * Vector3(tall * 0.4, 0, 0)
+		beam(stage, at, knee, 0.12, "giant_leaf")
+		beam(stage, knee, tip, 0.1, "giant_leaf")
+		var size := height * (0.13 + 0.03 * (i % 2))
+		SpatialLandmarks.model(
+			stage, key, tip + Vector3.DOWN * size * 0.4, Vector3(size, size * 1.25, size)
+		)
 
 
 ## 植え込み: 素焼きの枠（高さ high）の中に土を入れ、plants（モデルの key）を散らす。地形なので上に乗れる。

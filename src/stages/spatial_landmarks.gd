@@ -137,6 +137,12 @@ static func _mesh(key: String) -> Mesh:
 			return _shine(BoxMesh.new(), Color("#efb743"), 0.85)
 		"glass_d":
 			return _shine(BoxMesh.new(), Color("#48a98c"), 0.7)
+		"glow_a":
+			return _shine(SphereMesh.new(), Color("#7df0e0"), 1.5)
+		"glow_b":
+			return _shine(SphereMesh.new(), Color("#ff9ad2"), 1.3)
+		"glow_c":
+			return _shine(SphereMesh.new(), Color("#d8f48a"), 1.3)
 		"halo":
 			return _halo()
 		"frame":

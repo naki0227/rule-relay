@@ -2,6 +2,7 @@ extends "res://tests/integration/maze_play.gd"
 ## ひみつの温室（O3・ソロ）の立体迷路を操作だけで通すテストの共通部品（これ自体は実行されない）。
 
 const FLOAT := RuleAction.Kind.FLOAT
+const SWIM := RuleAction.Kind.SWIM
 
 
 ## 「前」が禁じられ「後ろ」も手もとに無いときは、横を向いて「右」で歩く。
@@ -69,3 +70,17 @@ func _stops_at(key: String, cell: Vector3i, frames := 420) -> void:
 			break
 		await tree.physics_frame
 	assert_eq(_block(key).cell(), cell, "%s stopped" % key)
+
+
+## 氷の上を、すべりすぎないように小刻みに歩く。
+func _over_ice(at: Vector3) -> void:
+	for i in 900:
+		var flat := _face(at)
+		if flat.length() < 0.5:
+			break
+		_me().move_intent = Vector2(0, 1) if _me().velocity.length() < 2.0 else Vector2.ZERO
+		if i % 40 == 39 and _me().velocity.length() < 0.3:
+			w.press_action(JUMP)
+		await tree.physics_frame
+	_me().move_intent = Vector2.ZERO
+	await wait_physics_frames(10)

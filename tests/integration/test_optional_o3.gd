@@ -21,62 +21,6 @@ func before_each() -> void:
 # --- O3-4 凍った池 ------------------------------------------------------------
 
 
-## おもりをかばんに入れて川を泳いで渡り、霜の箱の札を外しておもりを渡し、6 回押して板に止める。
-func test_o3_4_frozen_pond_swim_then_slide() -> void:
-	await _enter("o3_4")
-	await _pick(Vector3(-5.5, 1.0, 6.5), SWIM)
-	await _pick_to_bag(Vector3(5.5, 1.0, 6.5))
-	assert_eq(_slot_of(HEAVY), -1, "the weight stays in the bag while swimming")
-	await _walk_to(Vector3(-6.5, 1.0, 4.5), 0.3)
-	var landed := false
-	for i in 1200:
-		var at := _me().global_position
-		_me().move_intent = _steer(Vector3(at.x, at.y, -12.0))
-		if at.z < -5.6 and not _me().is_on_floor():
-			w.press_action(JUMP)
-		if at.z < -6.9 and _me().is_on_floor() and at.y > 0.9:
-			landed = true
-			break
-		if at.y < -5.0:
-			break
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	assert_true(landed, "swam across the river (%s)" % _me().global_position)
-	await _walk_to(Vector3(5.5, 1.0, -7.4), 0.3)
-	await _rim_walk(Vector3(0.5, 1.0, -7.6))
-	await _recall_all_from("frost_box")
-	await _rim_walk(Vector3(3.6, 1.0, -13.6))
-	await _walk_to(Vector3(4.5, 1.0, -14.0), 0.3)
-	_hand_off_ban(BACK, _creature("bunny"))
-	_bag_to_hotbar(HEAVY)
-	await _rim_walk(Vector3(0.5, 1.0, -7.6))
-	var crate := _block("frost_box")
-	_give(crate, HEAVY, TriggerMode.Kind.NONE)
-	var pushes: Array = [
-		[FORWARD, Vector3(0.5, 1.0, -7.6), Vector3i(0, 0, -12)],
-		[RIGHT, Vector3(-2.6, 1.0, -11.5), Vector3i(2, 0, -12)],
-		[FORWARD, Vector3(3.6, 1.0, -11.5), Vector3i(2, 0, -13)],
-		[LEFT, Vector3(3.6, 1.0, -12.5), Vector3i(1, 0, -13)],
-		[BACK, Vector3(1.5, 1.0, -13.6), Vector3i(1, 0, -10)],
-		[LEFT, Vector3(1.5, 1.0, -7.6), Vector3i(0, 0, -10)],
-	]
-	for push: Array in pushes:
-		await _rim_walk(push[1] as Vector3)
-		var cell := await _touch_push("frost_box", push[0] as RuleAction.Kind)
-		assert_eq(cell, push[2] as Vector3i, "slid to %s" % push[2])
-	assert_true(await _wait_open("garden_gate"), "the heavy box on the plate opened the gate")
-	await _rim_walk(Vector3(3.6, 1.0, -15.0))
-	_give_creature("bunny", [RIGHT, JUMP])
-	assert_true(await _creature_home("bunny", OptionalWorldsO3.FROST_NEST), "the bunny went home")
-	await _walk_route([Vector3(-0.5, 1.0, -17.5), Vector3(-0.5, 1.0, -23.5)])
-	await _walk_to(Vector3(3.5, 1.0, -25.6), 0.3)
-	await _recall_creature("bunny")
-	await _walk_into_goal(
-		[Vector3(5.5, 1.0, -27.0), Vector3(5.5, 2.0, -27.5), Vector3(5.5, 3.0, -29.5)]
-	)
-	assert_true(await _cleared(), "cleared the frozen pond")
-
-
 ## 氷の池のまわりの縁（高さ 1）だけを歩いて target へ（池へ落ちない）。縁の角を順に通る。
 func _rim_walk(target: Vector3) -> void:
 	var corners: Array[Vector3] = [

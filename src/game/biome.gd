@@ -48,6 +48,7 @@ const STAGES := {
 	"w5_first_signs": Id.FLOWER,
 	"w5_range_signs": Id.FLOWER,
 	"ban_garden": Id.FLOWER,
+	"o3_4": Id.NIGHT,  # 夜の温室（光る植物）
 }
 
 static var _styles: Dictionary[int, BiomeStyle] = {}

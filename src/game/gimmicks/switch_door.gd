@@ -89,7 +89,9 @@ func _build_rock() -> void:
 	if set_node != null and set_node.world != null and set_node.world.terrain != null:
 		style = set_node.world.terrain.style_for(spec.cell)
 	var brick := spec.brick or (style != null and style.id == Biome.Id.CASTLE)
-	var glass := not brick and style != null and style.id == Biome.Id.GREENHOUSE
+	var stage := set_node.world as StageWorld if set_node != null else null
+	var glasshouse := stage != null and stage.def.stage_id.begins_with("o3_")  # 夜の温室も
+	var glass := not brick and glasshouse
 	var whole := "brick" if brick else ("iron" if glass else "")  # 温室では、せり上がる鉄骨の台
 	column.mesh = TerrainMesher.build_box(spec.size, style, whole)
 	column.material_override = TerrainMesher.material()

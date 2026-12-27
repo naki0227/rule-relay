@@ -87,19 +87,6 @@ func _fetch_sign(key: String) -> void:
 	await _over_ice(Vector3(-5.0, 0, 2.5))
 
 
-func _over_ice(at: Vector3) -> void:
-	for i in 900:
-		var flat := _face(at)
-		if flat.length() < 0.5:
-			break
-		_me().move_intent = Vector2(0, 1) if _me().velocity.length() < 2.0 else Vector2.ZERO
-		if i % 40 == 39 and _me().velocity.length() < 0.3:
-			w.press_action(JUMP)
-		await tree.physics_frame
-	_me().move_intent = Vector2.ZERO
-	await wait_physics_frames(10)
-
-
 ## 札を箱から外し、回廊の見晴らし台から、棚の上のもう一つの箱へ投げて預ける。
 func _park_sign_on_the_shelf() -> void:
 	await _to_the_garden()
