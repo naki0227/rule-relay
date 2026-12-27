@@ -31,12 +31,13 @@ func _wait_guest(cell: Vector3i, frames := 900) -> bool:
 
 func _ride_the_current() -> void:
 	await _shove(GUEST, FORWARD, 1, BEHIND)
-	for i in 3600:
-		if _block(GUEST).cell() == SLUICE:
-			break
+	var frames := 0
+	while frames < 3600 and _block(GUEST).cell() != SLUICE:
 		_keep_to_the_middle()
 		await tree.physics_frame
+		frames += 1
 	_me().move_intent = Vector2.ZERO
+	assert_lt(frames, 25 * 60, "the ride down the lake is short")
 
 
 ## 石のまん中へ寄りつづける（石が進むと、足が少しずつ後ろへずれる）。
@@ -174,3 +175,17 @@ func test_the_lake_takes_the_unprepared() -> void:
 	assert_false(await _try_walk_to(Vector3(2.5, 0, 10.5), 0.5, 600), "cannot swim")
 	await wait_physics_frames(120)
 	assert_gt(_me().global_position.y, -1.0, "and I can try again")
+
+
+## 北の段に上げた石を湖へ落としても、客席からでなく、最後に着いた区切りへ戻る。
+func test_a_guest_dropped_late_comes_back_to_the_last_rest() -> void:
+	await _enter(ID)
+	await _dress_and_send_off()
+	await _ride_the_current()
+	await _the_nut_opens_the_sluice()
+	await _climb_to_the_north_seats()
+	await _parade_against_the_wind()
+	await _over_the_bridge_in_time()
+	# 舞台の東の縁から落とす
+	await _drive(GUEST, RIGHT, Vector3(-1.6, -0.5, 0), func(at: Vector3i) -> bool: return at.y < 12)
+	assert_true(await _wait_guest(Vector3i(6, 16, -24)), "back on the plate by the gate")

@@ -70,6 +70,8 @@ var _launchers: Dictionary[int, Vector3i] = {}
 var _launch_timers: Dictionary[int, float] = {}
 var _history: CheckpointHistory = CheckpointHistory.new()
 var _home_cells: Dictionary[int, Vector3i] = {}
+## 送り届ける石の、まだ着いていない区切り（StageDef.BlockSpec.rests）。
+var rest_cells: Dictionary[int, Array] = {}
 var _spawn_point: Vector3 = Vector3.ZERO
 ## 狙っている付与先（ブロックか生き物。どちらも entity_id・set_highlight を持つ）。
 var _highlighted: Node3D
@@ -615,6 +617,7 @@ func _physics_process(delta: float) -> void:
 	NatureTicks.run(self, delta)
 	if player == null:
 		return
+	WorldTicks.note_rests(self)
 	WorldTicks.rescue_lost(self)
 	if has_fallen(player.global_position) and not networked:
 		restore_checkpoint()

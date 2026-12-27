@@ -108,6 +108,8 @@ func _ready() -> void:
 			else add_block(b.cell, b.color)
 		)
 		entity_ids[b.key] = block.entity_id
+		if not b.rests.is_empty():
+			rest_cells[block.entity_id] = b.rests.duplicate()
 	for c in def.creatures:
 		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
 		creature.dress_for_world(Biome.for_stage(def.stage_id))

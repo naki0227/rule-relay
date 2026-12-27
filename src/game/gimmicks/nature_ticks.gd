@@ -67,19 +67,28 @@ static func _block_in_water(
 	var bottom := block.global_position.y - RuleBlock.SIZE * 0.5
 	block.afloat = absf(bottom - water.float_bottom()) < 0.05
 	var dir := water.current if block.afloat else Vector3i.ZERO
-	if dir == Vector3i.ZERO and block.afloat:
+	if dir != Vector3i.ZERO:
+		_drift_block(field, block, dir, delta, water.carry_wait)
+		return
+	if block.afloat:
 		dir = field.wind_direction_at(block.global_position)
 	_drift_block(field, block, dir, delta)
 
 
 ## 床に立つ（浮いている）止まったブロックを、間隔ごとに dir へ 1 マス運ぶ。
-static func _drift_block(field: NatureField, block: RuleBlock, dir: Vector3i, delta: float) -> void:
+static func _drift_block(
+	field: NatureField,
+	block: RuleBlock,
+	dir: Vector3i,
+	delta: float,
+	wait: float = NatureTuning.DRIFT_PERIOD
+) -> void:
 	var id := block.entity_id
 	if dir == Vector3i.ZERO or block.is_moving_horizontally() or not block.is_grounded():
 		field.drift_timers.erase(id)
 		return
 	var waited := float(field.drift_timers.get(id, 0.0)) + delta
-	if waited < NatureTuning.DRIFT_PERIOD:
+	if waited < wait:
 		field.drift_timers[id] = waited
 		return
 	field.drift_timers.erase(id)

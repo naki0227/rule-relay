@@ -42,6 +42,17 @@ static func launchers(w: GameWorld, delta: float) -> void:
 		w.throw_ball(from, dir * Tuning.THROW_SPEED * stack + Vector3(0.0, 2.0, 0.0), block)
 
 
+## 区切り（rests）に立った石は、落ちたときの戻り先をそこへ進める。前の区切りへは戻さない。
+static func note_rests(w: GameWorld) -> void:
+	for id: int in w.rest_cells:
+		var block := w.blocks[id]
+		var reached := (w.rest_cells[id] as Array).find(block.cell())
+		if reached < 0 or not block.is_grounded():
+			continue
+		w._home_cells[id] = w.rest_cells[id][reached]
+		w.rest_cells[id] = w.rest_cells[id].slice(reached + 1)
+
+
 ## 島の外へ落ちきったブロックを救済する（仮の方針、docs/TODO.md）: 付いていた能力・禁止のうち
 ## 誰かが付与したものは、直前に付与した人へ戻し、ブロックは最初の位置に戻す。
 ## レベルに置かれていた能力・禁止はブロックに残る。

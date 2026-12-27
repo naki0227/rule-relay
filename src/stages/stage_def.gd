@@ -102,6 +102,8 @@ class BlockSpec:
 	var color: Color = Color(0.85, 0.65, 0.35)
 	var tokens: Array[TokenSpec] = []
 	var launcher_direction: Vector3i = Vector3i.ZERO
+	## 送り届ける石の区切り（進む順）。ここに立つと、その後に島から落ちても、最初の位置でなくここへ戻る。
+	var rests: Array[Vector3i] = []
 
 	func _init(p_key: String, p_cell: Vector3i) -> void:
 		key = p_key
