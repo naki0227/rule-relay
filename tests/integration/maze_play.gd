@@ -143,7 +143,7 @@ func _drive(key: String, action: RuleAction.Kind, beside: Vector3, done: Callabl
 	var stone := _block(key)
 	await _walk_to(stone.global_position + beside, 0.4)
 	await _lend(stone, _slot_of(action), REPEAT)
-	for i in 1800:
+	for i in 3600:
 		if done.call(stone.cell()) and not stone.is_moving_horizontally():
 			break
 		var flat := _face(stone.global_position + beside)

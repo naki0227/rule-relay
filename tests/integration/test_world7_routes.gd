@@ -198,8 +198,6 @@ func test_summit_2_creature_holds_the_gate_for_the_warp() -> void:
 	assert_true(await _cleared(), "the bell and everyone at the goal")
 
 
-# --- 7-3 風と札の塔 ------------------------------------------------------------
-
 # --- 7-4 流れの上の鐘 ----------------------------------------------------------
 
 
