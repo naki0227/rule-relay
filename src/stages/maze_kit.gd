@@ -7,7 +7,7 @@ extends RefCounted
 ## 掘るときに「空まで」を表す高さ。
 const SKY := 60
 ## 上に何があっても、空の下でも、見た目の変わらない種類。
-const WHOLE: PackedStringArray = ["wood", "leaf", "brass", "iron", "enamel"]
+const WHOLE: PackedStringArray = ["wood", "leaf", "brass", "iron", "enamel", "moon", "slate"]
 
 ## この高さ以上の、空が見える床は草にする（それより下は砂）。paint と fill の "grass" "ice" はこれより優先。
 var grass_from := 0
@@ -101,6 +101,16 @@ func crumble(x0: int, z0: int, x1: int, z1: int, width: int, low: int, grain := 
 ## 丸い塔・切り株・木の幹（幹は kind = "wood"、葉の茂みは "leaf"）。
 func column(x: int, z: int, radius: int, y0: int, y1: int, kind := "rock") -> void:
 	_disc(x, z, radius, func(a: int, b: int) -> void: fill(a, y0, b, a, y1, b, kind))
+
+
+## さかさの円すい屋根。上の面が y（立つ高さではなく一番上のマス）、半径 radius から下へ細くなる。
+func hanging_roof(x: int, z: int, y: int, radius: int, kind := "slate") -> void:
+	var top := y
+	for r in range(radius, 0, -2):
+		var deep := 1 if r == radius else 3
+		column(x, z, r, top - deep + 1, top, kind)
+		top -= deep
+	fill(x, top - 2, z, x, top, z, kind)
 
 
 ## 寝かせた歯車（上を歩ける丸い床）。at はまんなかの一番下のマス、厚みは thick。teeth 枚の歯が半径 radius から

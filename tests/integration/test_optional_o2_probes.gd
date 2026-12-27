@@ -28,6 +28,7 @@ func _climb_vane_tower() -> void:
 
 ## 塔の上から北へ滑空しても、向かい風で北の島に届かない（地面のセルの持ち上げ＋自分のジャンプからでも）。
 func test_gate_o2_1_tower_glide_into_the_headwind_falls_short() -> void:
+	director.classic_stages = true
 	await _enter("o2_1")
 	await _climb_vane_tower()
 	await _pick(Vector3(-4.5, 6.0, 1.5), FLOAT)
@@ -41,6 +42,7 @@ func test_gate_o2_1_tower_glide_into_the_headwind_falls_short() -> void:
 
 ## 島の地面（追い風の外）から持ち上げて無風で滑空しても、幅 35 の空は越えられない。
 func test_gate_o2_1_lifting_from_the_ground_without_the_tailwind_falls_short() -> void:
+	director.classic_stages = true
 	await _enter("o2_1")
 	await _climb_vane_tower()
 	await _pick(Vector3(-4.5, 6.0, 1.5), FLOAT)
@@ -54,6 +56,7 @@ func test_gate_o2_1_lifting_from_the_ground_without_the_tailwind_falls_short() -
 
 ## 追い風の段の縁から、持ち上げずにふつうに跳んで滑空しても届かない。
 func test_gate_o2_1_tailwind_needs_height() -> void:
+	director.classic_stages = true
 	await _enter("o2_1")
 	await _climb_vane_tower()
 	await _pick(Vector3(-4.5, 6.0, 1.5), FLOAT)
@@ -183,6 +186,7 @@ func test_gate_o2_5_tower_glide_does_not_reach_the_far_island() -> void:
 
 ## 協力の近道: 浮くを 2 つ集めると落ちる速さが半分になり、追い風の段の縁からふつうに跳ぶだけで北の島へ届く。
 func test_accepted_o2_1_two_floats_glide_without_the_lift() -> void:
+	director.classic_stages = true
 	await _enter("o2_1")
 	await _climb_vane_tower()
 	await _pick(Vector3(-4.5, 6.0, 1.5), FLOAT)

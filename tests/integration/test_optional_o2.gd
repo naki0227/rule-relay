@@ -16,6 +16,7 @@ func before_each() -> void:
 
 ## 塔の風船を取り、追い風の東の段で地面のセルの持ち上げ＋自分のジャンプから滑空して北の島へ。
 func test_o2_1_vane_steps_by_the_tailwind() -> void:
+	director.classic_stages = true
 	await _enter("o2_1")
 	await _walk_route(
 		[
