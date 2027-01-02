@@ -53,11 +53,15 @@ class SelectTests(unittest.TestCase):
         self.assertEqual(shard_count(every, every, timings), select_tests.MAX_SHARDS)
 
     def test_real_stage_files_reach_their_playthroughs(self) -> None:
-        """2026-12-22 に CI で見つかった 2 件の失敗は、変えたファイルから選べる。"""
+        """変えたステージのファイルから、そのステージを通しで遊ぶテストを選べる（迷路のファイルは全部でもよい）。"""
         paths = subprocess.check_output(["git", "ls-files", "*.gd"], cwd=ROOT, text=True).splitlines()
         real = Sources({p: (ROOT / p).read_text(encoding="utf-8") for p in paths if (ROOT / p).is_file()})
-        self.assertIn("tests/integration/test_open_islands_more.gd", select(["src/stages/spatial_w5.gd"], real)[0])
+        for played in ("test_maze_ruined_fort.gd", "test_world5_stages.gd"):
+            self.assertIn(f"tests/integration/{played}", select(["src/stages/spatial_w5.gd"], real)[0])
         self.assertIn("tests/integration/test_meadow_progression_coop.gd", select(["src/stages/meadow_layouts.gd"], real)[0])
+        for maze in (ROOT / "src/stages/mazes").glob("*.gd"):
+            picked = select([maze.relative_to(ROOT).as_posix()], real)[0]
+            self.assertIn(f"tests/integration/test_maze_{maze.stem}.gd", picked)
 
 
 if __name__ == "__main__":
