@@ -106,3 +106,16 @@ func test_a_teleport_is_followed_at_once() -> void:
 	walker.global_position = Vector3(30.0, 60.0, 0.0)
 	await wait_physics_frames(2)
 	assert_lt(_rig.arm_length(), 4.5, "already short under the roof")
+
+
+## 縮むのが間に合わず目が岩の中にある間は、人との間の岩を描かない（画面が岩だけで埋まらない）。人は切らない。
+func test_rock_between_the_eye_and_the_person_is_not_drawn() -> void:
+	var walker := await _follow()
+	assert_almost(_rig.camera().near, CameraRig.NEAR, 0.001, "nothing is cut in the open")
+	_roof(Vector3(8.0, 1.0, 8.0), Vector3(0.0, 63.0, 3.0))  # 人の後ろに、急に天井が現れる
+	await wait_physics_frames(3)
+	var cut := _rig.camera().near
+	assert_gt(cut, 0.3, "the roof in front of the eye is cut away")
+	assert_lt(cut, _rig.arm_length() - CameraRig.KEEP_NEAR + 0.01, "the person is not")
+	await _ride(walker, Vector3.ZERO, 120)
+	assert_lt(_rig.camera().near, 0.1, "back to normal once the arm is short enough")

@@ -7,7 +7,8 @@ extends Node3D
 ## - 縮む: LOOK_AHEAD 秒先の場所でも腕の通り道を確かめ、当たる前から PULL_SPEED 以下で寄る
 ## - 戻る: HOLD 秒つづけて空いてから、ゆっくり戻す（すぐ次の岩があるなら戻らない）
 ## - 段を上がるなど、足もとが 1 コマで跳んだ分は STEP_EASE で追いつく。瞬間移動（SNAP より遠く）だけはその場で合わせる
-## 縮むのが間に合わない間、目は短い時間だけ岩の中を通る（岩の面は裏から見えないので、人は見えたまま）。
+## - 縮むのが間に合わない短い間は、目が岩の中を通る。その間は、人との間にある岩を描かない（near を、腕の通り道が
+##   空いている所まで進める）。岩だけが画面いっぱいに映る瞬間を作らない
 ##
 ## 見上げたときの支点（2026-11-23 本人の判断「カメラの支点を上げる」）: 支点が頭の上 1.5 m のままだと、
 ## 見上げるほどカメラが足もとより下へ回り込み、腕が地面に当たって人の顔の前まで寄っていた
@@ -52,6 +53,9 @@ const HOLD: float = 0.45
 const STEP_EASE: float = 0.1
 ## 1 コマでこれより遠くへ動いたら、瞬間移動としてその場で合わせる（m）。
 const SNAP: float = 2.0
+## 描き始める距離（m）。目が岩の中にある間も、人の手前 KEEP_NEAR までは進めない（人を切らない）。
+const NEAR: float = 0.05
+const KEEP_NEAR: float = 0.7
 
 ## look_toward で見上げる上限。
 const LOOK_UP: float = deg_to_rad(4.0)
@@ -68,6 +72,8 @@ var _wanted_lift: float = 0.0
 ## いまの腕の長さ（m）と、腕の通り道が空いてからの時間（秒）。
 var _length: float = DISTANCE
 var _clear_for: float = 0.0
+## いまの場所で、腕の通り道が空いている長さ（m）。
+var _room_now: float = DISTANCE
 ## 足もとが 1 コマで跳んだ高さのうち、まだ追いついていない分（m）。
 var _step_debt: float = 0.0
 var _probe := SphereShape3D.new()
@@ -146,6 +152,8 @@ func _physics_process(delta: float) -> void:
 	global_position = base + Vector3(0.0, _lift + _step_debt, 0.0)
 	_follow_length(_wanted_length(base + Vector3(0.0, room, 0.0)), snap, delta)
 	_camera.position.z = _length
+	var blocked := _length - _room_now
+	_camera.near = clampf(blocked, NEAR, maxf(NEAR, _length - KEEP_NEAR))
 	var shoulder := _clear_shoulder()
 	_camera.h_offset = (
 		shoulder if snap else lerpf(_camera.h_offset, shoulder, _ease(STEP_EASE, delta))
@@ -182,6 +190,7 @@ func _note_motion(at: Vector3, snap: bool, delta: float) -> void:
 func _wanted_length(pivot: Vector3) -> float:
 	var back := Basis.from_euler(Vector3(pitch, yaw, 0.0)).z
 	var now := _room(pivot, back * DISTANCE)
+	_room_now = now
 	var turn := clampf(angle_difference(_last_yaw, yaw) * 6.0, -0.5, 0.5)
 	_last_yaw = yaw
 	var step := _drift * LOOK_AHEAD

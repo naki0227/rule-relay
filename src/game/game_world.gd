@@ -476,10 +476,11 @@ func aimed_block() -> Node3D:
 	# 画面の中央（照準）を通る光線。カメラは肩越し（h_offset）なので、カメラの正面ではなく
 	# 照準の位置から投げる（正面から投げると、照準より 0.6 左を狙っていた）
 	var screen_center := cam.get_viewport().get_visible_rect().size * 0.5
+	var along := cam.project_ray_normal(screen_center)
 	var from := cam.project_ray_origin(screen_center)
-	var to := (
-		from + cam.project_ray_normal(screen_center) * (Tuning.THROW_REACH + CameraRig.DISTANCE)
-	)
+	var to := from + along * (Tuning.THROW_REACH + CameraRig.DISTANCE)
+	if cam.near > CameraRig.NEAR:
+		from += along * cam.near  # 目が岩の中にある間は、描いていない岩を狙わない
 	var mask := Tuning.LAYER_TERRAIN | Tuning.LAYER_BLOCKS | Tuning.LAYER_CREATURES
 	var query := PhysicsRayQueryParameters3D.create(from, to, mask | Tuning.LAYER_AVATARS)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
