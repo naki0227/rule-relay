@@ -25,7 +25,8 @@ func setup(world: GameWorld) -> void:
 	_world = world
 
 
-func _ready() -> void:
+## 矢印は、初めてブロックを狙ったときに作る（ステージに入った時点の部品を増やさない）。
+func _build() -> void:
 	_paint_chosen = _paint(UiTheme.SUN, true)
 	_paint_other = _paint(UiTheme.CREAM, true)
 	for action in MOVES:
@@ -39,7 +40,6 @@ func _ready() -> void:
 	_ghost.material_override = _paint(Color(UiTheme.SUN, 0.16), false)
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ghost)
-	visible = false
 
 
 func _process(_delta: float) -> void:
@@ -62,13 +62,15 @@ func show_for(target: Node3D) -> void:
 	visible = is_instance_valid(target) and (target is RuleBlock or _is_lendable_cell(target))
 	if not visible:
 		return
+	if _arrows.is_empty():
+		_build()
 	var t := WorldQueries.selected_token(_world)
 	var picked := t.action if t != null and not t.is_prohibition else RuleAction.Kind.JUMP
 	var any := false
 	for action in MOVES:
 		var arrow := _arrows[action]
 		arrow.visible = action == picked or _in_hand(action)
-		arrow.material_override = _paint_chosen if action == picked else _paint_other
+		arrow.set_surface_override_material(0, _paint_chosen if action == picked else _paint_other)
 		arrow.scale = Vector3.ONE * (1.35 if action == picked else 0.95)
 		any = any or arrow.visible
 	visible = any
@@ -102,16 +104,12 @@ static func _arrow(action: RuleAction.Kind, paint: StandardMaterial3D) -> MeshIn
 	var arrow := MeshInstance3D.new()
 	arrow.name = "Arrow%s" % RuleAction.label(action)
 	arrow.mesh = _arrow_mesh()
-	arrow.material_override = paint
+	arrow.set_surface_override_material(0, paint)
 	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arrow.position = dir * REACH + Vector3.UP * (RuleBlock.SIZE * 0.5 + LIFT)
 	arrow.rotation.y = atan2(-dir.x, -dir.z)
 	# 草・岩・ブロックのどの色の上でも読めるよう、一回り大きい濃い矢印を下に敷く
-	var rim := MeshInstance3D.new()
-	rim.mesh = _arrow_mesh(0.07)
-	rim.material_override = _paint(UiTheme.INK, true, 1)
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arrow.add_child(rim)
+	arrow.set_surface_override_material(1, _paint(UiTheme.INK, true, 1))
 	var letter := Label3D.new()
 	letter.text = RuleAction.label(action)
 	letter.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -129,8 +127,12 @@ static func _arrow(action: RuleAction.Kind, paint: StandardMaterial3D) -> MeshIn
 	return arrow
 
 
-## 北（-Z）を指す、平たい矢印。grow は縁取りの太さ。
-static func _arrow_mesh(grow := 0.0) -> ArrayMesh:
+## 北（-Z）を指す、平たい矢印。面 0 が矢印、面 1 が縁取り。
+static func _arrow_mesh() -> ArrayMesh:
+	return _add_arrow(0.07, _add_arrow(0.0, ArrayMesh.new()))
+
+
+static func _add_arrow(grow: float, onto: ArrayMesh) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tip := Vector3(0.0, 0.0, -0.42 - grow * 1.5)
@@ -143,7 +145,7 @@ static func _arrow_mesh(grow := 0.0) -> ArrayMesh:
 	]:
 		st.set_normal(Vector3.UP)
 		st.add_vertex(p)
-	return st.commit()
+	return st.commit(onto)
 
 
 static func _paint(color: Color, on_top: bool, order := 2) -> StandardMaterial3D:
