@@ -57,6 +57,8 @@ var ledger_actions: LedgerActions = LedgerActions.new()
 var nature: NatureField = NatureField.new()
 ## ブロックの W/A/S/D の予約（空中・移動中に起動したら、動けるようになった瞬間に1マス。ホストだけ）。
 var move_buffer: BlockMoveBuffer = BlockMoveBuffer.new()
+## 狙っている付与先（ブロックか生き物。どちらも entity_id・set_highlight を持つ）。
+var highlighted: Node3D
 
 ## 足もとの禁止の知らせを出した行動（一度だけ出す）。
 var _floor_ban_told: Dictionary = {}
@@ -73,8 +75,6 @@ var _launch_timers: Dictionary[int, float] = {}
 var _history: CheckpointHistory = CheckpointHistory.new()
 var _home_cells: Dictionary[int, Vector3i] = {}
 var _spawn_point: Vector3 = Vector3.ZERO
-## 狙っている付与先（ブロックか生き物。どちらも entity_id・set_highlight を持つ）。
-var _highlighted: Node3D
 var _next_creature_id: int = FIRST_CREATURE_ID
 var _creature_homes: Dictionary[int, Vector3] = {}
 ## 付与中の範囲の円（トークン ID → RangePreview）。
@@ -117,6 +117,10 @@ func spawn_player(at: Vector3) -> PlayerAvatar:
 	camera_rig.name = "CameraRig"
 	camera_rig.target = player
 	add_child(camera_rig)
+	var compass := MoveCompass.new()
+	compass.name = "MoveCompass"
+	compass.setup(self)
+	add_child(compass)
 	return player
 
 
@@ -513,11 +517,11 @@ func aim_hint_for(target: Node3D) -> Variant:
 
 
 func update_highlight(target: Node3D) -> void:
-	if _highlighted == target:
+	if highlighted == target:
 		return
-	if is_instance_valid(_highlighted) and _highlighted.has_method(&"set_highlight"):  # 鐘は光らない
-		_highlighted.call(&"set_highlight", false)
-	_highlighted = target
+	if is_instance_valid(highlighted) and highlighted.has_method(&"set_highlight"):  # 鐘は光らない
+		highlighted.call(&"set_highlight", false)
+	highlighted = target
 	if target != null and target.has_method(&"set_highlight"):
 		target.call(&"set_highlight", true)
 
