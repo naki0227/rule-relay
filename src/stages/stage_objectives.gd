@@ -112,6 +112,13 @@ class Item:
 
 
 ## 定義から一覧を作る（数はまだ 0。measure で数える）。クリア条件が無ければ空。
+## ヒント欄の一文。立体迷路の配置では、答えを書かないその迷路の文を出す。
+static func guide_for(def: StageDef, stage_id: String) -> String:
+	if def != null and def.solid_terrain:
+		return StageMazes.guide(stage_id)
+	return str(GUIDE.get(stage_id, ""))
+
+
 static func build(def: StageDef) -> Array[Item]:
 	var items: Array[Item] = []
 	if def == null or def.is_hub():

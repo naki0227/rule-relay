@@ -473,7 +473,7 @@ static func _forest() -> World:
 
 
 static func _garden() -> World:
-	var w := World.new("w5", "札の庭", "w4_deep_forest")
+	var w := World.new("w5", "札の城", "w4_deep_forest")
 	_slot(
 		w,
 		"w5_first_signs",
@@ -553,7 +553,7 @@ static func _peaks() -> World:
 
 
 static func _waters() -> World:
-	var w := World.new("w7", "雲と水の峰", StageCatalog.EXPEDITION_ID)
+	var w := World.new("w7", "火の山", StageCatalog.EXPEDITION_ID)
 	_slot(
 		w,
 		"w6_river_run",
@@ -572,14 +572,14 @@ static func _waters() -> World:
 	_slot(
 		w,
 		"w7_summit_1",
-		"頂のふもと",
+		"火口のふもと",
 		"空では浮き、尾根の風には重さ。別々の役割に使う",
 		{"hard": true, "grants": "HEAVY", "species": "bunny", "building": "ow_house"}
 	)
 	_slot(
 		w,
 		"w7_summit_2",
-		"雲の階段",
+		"噴煙の階段",
 		"空中ダッシュから滑空へ。浮く力と道を仲間に残す",
 		{"species": "lamb", "building": "ow_garden"}
 	)

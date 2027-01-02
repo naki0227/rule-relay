@@ -7,6 +7,8 @@ enum Mode { CLASSIC, SOLO, MULTI }
 
 const REVISION := 2
 const REWORK_REVISION := 3
+## 立体迷路（StageMazes）に作り替えた配置。前の配置のCP・タイムと分ける。
+const MAZE_REVISION := 4
 ## 形を組み替えた通常ステージだけ、旧コースとCP・タイムを分ける。
 ## 移っただけの面は同じ地形・入力である限りそのまま。
 const REWORKED := [
@@ -101,4 +103,6 @@ static func for_stage(
 	var layout_version := REVISION
 	if stage_id == "hub" or (not players.is_empty() and REWORKED.has(stage_id)):
 		layout_version = REWORK_REVISION
+	if not players.is_empty() and StageMazes.has_maze(stage_id, players.size() == 1):
+		layout_version = MAZE_REVISION
 	return StageVariant.new(players, use_classic, layout_version)

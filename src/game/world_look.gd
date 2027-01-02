@@ -141,6 +141,36 @@ const MOTES := {
 		Vector3(0.0, -0.01, 0.0),
 		1.0
 	],
+	Biome.Id.SWAMP:
+	[
+		[Color("#d9f29a"), Color("#c6a8e6"), Color("#eef6c8")],
+		0.08,
+		Vector3(0.1, 1.0, 0.1),
+		0.08,
+		0.25,
+		Vector3(0.0, 0.01, 0.0),
+		1.2
+	],
+	Biome.Id.VOLCANO:
+	[
+		[Color("#ffd978"), Color("#8d8590"), Color("#c4bcc4")],
+		0.07,
+		Vector3(0.3, 1.0, 0.1),
+		0.3,
+		0.8,
+		Vector3(0.04, 0.05, 0.0),
+		1.6
+	],
+	Biome.Id.CASTLE:
+	[
+		[Color("#ffffff"), Color("#f7e7b8"), Color("#cfe0ff")],
+		0.06,
+		Vector3(0.4, -0.3, 0.1),
+		0.05,
+		0.2,
+		Vector3(0.02, -0.01, 0.0),
+		0.7
+	],
 }
 
 static var _dot_texture: GradientTexture2D

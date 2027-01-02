@@ -97,7 +97,7 @@
         <g font-size="17" font-weight="700" fill="#4d3a2c" text-anchor="middle">
           <rect x="175" y="8" width="170" height="62" rx="20" fill="#e3f0d6" stroke="#76a85f" stroke-width="2.5"/>
           <text x="260" y="36">広場を歩く</text>
-          <text x="260" y="58" font-size="12.5" font-weight="500" fill="#8a7462">門（ポータル）を見つける</text>
+          <text x="260" y="58" font-size="12.5" font-weight="500" fill="#8a7462">洞くつの入口を見つける</text>
 
           <rect x="345" y="128" width="170" height="74" rx="20" fill="#fde3c6" stroke="#f09a45" stroke-width="2.5"/>
           <text x="430" y="156">ステージ（島）</text>
@@ -293,7 +293,7 @@
   <div class="head"><span class="no">07</span><h2>歩ける広場が、育っていく</h2></div>
   <div class="grid flex1" style="grid-template-columns: 1fr 1fr">
     <div style="display:flex; flex-direction:column; gap:4mm">
-      <figure class="shot" style="height:70mm"><img src="../../images/overworld/all_aerial.png" alt="" style="object-position:50% 50%; transform:scale(1.25)"><figcaption>広場の全体。7 つの地方と寄り道の庭・小島</figcaption></figure>
+      <figure class="shot" style="height:70mm"><img src="../../images/overworld/all_aerial.png" alt="" style="object-position:50% 50%; transform:scale(1.25)"><figcaption>広場の全体。8 つの地方と寄り道の庭・小島</figcaption></figure>
       <div class="card">
         <h3>地方は地形だけで開く</h3>
         <p>クリアで橋が架かる・岩がどく・階段がせり上がる。通せんぼのルールは足さない。広場でも能力が使え、秘密の庭・小島が寄り道のワールドの入口。</p>
@@ -306,16 +306,17 @@
           <g font-size="12.5" font-weight="700" text-anchor="middle" fill="#4d3a2c">
             <g stroke="#cdb38b" stroke-width="3" fill="none">
               <path d="M210 160 L330 160"/><path d="M210 160 L90 160"/><path d="M210 160 L210 92"/>
-              <path d="M210 92 L210 30"/><path d="M90 160 L90 92"/><path d="M330 160 L330 92"/>
+              <path d="M210 92 L210 30"/><path d="M210 30 L90 30"/><path d="M90 160 L90 92"/><path d="M330 160 L330 92"/>
             </g>
             <ellipse cx="210" cy="160" rx="62" ry="34" fill="#e3f0d6" stroke="#76a85f" stroke-width="2.5"/>
             <text x="210" y="157">W1 はじまりの草原</text><text x="210" y="173" font-size="11" fill="#8a7462">真ん中・出現地点</text>
             <ellipse cx="350" cy="160" rx="52" ry="24" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="350" y="164">W2 鐘の谷</text>
             <ellipse cx="350" cy="92" rx="56" ry="22" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="350" y="96">W3 ふわふわ浮島</text>
             <ellipse cx="70" cy="160" rx="52" ry="24" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="70" y="164">W4 けものの森</text>
-            <ellipse cx="70" cy="92" rx="46" ry="22" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="70" y="96">W5 札の庭</text>
+            <ellipse cx="70" cy="92" rx="46" ry="22" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="70" y="96">W5 札の城</text>
             <ellipse cx="210" cy="92" rx="48" ry="22" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="210" y="96">W6 霧の峰</text>
-            <ellipse cx="210" cy="30" rx="48" ry="22" fill="#fde3c6" stroke="#f09a45" stroke-width="2"/><text x="210" y="34">W7 空の頂</text>
+            <ellipse cx="210" cy="30" rx="44" ry="20" fill="#fff" stroke="#cdb38b" stroke-width="2"/><text x="210" y="34">W7 火の山</text>
+            <ellipse cx="90" cy="30" rx="44" ry="20" fill="#fde3c6" stroke="#f09a45" stroke-width="2"/><text x="90" y="34">W8 空の頂</text>
             <g font-size="11" font-weight="500" fill="#8a7462">
               <text x="285" y="150">橋</text><text x="140" y="150">岩</text><text x="225" y="128">階段</text>
               <text x="225" y="64">階段</text><text x="102" y="128">橋</text><text x="362" y="128">橋</text>
@@ -337,7 +338,7 @@
 
 <!-- 9 キャンペーン -->
 <section class="page">
-  <div class="head"><span class="no">08</span><h2>57 ステージ</h2><span class="kicker">本編 7 ワールド × 6 ＋ 寄り道 3 ワールド × 5</span></div>
+  <div class="head"><span class="no">08</span><h2>57 ステージ</h2><span class="kicker">本編 8 ワールドで 42 ＋ 寄り道 3 ワールド × 5</span></div>
   <div class="grid flex1" style="grid-template-columns: 1fr 66mm; gap:6mm">
     <table class="info compact">
       <tr><th style="width:44mm">ワールド</th><th style="width:44mm">ステージ</th><th style="width:auto">主に教える・使う仕組み</th></tr>
@@ -345,9 +346,10 @@
       <tr><th>W2 鐘の谷</th><td></td><td>発射台と鐘・信号の方式（こだまの鐘）・時の鐘</td></tr>
       <tr><th>W3 ふわふわ浮島</th><td></td><td>ダッシュ・往復足場・風・谷越しに投げ渡す</td></tr>
       <tr><th>W4 けものの森</th><td></td><td>動物を導く・重さの板と「重い」・群れ</td></tr>
-      <tr><th>W5 札の庭</th><td></td><td>禁止の札を手放す・範囲で渡す・氷</td></tr>
-      <tr><th>W6 霧の峰</th><td></td><td>ワープの石・浮く・泳ぐ・水の流れ</td></tr>
-      <tr><th>W7 空の頂</th><td></td><td>これまでの組み合わせ。最後は「頂の祭り」</td></tr>
+      <tr><th>W5 札の城</th><td></td><td>禁止の札を手放す・範囲で渡す・氷</td></tr>
+      <tr><th>W6 霧の峰</th><td></td><td>ワープの石・登る・霧。雪と氷の山</td></tr>
+      <tr><th>W7 火の山</th><td></td><td>泳ぐ・浮く・重い。溶岩と熱い風</td></tr>
+      <tr><th>W8 空の頂</th><td></td><td>これまでの組み合わせ。最後は「頂の祭り」</td></tr>
       <tr><th>O1〜O3 寄り道</th><td></td><td>スイッチと扉・空中の移動・札の門。進行に不要で、全部むずかしい</td></tr>
     </table>
     <div style="display:flex; flex-direction:column; gap:4mm">
@@ -355,7 +357,7 @@
         <div class="big-num">57</div>
         <p style="margin-top:1mm">すべてコードにあり、広場の門から入れる（StageCatalog.all_stages()）</p>
       </div>
-      <div class="card"><p><span class="pill">●</span> ふつう　<span class="pill sun">★</span> むずかしい<br><span class="note">各ワールドの 3 番目と最後が★（本人 2026-11-21「マリオのように」）</span></p></div>
+      <div class="card"><p><span class="pill">●</span> ふつう　<span class="pill sun">★</span> むずかしい<br><span class="note">各ワールドの真ん中と最後が★（本人 2026-11-21「マリオのように」）</span></p></div>
       <div class="card">
         <h3>決まっていないこと</h3>
         <p>最終的なステージ数 <span class="mark open">【未決】</span></p>
@@ -597,17 +599,19 @@
 </section>
 
 <script>
-  // キャンペーンの表のステージの印（●ふつう・★むずかしい）。本編は 3 番目と 6 番目が★、寄り道は全部★。
+  // キャンペーンの表のステージの印（●ふつう・★むずかしい）。枠は campaign_plan.gd の hard と同じ。寄り道は全部★。
   (function () {
     const rows = document.querySelectorAll("#dots-w1")[0].closest("table").querySelectorAll("tr");
     rows.forEach((row, i) => {
       if (i === 0) return;
       const cell = row.children[1];
       const optional = i === rows.length - 1;
-      const n = optional ? 15 : 6;
+      // [ステージの数, ★の番号]
+      const plan = { 6: [4, [3, 4]], 7: [5, [3, 5]], 8: [3, [1, 2, 3]] }[i] || [6, [3, 6]];
+      const n = optional ? 15 : plan[0];
       let html = "";
       for (let k = 1; k <= n; k++) {
-        const hard = optional || k === 3 || k === 6;
+        const hard = optional || plan[1].includes(k);
         html += hard
           ? '<span style="color:var(--sun);font-size:11pt">★</span>'
           : '<span style="color:var(--edge-deep);font-size:11pt">●</span>';

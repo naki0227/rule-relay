@@ -15,6 +15,8 @@ const MODEL := "switch_door"
 const MOVE_TIME: float = 0.6
 ## モデルの扉板の高さ（高い扉はモデルを縦に伸ばす）。
 const MODEL_HEIGHT: float = 2.0
+## 石積みの門に巻く帯の色（城の旗布の金と同じ）。
+const BRICK_BAND := Color("#d9ab4e")
 
 var spec: MechanismSpecs.DoorSpec
 var open_amount: float = 0.0
@@ -31,6 +33,7 @@ var remote: bool = false
 var _remote_target: float = 0.0
 
 var _players: Array[AnimationPlayer] = []
+var _rock: Node3D
 
 
 func setup(p_spec: MechanismSpecs.DoorSpec) -> void:
@@ -52,6 +55,17 @@ func _ready() -> void:
 	shape.position.y = spec.size.y * 0.5
 	body.add_child(shape)
 	add_child(body)
+	if spec.rock:
+		_build_rock()
+	else:
+		_build_planks()
+	if spec.inverted:
+		open_amount = 1.0
+		heading_open = true
+	apply_amount()
+
+
+func _build_planks() -> void:
 	for x in spec.size.x:
 		for z in spec.size.z:
 			var model := ModelLibrary.instantiate(MODEL)
@@ -62,10 +76,43 @@ func _ready() -> void:
 				model.rotation.y = PI * 0.5
 			add_child(model)
 			_players.append(RigPose.player_of(model))
-	if spec.inverted:
-		open_amount = 1.0
-		heading_open = true
-	apply_amount()
+
+
+## 岩の柱。動くことが分かるように、地形には無い色の帯を巻く。
+func _build_rock() -> void:
+	_rock = Node3D.new()
+	add_child(_rock)
+	var size := Vector3(spec.size)
+	var column := MeshInstance3D.new()
+	var set_node := get_parent() as MechanismSet
+	var style: BiomeStyle = null
+	if set_node != null and set_node.world != null and set_node.world.terrain != null:
+		style = set_node.world.terrain.style_for(spec.cell)
+	var skin := spec.skin
+	var stage := set_node.world as StageWorld if set_node != null else null
+	if skin == "" and style != null and style.id == Biome.Id.CASTLE:
+		skin = "brick"
+	elif skin == "" and stage != null and stage.def.stage_id.begins_with("o3_"):
+		skin = "girder"  # 温室（夜の温室も）では、せり上がる鉄骨の台
+	column.mesh = TerrainMesher.build_box(spec.size, style, skin)
+	column.material_override = TerrainMesher.material()
+	column.position = Vector3(-size.x * 0.5, 0.0, -size.z * 0.5)
+	_rock.add_child(column)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = BRICK_BAND if skin == "brick" else TerrainGrid.INLAY_COLOR
+	# 高さ 1 の段では、帯が柱の上に浮かないよう真ん中に 1 本だけ
+	var bands: Array[float] = [size.y - 1.5, 1.2]
+	if spec.size.y < 2:
+		bands = [0.5]
+	for y in bands:
+		var band := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		# 岩の面は波打つ（TerrainMesher.MEANDER）ので、帯が途切れない太さにする
+		box.size = Vector3(size.x + 0.26, 0.3, size.z + 0.26)
+		box.material = paint
+		band.mesh = box
+		band.position.y = y
+		_rock.add_child(band)
 
 
 ## 入力（つながった源が作動しているか）から、開けたいかを決める。切り替えの扉は作動し始めで向きを変える。
@@ -130,6 +177,8 @@ func apply_amount() -> void:
 		body.position = Vector3(0.0, -open_amount * spec.size.y, 0.0)
 	for player in _players:
 		RigPose.hold(player, &"open", open_amount)
+	if _rock != null:
+		_rock.position.y = -open_amount * spec.size.y
 
 
 func capture_state() -> Array:

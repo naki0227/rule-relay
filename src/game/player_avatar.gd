@@ -384,6 +384,7 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := -velocity.y
 	var airborne := not is_on_floor()
 	move_and_slide()
+	SqueezeOut.check(self)
 	_edge_time = maxf(0.0, _edge_time - delta)
 	if (
 		was_on_floor

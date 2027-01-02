@@ -12,6 +12,22 @@ const WATER_DEEP := Color("#4f8fc0")
 const FOAM := Color("#fff3df")
 ## 浅瀬の砂の底の深さ（m。水面から）
 const SHALLOW_DEPTH := 0.45
+const DEADLY_SHADER := preload("res://src/game/gimmicks/deadly_liquid.gdshader")
+## 溶岩は黒い皮と金色の割れ目（禁止の赤・選択のだいだいの一色塗りにしない）、毒は紫の沼と黄緑の泡、凍える水は紺に白い薄氷のひび。
+const DEADLY := {
+	&"lava":
+	{"crust": Color("#3a2430"), "glow": Color("#ffc23d"), "edge": Color("#e2562b"), "heat": 1.7},
+	&"poison":
+	{
+		"crust": Color("#6a3f97"),
+		"glow": Color("#c8f06a"),
+		"edge": Color("#8f5cc4"),
+		"heat": 0.35,
+		"bubbles": 1.0
+	},
+	&"icewater":
+	{"crust": Color("#123f78"), "glow": Color("#d9f6ff"), "edge": Color("#4fb4e6"), "heat": 0.45},
+}
 
 var spec: NatureLayout.WaterSpec
 var surface: MeshInstance3D
@@ -19,6 +35,7 @@ var foam: CPUParticles3D
 ## 使った水の色（テスト・見比べ用）
 var water_color: Color = WATER
 var _time: float = 0.0
+var _rest_y: float = 0.0
 
 
 func setup(p_spec: NatureLayout.WaterSpec) -> void:
@@ -27,6 +44,9 @@ func setup(p_spec: NatureLayout.WaterSpec) -> void:
 
 
 func _ready() -> void:
+	if spec.is_deadly():
+		_build_deadly()
+		return
 	var lo := Vector3(spec.min_cell)
 	var size := Vector3(spec.max_cell - spec.min_cell + Vector3i.ONE)
 	var top := spec.surface_y()
@@ -42,6 +62,7 @@ func _ready() -> void:
 	surface.material_override = _material(Color(water_color, 0.5 if shallows else 0.62), 0.08)
 	surface.position = Vector3(lo.x + size.x * 0.5, top, lo.z + size.z * 0.5)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rest_y = top
 	add_child(surface)
 	var body := MeshInstance3D.new()
 	body.name = "Body"
@@ -70,19 +91,42 @@ func _ready() -> void:
 		_add_foam(size)
 
 
+## 毒の沼・溶岩: 不透明の面。光る割れ目（溶岩）・泡の輪（毒）がゆっくり流れる。水と見間違えない色にする。
+func _build_deadly() -> void:
+	var lo := Vector3(spec.min_cell)
+	var size := Vector3(spec.max_cell - spec.min_cell + Vector3i.ONE)
+	var mat := deadly_material(spec.liquid)
+	mat.set_shader_parameter("flow", Vector2(spec.current.x, spec.current.z) * 0.35)
+	water_color = DEADLY[spec.liquid]["crust"] as Color
+	surface = MeshInstance3D.new()
+	surface.name = "Surface"
+	var box := BoxMesh.new()
+	box.size = Vector3(
+		size.x - 0.02, minf(size.y, DEPTH) - NatureTuning.WATER_FREEBOARD, size.z - 0.02
+	)
+	surface.mesh = box
+	surface.material_override = mat
+	surface.position = Vector3(
+		lo.x + size.x * 0.5, spec.surface_y() - box.size.y * 0.5, lo.z + size.z * 0.5
+	)
+	_rest_y = surface.position.y
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(surface)
+
+
 ## 置かれた島のバイオーム（ステージはそのワールド、広場は場所の地方）。島の外なら null（いつもの水の色）。
 func _biome_style(center: Vector3) -> BiomeStyle:
 	var stage := get_parent() as StageWorld
 	if stage == null or stage.def == null:
 		return null
 	if stage.def.overworld != null:
-		return Biome.style(Biome.for_hub_position(center))
+		return Biome.style_for_hub(center)
 	return Biome.style_for_stage(stage.def.stage_id)
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	surface.position.y = spec.surface_y() + sin(_time * 1.3) * 0.015
+	surface.position.y = _rest_y + sin(_time * 1.3) * 0.015
 
 
 func _add_foam(size: Vector3) -> void:
@@ -112,6 +156,14 @@ func _add_foam(size: Vector3) -> void:
 	foam.local_coords = false
 	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # 水面の泡の影は見えない
 	add_child(foam)
+
+
+static func deadly_material(liquid: StringName) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = DEADLY_SHADER
+	for key: String in DEADLY[liquid]:
+		mat.set_shader_parameter(key, DEADLY[liquid][key])
+	return mat
 
 
 static func _material(color: Color, roughness: float) -> StandardMaterial3D:

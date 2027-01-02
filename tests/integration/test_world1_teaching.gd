@@ -1,6 +1,6 @@
 extends "res://tests/integration/island_playthrough.gd"
 ## 操作ガイドが出て、学習した入力の案内が消えることを確かめる。
-## 座標依存のUI見本には旧配置を使う。通常W1の通しは test_meadow_progression.gd。
+## 座標依存のUI見本には旧配置を使う。通常W1の通しは test_maze_*.gd（ソロ）と test_meadow_progression_coop.gd。
 
 const RELAY := StageCatalog.RELAY_ID
 const BACK := RuleAction.Kind.BACK
@@ -39,14 +39,22 @@ func _shown(target: Node3D = null) -> PackedStringArray:
 # --- 1-2 みんなで回す: F で取り戻す ------------------------------------------------
 
 
-## F のほかに段へ上がる方法は無い（誰もジャンプを持たず、段は高さ 1 でも歩いては上がれない）。
-func test_relay_the_shelf_needs_a_jump_taken_with_f() -> void:
+## 立体迷路の配置でも、はねる台のそばで「取れる」と出て、F で取ると持て、慣れたら消える
+## （取らずに上がれないことは test_maze_relay_carry）。
+func test_relay_maze_teaches_taking_the_jump() -> void:
 	director.classic_stages = false
 	await _enter(RELAY)
+	await _attach_hud()
 	assert_false(w.ledger.player_can(JUMP, _me().player_id), "nobody starts with a jump")
-	assert_eq(w.ledger.world_vessels().size(), 0, "no jump lies on the ground")
-	assert_false(await _try_walk_to(Vector3(0.5, 1.0, -3.5), 0.4, 240), "the shelf is a wall")
-	assert_lt(_me().global_position.y, 0.5, "still on the ground")
+	await _walk_to(Vector3(-0.5, 0, 2))
+	assert_eq(_shown(), PackedStringArray(), "quiet on the way")
+	await _walk_to(Vector3(-4.5, 0, -13.5))
+	assert_eq(_shown(), PackedStringArray(["はねる台から一つだけの跳ぶ力を取れる"]))
+	assert_eq(hud.context_keys(), PackedStringArray(["F"]))
+	await _recall_all_from("bouncer")
+	assert_true(w.ledger.player_can(JUMP, _me().player_id), "took the jump with F")
+	_learn("recall")
+	assert_false(_shown().has("はねる台から一つだけの跳ぶ力を取れる"), "gone once learned")
 
 
 ## 台のジャンプを F で取ると、その枠が選ばれる。空になった台を狙っても「W を渡す」とは出ない
@@ -113,6 +121,21 @@ func test_lift_steps_spot_teaches_pushing_the_stone() -> void:
 	assert_eq(_shown(), PackedStringArray(), "quiet once learned")
 
 
+## 立体迷路の配置でも、動物のそばで「借りられる」、石のそばで「押せる」と出て、慣れたら消える。
+func test_lift_steps_maze_teaches_borrowing_and_pushing() -> void:
+	director.classic_stages = false
+	await _enter("w1_lift_steps")
+	await _attach_hud()
+	await _walk_to(Vector3(-8.0, 0, 1.0))
+	assert_eq(_shown(), PackedStringArray(["どうぶつから跳ぶ力を借りられる。巣へ行くときは返そう"]))
+	_learn("recall")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+	await _walk_to(Vector3(-4.5, 0, -0.5))
+	assert_eq(_shown(), PackedStringArray(["石に動く力を渡すと、その向きへ押せる"]))
+	_learn("push")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+
+
 ## ブロックにジャンプと W/A/S/D の単発を両方渡すと「跳んでから進む」（Space → W の予約）。
 func test_jump_then_move_hint_when_a_block_holds_both() -> void:
 	await _enter("w1_push_path")
@@ -139,6 +162,19 @@ func test_push_path_spot_teaches_lending_to_the_ground() -> void:
 	assert_eq(_shown(), PackedStringArray(["金縁のブロックを押そう"]))
 	assert_eq(hud.context_keys(), PackedStringArray(["左クリック"]))
 	_learn("ground")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+
+
+## 立体迷路の配置に金縁は無い。溝のそばで「向こう岸の下まで押す」と出て、慣れたら消える。
+func test_push_path_maze_teaches_pushing_to_the_far_bank() -> void:
+	director.classic_stages = false
+	await _enter("w1_push_path")
+	await _attach_hud()
+	await _walk_to(Vector3(-12.0, 0, 3.0))
+	assert_eq(_shown(), PackedStringArray(), "quiet on the way")
+	await _walk_to(Vector3(-12.0, 0, -2.5))
+	assert_eq(_shown(), PackedStringArray(["溝の石を、向こう岸の下まで押そう"]))
+	_learn("push")
 	assert_eq(_shown(), PackedStringArray(), "gone once learned")
 
 
@@ -198,6 +234,19 @@ func test_hill_equipment_hint_until_worn() -> void:
 	assert_false(hud.hints.should_show("equip"))
 
 
+## 立体迷路の配置では、上の畑のふちで「両方貸すと 2 段上まで跳べる」と出て、慣れたら消える。
+func test_hill_maze_teaches_jump_then_move_at_the_edge() -> void:
+	director.classic_stages = false
+	await _enter(StageCatalog.HILL_ID)
+	await _attach_hud()
+	assert_eq(_shown(), PackedStringArray(), "quiet at the start")
+	await _walk_to(Vector3(-6.0, 0, 4.0))
+	await _walk_to(Vector3(-6.0, 0, 2.4))
+	assert_eq(_shown(), PackedStringArray(["石に跳ぶ力と前へを両方貸すと、2 段上まで跳べる"]))
+	_learn("jump_then_move")
+	assert_eq(_shown(), PackedStringArray(), "gone once learned")
+
+
 # --- 1-6 採石場: 禁止（上に立つ人にも効く） -----------------------------------------
 
 
@@ -251,16 +300,3 @@ func test_hub_beam_points_at_the_next_w1_cave_and_the_map_highlights_the_stage()
 	state.cleared.append(StageCatalog.INTRO_ID)
 	var later := Overworld.build(state)
 	assert_true(later.overworld.cave("w1").next, "after the intro, the W1 cave still glows")
-
-
-## 最初の島を出現位置から歩き切る。案内を個別に確かめる test_first_timer の位置合わせは使わない。
-func test_intro_walk_from_spawn_and_ride_the_lift() -> void:
-	director.classic_stages = false
-	await _enter(StageCatalog.INTRO_ID)
-	await _walk_to(Vector3(0.5, 1.0, 0.0))
-	await _walk_to(Vector3(0.5, 0.0, -2.0))
-	await _lift_up("lift", Vector3(0.5, 0.0, -3.0), Vector3(0.5, 2.0, -5.8))
-	assert_eq(director.last_clear_text, "")
-	await _lift_up("relay_lift", Vector3(0.5, 2.0, -8.0), Vector3(0.5, 4.0, -10.8))
-	await _walk_into_goal()
-	assert_true(await _cleared(), "reached the flag from spawn")

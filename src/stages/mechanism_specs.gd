@@ -54,6 +54,10 @@ class DoorSpec:
 	var mode: DoorMode = DoorMode.HELD
 	var require_all: bool = false
 	var inverted: bool = false
+	## 木の扉ではなく、地形と同じ岩の柱の見た目にする（大きな扉は、扉の模型を並べると部品が増えすぎる）。
+	var rock: bool = false
+	## 岩の柱の材質（TerrainMesher の種類 "iron" "brass" "wood" など）。空なら草をかぶった岩、"brick" なら石積みに金の帯。
+	var skin: String = ""
 
 	func _init(p_key: String, p_cell: Vector3i, p_sources: PackedStringArray) -> void:
 		key = p_key
@@ -94,6 +98,8 @@ class WarpSpec:
 	var partner: String = ""
 	## 転送先が行き止まりの石。箱だけは前進を貸してから転送する。
 	var needs_forward := false
+	## 石（動くブロック）だけを移す。人と生き物が乗っても何も起きない。
+	var blocks_only := false
 
 	func _init(p_key: String, p_cell: Vector3i, p_partner: String = "") -> void:
 		key = p_key

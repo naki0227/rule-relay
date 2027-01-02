@@ -20,6 +20,14 @@ static func build(
 	w.terrain.sandbox = w is PrototypeIsland
 	w.terrain.style_lookup = style_lookup
 	w.add_child(w.terrain)
+	if w is StageWorld:
+		w.terrain.solid = (w as StageWorld).def.solid_terrain
+		var def := (w as StageWorld).def
+		w.terrain.skin = VolcanoRock.material_for(def)
+		if w.terrain.skin == null:
+			w.terrain.skin = SummitRock.material_for(def)
+		if def.overworld != null:
+			w.terrain.skin_lookup = HubLook.skin_lookup(def)
 	w.terrain.build(boxes, fixed_cells, inlays)
 	var sorted := w.terrain.cells.keys()
 	sorted.sort()

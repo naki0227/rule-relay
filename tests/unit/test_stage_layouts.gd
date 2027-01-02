@@ -42,7 +42,8 @@ func test_every_layout_has_a_stable_identity_and_a_valid_start_for_each_party() 
 		assert_eq(StageCatalog.by_id(key).terrain_boxes, original.terrain_boxes, key + " classic")
 
 
-## 地形自体が関門の2面以外は、初期状態のまま全員がゴールに立っても目的は満たせない。
+## 地形自体が関門の面（採石場の関門は test_maze_quarry と test_maze_quarry_coop が見る）以外は、
+## 初期状態のまま全員がゴールに立っても目的は満たせない。
 func _check_empty_goal(stage: StageDef, ids: PackedInt32Array, label: String) -> void:
 	var positions := {}
 	var entities := {}
@@ -53,7 +54,7 @@ func _check_empty_goal(stage: StageDef, ids: PackedInt32Array, label: String) ->
 	for creature in stage.creatures:
 		entities[creature.key] = creature.position
 	var snapshot := {"active": ids, "grounded": ids, "positions": positions, "entities": entities}
-	var terrain_only := stage.stage_id in ["intro_jump_lend", "relay_carry"]
+	var terrain_only := stage.stage_id in ["intro_jump_lend", "relay_carry", "quarry"]
 	assert_eq(stage.clear_condition.is_met(snapshot), terrain_only, label + " goal alone")
 
 
@@ -107,7 +108,7 @@ func _check_ground(stage: StageDef, label: String, count: int) -> void:
 		assert_true(
 			floor_cells.has(at) or _afloat(stage, block), label + " unsupported " + block.key
 		)
-		assert_true(int(floor_cells.get(at, -100)) <= block.cell.y, label + " buried " + block.key)
+		assert_false(_solid(stage, block.cell), label + " buried " + block.key)
 	for plate in stage.mechanisms.plates:
 		for x in plate.size.x:
 			for z in plate.size.y:

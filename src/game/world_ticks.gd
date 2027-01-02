@@ -13,7 +13,7 @@ static func climbers(w: GameWorld) -> void:
 			block.set_climb_target(NAN)
 			continue
 		var c := block.cell()
-		var heights := w.survey_heights(Vector2i(c.x, c.z), 1)
+		var heights := w.survey_heights(Vector2i(c.x, c.z), 1, float(c.y))
 		var top := -INF
 		for dir: Vector2i in CreatureMind.DIRECTIONS:
 			var n := Vector2i(c.x, c.z) + dir
@@ -42,13 +42,24 @@ static func launchers(w: GameWorld, delta: float) -> void:
 		w.throw_ball(from, dir * Tuning.THROW_SPEED * stack + Vector3(0.0, 2.0, 0.0), block)
 
 
+## 区切り（rests）に立った石は、落ちたときの戻り先をそこへ進める。前の区切りへは戻さない。
+static func note_rests(w: GameWorld) -> void:
+	for id: int in w.rest_cells:
+		var block := w.blocks[id]
+		var reached := (w.rest_cells[id] as Array).find(block.cell())
+		if reached < 0 or not block.is_grounded():
+			continue
+		w._home_cells[id] = w.rest_cells[id][reached]
+		w.rest_cells[id] = w.rest_cells[id].slice(reached + 1)
+
+
 ## 島の外へ落ちきったブロックを救済する（仮の方針、docs/TODO.md）: 付いていた能力・禁止のうち
 ## 誰かが付与したものは、直前に付与した人へ戻し、ブロックは最初の位置に戻す。
 ## レベルに置かれていた能力・禁止はブロックに残る。
 static func rescue_lost(w: GameWorld) -> void:
 	for id in w.blocks:
 		var block := w.blocks[id]
-		if block.global_position.y >= Tuning.FALL_LIMIT_Y:
+		if not w.has_fallen(block.global_position):
 			continue
 		var returned := _return_lent(w, id)
 		block.teleport(RuleBlock.cell_center(w._home_cells[id]), 0.0)
@@ -56,7 +67,7 @@ static func rescue_lost(w: GameWorld) -> void:
 		w._post("島から落ちたブロックを元の位置に戻しました%s" % note)
 	for id in w.creatures:
 		var creature := w.creatures[id]
-		if creature.global_position.y >= Tuning.FALL_LIMIT_Y:
+		if not w.has_fallen(creature.global_position):
 			continue
 		_return_lent(w, id)
 		creature.restore_state({"position": w._creature_homes[id], "velocity": Vector3.ZERO})

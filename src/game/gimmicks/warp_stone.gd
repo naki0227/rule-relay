@@ -31,6 +31,8 @@ func _ready() -> void:
 	var text := "ワープの石" if spec.partner != "" else "ワープの石（出口）"
 	if spec.needs_forward:
 		text = "ワープの石（箱には前進を貸そう）"
+	if spec.blocks_only:
+		text = "ワープの石（石だけを運ぶ）"
 	PrototypeIsland.add_label(self, Vector3(0.0, 1.15, 0.0), text)
 
 

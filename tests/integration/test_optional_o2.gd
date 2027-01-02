@@ -16,6 +16,7 @@ func before_each() -> void:
 
 ## 塔の風船を取り、追い風の東の段で地面のセルの持ち上げ＋自分のジャンプから滑空して北の島へ。
 func test_o2_1_vane_steps_by_the_tailwind() -> void:
+	director.classic_stages = true
 	await _enter("o2_1")
 	await _walk_route(
 		[
@@ -52,6 +53,7 @@ func test_o2_1_vane_steps_by_the_tailwind() -> void:
 
 ## 重いを持って横風の橋を渡り、風船はかばんに入れて戻る。重いを板の上の箱に渡して雲の段を上げ、2 回滑空する。
 func _prepare_o2_2_bridge() -> void:
+	director.classic_stages = true
 	await _enter("o2_2")
 	var anchor := _block("anchor")
 	await _walk_to(Vector3(0.5, 0.0, -4.5), 0.3)
@@ -90,29 +92,6 @@ func _prepare_o2_2_bridge() -> void:
 	_bag_to_hotbar(FLOAT)
 
 
-func test_o2_2_cloud_raft_heavy_then_float() -> void:
-	await _prepare_o2_2_bridge()
-	# 同じ支持板を使う。金縁の貸与も、2回目の特殊ジャンプも不要。
-	var first := await _run_jump_glide(
-		Vector3(2.5, 6.0, -17.5), Vector3(2.5, 6.0, -19.55), Vector3(2.5, 2.0, -50)
-	)
-	assert_almost(first.y, 2.0, 0.25, "the ordinary jump reached the lower relay bridge")
-	await _walk_to(Vector3(2.5, 3.0, -53.5))
-	await _finish_o2_2_from_the_north_lip()
-
-
-## 手前・横からの通常ジャンプでも橋の下段に着く。上段の即返却とは別の入口。
-func test_o2_2_plain_glide_can_leave_an_early_side_edge() -> void:
-	await _prepare_o2_2_bridge()
-	assert_eq(w.ledger.ability_count(JUMP, _me().player_id), 1, "one ordinary jump")
-	var first := await _run_jump_glide(
-		Vector3(1.5, 6.0, -17.2), Vector3(1.5, 6.0, -18.65), Vector3(1.5, 2.0, -49)
-	)
-	assert_almost(first.y, 2.0, 0.25, "early jump still lands at the relay")
-	await _walk_to(Vector3(2.5, 3.0, -53.5))
-	await _finish_o2_2_from_the_north_lip()
-
-
 func test_o2_2_optional_returned_jump_reaches_the_upper_bridge() -> void:
 	await _prepare_o2_2_bridge()
 	var gold := Vector3i(2, 5, -20)
@@ -141,6 +120,7 @@ func _finish_o2_2_from_the_north_lip() -> void:
 
 ## 滑空で降り、重いと浮くを入れ替えて強い風の段を登り、風を追い風にして西の島へ滑空する。
 func test_o2_3_falling_isles_swap_heavy_and_float() -> void:
+	director.classic_stages = true
 	await _enter("o2_3")
 	var on_isle := await _glide_to(Vector3(3.5, 8.0, 0.4), Vector3(4.5, 2.0, -15.5))
 	assert_almost(on_isle.y, 2.0, 0.3, "glided down to the cloud step (%s)" % on_isle)
@@ -179,6 +159,7 @@ func _swap(off: RuleAction.Kind, on: RuleAction.Kind) -> void:
 
 ## 塔から滑空して 1 枚目の風の壁をダッシュで抜け、間の足場に降りてダッシュを取り戻し、2 枚目も抜ける。
 func test_o2_4_upside_tower_dash_through_the_gales() -> void:
+	director.classic_stages = true
 	await _enter("o2_4")
 	await _pick(Vector3(-1.5, 9.0, 4.5), RuleAction.Kind.DASH)
 	var on_step := await _glide_dash(
@@ -207,6 +188,7 @@ func test_o2_4_upside_tower_dash_through_the_gales() -> void:
 ## 重いで横風の橋を渡って浮くとダッシュを取り、重いを板の上の箱に渡して雲の段を上げ、塔から滑空して
 ## 風の壁をダッシュで抜け、雲の段のワープで北の島へ。
 func test_o2_5_sky_maelstrom() -> void:
+	director.classic_stages = true
 	await _enter("o2_5")
 	var anchor := _block("anchor")
 	await _walk_to(Vector3(0.5, 0.0, -1.5), 0.3)

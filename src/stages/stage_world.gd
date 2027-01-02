@@ -96,6 +96,8 @@ func _ready() -> void:
 	if def.overworld == null:
 		# まわりの遠い景色・島の下・空の飾り・縁の小物（見た目だけ。当たり判定なし。docs/adr/0026）
 		BiomeScenery.build_stage(self, def, Biome.style_for_stage(def.stage_id))
+		if terrain.skin != null and WorldLook.of(self) != null:
+			VolcanoRock.clear_the_caves(def, WorldLook.of(self).environment)
 	SpatialLandmarks.build(self, def)
 	SpatialRamps.build(self, def.spatial_ramps)
 	NatureBuilder.build(self, def.nature)
@@ -105,12 +107,16 @@ func _ready() -> void:
 			if b.is_launcher()
 			else add_block(b.cell, b.color)
 		)
+		if b.low_top:
+			block.lower_top()
 		entity_ids[b.key] = block.entity_id
+		if not b.rests.is_empty():
+			rest_cells[block.entity_id] = b.rests.duplicate()
 	for c in def.creatures:
 		var creature := add_creature(c.position, WorldCast.model_for(def.stage_id, c))
 		creature.dress_for_world(Biome.for_stage(def.stage_id))
 		creature.survey = func(at: Vector2i, radius: int) -> Dictionary:
-			return def.creature_heights(survey_heights(at, radius), at)
+			return def.creature_heights(survey_heights(at, radius, creature.global_position.y), at)
 		creature.held_item = c.held_item
 		creature.nest_throw_direction = c.nest_throw_direction
 		creature.nest_offset = c.nest_offset
@@ -154,6 +160,9 @@ func _ready() -> void:
 		var inward := def.spatial_arrival_route[0] - def.spawn_point(0)
 		camera_rig.yaw = atan2(-inward.x, -inward.z)
 		player.view_yaw = camera_rig.yaw
+	if def.first_look.is_finite():
+		camera_rig.look_toward(def.first_look - def.spawn_point(0))
+		player.view_yaw = camera_rig.yaw
 	if def.stage_id == StageCatalog.INTRO_ID:
 		IntroMeadow.new().plant(self)
 
@@ -162,7 +171,7 @@ func _ready() -> void:
 static func terrain_style_lookup(stage: StageDef) -> Callable:
 	if stage.overworld != null:
 		return func(cell: Vector3i) -> BiomeStyle:
-			return Biome.style(Biome.for_hub_position(Vector3(cell) + Vector3(0.5, 0.5, 0.5)))
+			return Biome.style_for_hub(Vector3(cell) + Vector3(0.5, 0.5, 0.5))
 	var style := Biome.style_for_stage(stage.stage_id)
 	return func(_cell: Vector3i) -> BiomeStyle: return style
 

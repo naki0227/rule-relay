@@ -57,6 +57,10 @@ const SHAPES: Dictionary[String, Array] = {
 	"decor_crescent_lamp": ["cylinder", Vector3(0.18, 2.3, 0.0), Vector3(0.0, 1.15, 0.0), 0.4],
 	"decor_star_crystal": ["cylinder", Vector3(0.42, 1.2, 0.0), Vector3(0.0, 0.6, 0.0), 0.55],
 	"decor_potted_plant": ["cylinder", Vector3(0.42, 1.25, 0.0), Vector3(0.0, 0.62, 0.0), 0.6],
+	"decor_dead_tree": ["cylinder", Vector3(0.3, 2.8, 0.0), Vector3(0.0, 1.4, 0.0), 0.95],
+	"decor_basalt": ["cylinder", Vector3(0.62, 1.7, 0.0), Vector3(0.0, 0.85, 0.0), 0.75],
+	"decor_banner": ["cylinder", Vector3(0.3, 2.9, 0.0), Vector3(0.0, 1.45, 0.0), 0.5],
+	"decor_topiary": ["cylinder", Vector3(0.45, 2.2, 0.0), Vector3(0.0, 1.1, 0.0), 0.6],
 	"decor_glass_frame": ["box", Vector3(2.05, 2.4, 0.4), Vector3(0.0, 1.2, 0.0), 1.1],
 }
 

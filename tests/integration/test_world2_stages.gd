@@ -1,6 +1,6 @@
 extends "res://tests/integration/island_playthrough.gd"
 ## 鐘の谷（W2）の新しいステージを、ひとりで最初から最後まで自動で遊ぶ（通しプレイ）。
-## 「こだまの鐘」（2-2）・「転がる玉」（2-4）。どれも、ひとりの道 2 通りを通す。
+## 比較用（classic）の「こだまの鐘」（2-2）・「転がる玉」（2-4）。いまのソロの道は test_maze_<stage_id>.gd。
 ## 「鳴りつづける鐘」（2-5。時の鐘）は test_world2_timed_bells.gd。
 ## 操作はプレイヤーと同じ（歩く・段差で跳ぶ・渡す・押す・乗る・拾う・回収する・鐘を鳴らす）で、瞬間移動はしない。
 ## 協力の道は test_world2_coop.gd、関所と詰みの試遊は test_world2_probes.gd。
@@ -80,48 +80,7 @@ func _ride_up(onto: Vector3) -> void:
 	assert_gt(_me().global_position.y, onto.y - 0.3, "rode up onto %s" % onto)
 
 
-## 鐘に手が届く所で鳴らす（歩いて近づかない。台の上に乗ったまま鳴らすとき用）。
-func _ring_here(key: String) -> void:
-	var bell := w.bells_by_key[key]
-	_face(bell.global_position)
-	w.interact(bell)
-	await wait_physics_frames(2)
-	assert_true(bell.is_ringing(), "rang %s from where I stand" % key)
-
-
 # --- こだまの鐘 -------------------------------------------------------------------
-
-
-## ひとりの道 1（信号）: 鐘を鳴らして、信号の持ち上げ台で上がり、信号の石を壁ぎわまで動かす。
-func test_echo_bells_ring_and_ride_the_signal_lifts() -> void:
-	director.classic_stages = false
-	await _enter(ECHO_ID)
-	await _walk_to(Vector3(-4.9, 0, 4.5))
-	_lend(_creature("kit"), _slot_of(LEFT), TriggerMode.Kind.NONE)
-	var lift_1 := _block("echo_lift_1")
-	await _walk_to(lift_1.global_position + Vector3(0.0, 0.5, 0.0), 0.25)
-	await _ring_here("echo_bell_1")
-	await _ride_up(Vector3(2.5, 2.0, -1.6))
-	await _walk_to(Vector3(0.5, 2.0, -1.5))
-	await _wait_until_quiet("echo_bell_1")
-	await _ring_here("echo_bell_1")
-	await _wait_block_at("echo_stone_1", Vector3i(-4, 0, 0))
-	var lift_2 := _block("echo_lift_2")
-	await _walk_to(lift_2.global_position + Vector3(0.0, 0.5, 0.0), 0.25)
-	await _wait_until_quiet("echo_bell_1")
-	await _ring_here("echo_bell_2")
-	await _ride_up(Vector3(2.5, 4.0, -8.6))
-	await _push_block("echo_stone_2", RIGHT, 1, Vector3(1.5, -0.5, 0))
-	await _walk_to(Vector3(1.5, 4.0, -8.6))
-	await _wait_until_quiet("echo_bell_2")
-	await _ring_here("echo_bell_2")
-	await _wait_block_at("echo_stone_2", Vector3i(-4, 2, -7))
-	assert_true(
-		await _wait_creature_in("kit", OpenIslandsW2.ECHO_NEST, 2400),
-		"the kit hopped up to its nest"
-	)
-	await _walk_into_goal()
-	assert_true(await _cleared(), "the kit is home and everyone is at the goal")
 
 
 ## ひとりの道 2（鐘を使わない）: 石を自分で単発で押し、地面のセルを持ち上げ台にして上がる。
@@ -141,14 +100,6 @@ func test_echo_bells_push_the_stones_by_hand() -> void:
 	)
 	await _walk_into_goal([Vector3(0.5, 4.0, -11.5)])
 	assert_true(await _cleared(), "pushed both stones by hand")
-
-
-func _wait_until_quiet(key: String) -> void:
-	var bell := w.bells_by_key[key]
-	for i in 400:
-		if not bell.is_ringing():
-			return
-		await tree.physics_frame
 
 
 # --- 転がる玉 ---------------------------------------------------------------------

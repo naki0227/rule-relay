@@ -225,6 +225,9 @@ static func by_id(stage_id: String, variant: StageVariant = null) -> StageDef:
 		return stage
 	if not layouts.has(stage_id) or not StageVariant.valid_seats(variant.seats):
 		return null
+	if StageMazes.has_maze(stage_id, variant.mode() == StageVariant.Mode.SOLO):
+		StageMazes.build(stage)
+		return stage
 	layouts[stage_id].call(stage)
 	SpatialSections.apply(stage)
 	if stage.variant.mode() == StageVariant.Mode.SOLO:

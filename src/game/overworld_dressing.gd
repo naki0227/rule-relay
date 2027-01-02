@@ -194,7 +194,7 @@ static func _soften_fog(world: Node) -> void:
 	if look == null:
 		return
 	look.fog_scale = HUB_FOG_SCALE
-	var lookup := func(at: Vector3) -> BiomeStyle: return Biome.style(Biome.for_hub_position(at))
+	var lookup := func(at: Vector3) -> BiomeStyle: return Biome.style_for_hub(at)
 	var game := world as GameWorld
 	var start := (
 		game.player.global_position

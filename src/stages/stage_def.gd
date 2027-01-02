@@ -25,6 +25,8 @@ var inlays: Array[Vector3i] = []
 var terrain_boxes: Array = []
 ## Stage-specific non-colliding props: [model key, Transform3D].
 var spatial_landmarks: Array[Array] = []
+## 立体迷路: 始まりにカメラが向く先（遠くの旗など）。INF なら、いつもどおり北向き・見下ろし。
+var first_look := Vector3.INF
 ## 遊ぶ場所を広げるために足した地形のマス（x, z）。動物は行き先に選ばない（annex）。
 var annex_cells: Dictionary[Vector2i, bool] = {}
 ## Optional two-cell escape ramps: [low cell, horizontal direction].
@@ -60,6 +62,8 @@ var checkpoints: Array[Vector3] = []
 var return_pads: Array[Vector3] = []
 ## 広場（オーバーワールド）の見た目と小さな発見（広場だけ。Overworld が作る）。
 var overworld: OverworldLayout = null
+## 地形のセルを動くブロックにしない大きな山か（TerrainGrid.solid。立体迷路の採石場は、行ごとの箱だと 1,500 個を超える）。
+var solid_terrain := false
 ## 風・水と流れ（NatureLayout。氷は terrain_boxes の種類 "ice"）。
 var nature: NatureLayout = NatureLayout.new()
 ## 目安のクリア時間（分。ひとりで初めて遊ぶ想定。仮の値で、本人の試遊で調整する）。
@@ -98,6 +102,10 @@ class BlockSpec:
 	var color: Color = Color(0.85, 0.65, 0.35)
 	var tokens: Array[TokenSpec] = []
 	var launcher_direction: Vector3i = Vector3i.ZERO
+	## 送り届ける石の区切り（進む順）。ここに立つと、その後に島から落ちても、最初の位置でなくここへ戻る。
+	var rests: Array[Vector3i] = []
+	## 高さ 1 の口（箱だけが通れる）をくぐる箱。天井に触れて止まらないよう、当たり判定を 1 cm 低くする。
+	var low_top := false
 
 	func _init(p_key: String, p_cell: Vector3i) -> void:
 		key = p_key

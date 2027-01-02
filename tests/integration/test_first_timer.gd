@@ -243,26 +243,28 @@ func test_a_first_timer_follows_the_hints_from_the_hub_to_the_clear() -> void:
 	assert_eq(game.director.last_clear_text, "", "there is a second ledge")
 	assert_true(_world().ledger.player_can(JUMP), "first loan returned")
 	var again := _world().blocks[int(_world().entity_ids["relay_lift"])]
-	await _put(again.global_position + Vector3(0.0, 0.6, 1.4))
+	await _put(again.global_position + Vector3(-1.4, 0.6, 0.0))
 	assert_true(await _aim_at(again))
 	await _press(&"slot_5")
 	await _press(&"lend_single")
 	assert_false(_world().ledger.player_can(JUMP))
 	await _put(again.global_position + Vector3(0.0, 0.6, 0.0))
-	_world().camera_rig.yaw = 0.0
+	_world().camera_rig.yaw = -PI / 2.0  # 穴の東の段へ
 	await _press(&"jump")
 	for i: int in 300:
-		if game.director.last_clear_text != "":
-			break
 		var at := _world().player.global_position
-		# 岩棚に上がったら前へ。窪みに降りたあとも、ゴールの真ん中（z -13.5 付近）まで歩く
-		if at.y > 4.05 or (at.y > 2.5 and at.z > -13.4):
+		if at.x > 8.0 and _world().player.is_on_floor():
+			break
+		if at.y > 4.05:
 			Input.action_press(&"move_forward")
-		else:
-			Input.action_release(&"move_forward")
 		await tree.physics_frame
 	Input.action_release(&"move_forward")
-	assert_ne(game.director.last_clear_text, "", "cleared in the goal hollow")
+	assert_gt(_world().player.global_position.y, 3.9, "the second lift reached the next shelf")
+	assert_true(_world().ledger.player_can(JUMP), "the single shot came back again")
+	# 旗までの道のりは test_maze_intro_jump_lend が歩き通す。ここでは着いてからの画面だけを見る
+	await _put(_world().def.clear_condition.goal_area().get_center() - Vector3(0, 1.3, 0))
+	await wait_physics_frames(20)
+	assert_ne(game.director.last_clear_text, "", "cleared at the flag")
 	assert_true(_world().ledger.player_can(JUMP), "the single shot came back")
 	assert_false((await _shown()).has("貸したジャンプを使う"), "nothing left to fire")
 

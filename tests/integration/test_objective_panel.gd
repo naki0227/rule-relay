@@ -41,8 +41,13 @@ func test_hidden_in_the_overworld() -> void:
 
 
 func test_entering_a_stage_shows_the_objectives_big_then_in_the_corner() -> void:
-	game.director.enter_stage(ROLLING)
+	# 目的が 4 つ並ぶ、立体迷路より前の「転がる玉」の配置を、検査用のステージとして開く
+	StageCatalog.test_stages["four_objectives"] = OpenIslandsW2.rolling_shots
+	StageCatalog.layouts["four_objectives"] = BellLayouts.rolling
+	game.director.enter_stage("four_objectives")
 	await wait_physics_frames(3)
+	StageCatalog.test_stages.erase("four_objectives")
+	StageCatalog.layouts.erase("four_objectives")
 	var panel := _panel()
 	assert_true(panel.visible)
 	assert_true(panel.is_big(), "big right after entering")
@@ -97,11 +102,10 @@ func test_grand_gate_reports_missing_inputs_live_without_changing_clear_rules() 
 	await wait_physics_frames(3)
 	var panel := _panel()
 	var m := MechanismSet.of(game.director.world)
-	assert_eq(panel.lines().size(), 3)
-	assert_true(panel.lines().has("[ ] 東の門に重さを残す"))
+	assert_eq(panel.lines().size(), 2, "the three inputs are not clear conditions")
 	assert_true(panel.mechanism_status().contains("西のレバー"))
 	assert_true(panel.mechanism_status().contains("東の板"))
-	assert_true(panel.mechanism_status().contains("北東の時の鐘"))
+	assert_true(panel.mechanism_status().contains("北の時の鐘"))
 	m.levers[0].toggle()
 	await wait_physics_frames(2)
 	assert_false(panel.mechanism_status().contains("西のレバー"))
@@ -110,7 +114,7 @@ func test_grand_gate_reports_missing_inputs_live_without_changing_clear_rules() 
 	assert_true(panel.mechanism_status().contains("西のレバー"))
 	var elder: Creature = game.director.world.creatures.values()[0]
 	var start := elder.global_position
-	elder.global_position = Vector3(elder.warp_entry.x + 0.5, 0.0, elder.warp_entry.y + 0.5)
-	assert_true(panel.mechanism_status().contains("広場のワープの石を空けよう"))
+	elder.global_position = Vector3(elder.warp_entry.x + 0.5, start.y, elder.warp_entry.y + 0.5)
+	assert_true(panel.mechanism_status().contains("向こうのワープの石を空けよう"))
 	elder.global_position = start
 	assert_true(panel.mechanism_status().contains("西のレバー"))

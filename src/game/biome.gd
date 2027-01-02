@@ -5,7 +5,7 @@ extends RefCounted
 ## 2026-12-02 本人「一目で違うワールドだなって分かるように。砂漠とか海とか雲とか虹とか」。
 ## 見た目だけで、ルール・当たり判定・通信には何も効かない（どの画面も同じ表から同じ色を作る）。
 ##
-## 11 のバイオームの地形・空・霧・日の光・水・まわりの景色の値を作り込んだ（2026-12-02 第 2 段階）。
+## 14 のバイオームの地形・空・霧・日の光・水・まわりの景色の値を作り込んだ（2026-12-02 第 2 段階）。
 ## 飾りの組は BiomeDecor、まわりの景色と空の飾りは BiomeScenery、空気（舞う粒）は WorldLook。
 
 enum Id {
@@ -19,7 +19,10 @@ enum Id {
 	CLOCKWORK,
 	NIGHT,
 	GREENHOUSE,
-	WATER_CLOUD
+	WATER_CLOUD,
+	SWAMP,
+	VOLCANO,
+	CASTLE
 }
 
 ## ワールドの id → バイオーム（CampaignPlan のワールド）。
@@ -28,18 +31,30 @@ const WORLDS := {
 	"w2": Id.DESERT,  # 鐘の谷（砂岩の谷）
 	"w3": Id.SEA,  # ふわふわ浮島（南の島・浜・浅い水）
 	"w4": Id.FOREST,  # けものの森
-	"w5": Id.FLOWER,  # 札の庭（桃色と薄紫の花畑。赤と橙は禁止と選択の色なので使わない）
+	"w5": Id.CASTLE,  # 札の城（前半は城の外の花の庭 = STAGES）
 	"w6": Id.SNOW,  # 霧の峰（雪と霧の山）
-	"w7": Id.WATER_CLOUD,  # 雲と水の峰
+	"w7": Id.VOLCANO,  # 火の山（ふもとの川だけは水の雲 = STAGES）
 	"w8": Id.CLOUD_RAINBOW,  # 空の頂（雲海の上に続く峰）
 	"o1": Id.CLOCKWORK,  # からくり工房
 	"o2": Id.NIGHT,  # さかさ雲（星の夜の雲）
 	"o3": Id.GREENHOUSE,  # ひみつの温室
 }
 
+## ワールドの中で、そのステージだけ見た目を変える所（2026-12-26 本人「もっと環境変えて欲しい。火山とか毒の沼とか」
+## 「城とかも」）。書いていないステージはワールドの見た目。
+const STAGES := {
+	"w4_herd_path": Id.SWAMP,
+	"w4_deep_forest": Id.SWAMP,
+	"w5_first_signs": Id.FLOWER,
+	"w5_range_signs": Id.FLOWER,
+	"ban_garden": Id.FLOWER,
+	"o3_4": Id.NIGHT,  # 夜の温室（光る植物）
+}
+
 static var _styles: Dictionary[int, BiomeStyle] = {}
+static var _hub_styles: Dictionary[int, BiomeStyle] = {}
 ## 広場の地方の引き方: 場所（Vector3）→ ワールドの id（"w1" など。空なら草原）。広場を組み立てるときに
-## Overworld.build が OverworldLayout.region_of を入れる（docs/adr/0025）。空のままなら広場は全部草原。
+## Overworld.build が HubLook.world_at を入れる（docs/adr/0025）。空のままなら広場は全部草原。
 static var hub_region_lookup: Callable = Callable()
 
 
@@ -49,6 +64,8 @@ static func for_world(world_id: String) -> Id:
 
 ## ステージの id のバイオーム（CampaignPlan の枠のワールド。計画に無いステージ・広場は草原）。
 static func for_stage(stage_id: String) -> Id:
+	if STAGES.has(stage_id):
+		return STAGES[stage_id] as Id
 	var slot := CampaignPlan.slot(stage_id)
 	return for_world(slot.world_id) if slot != null else Id.MEADOW
 
@@ -70,8 +87,31 @@ static func style(id: Id) -> BiomeStyle:
 	return _styles[id]
 
 
+## ステージの中の見た目。W6・W8（SummitStyles）と O1（ClockworkStyles。面ごと）は、ステージの中だけの値を使う。
 static func style_for_stage(stage_id: String) -> BiomeStyle:
-	return style(for_stage(stage_id))
+	var workshop := ClockworkStyles.of(stage_id)
+	if workshop != null:
+		return workshop
+	var id := for_stage(stage_id)
+	var dressed := SummitStyles.of(id)
+	return dressed if dressed != null else style(id)
+
+
+## 広場の地方の見た目。W6・W8 はステージの中と同じ値（SummitStyles）で、日の向きだけ変える。
+static func style_for_hub_world(world_id: String) -> BiomeStyle:
+	var id := for_world(world_id)
+	if SummitStyles.of(id) == null:
+		return style(id)
+	if not _hub_styles.has(id):
+		_hub_styles[id] = SummitStyles.of(id).duplicate() as BiomeStyle
+		# 洞くつの口（W6 は東、W8 は西を向く）に日が当たる向き
+		_hub_styles[id].sun_yaw = 58.0 if id == Id.SNOW else -62.0
+	return _hub_styles[id]
+
+
+static func style_for_hub(position: Vector3) -> BiomeStyle:
+	var lookup := hub_region_lookup
+	return style_for_hub_world(String(lookup.call(position)) if lookup.is_valid() else "")
 
 
 ## 値の決め方（docs/adr/0026）: 1 枚の画面でワールドが分かるように、上面の色・崖の層・空の色・霧・日の光の色と
@@ -400,4 +440,100 @@ static func _make(id: Id) -> BiomeStyle:
 			s.scenery = &"glass_isles"
 			s.waterfalls = 1
 			s.decor_set = &"greenhouse"
+		Id.SWAMP:
+			# 毒の沼: 濁った苔色、暗い土、黄緑のもや。下は紫の沼
+			s.top_dark = Color("#4a5a3c")
+			s.top_light = Color("#7c8a50")
+			s.top_variation = 0.9
+			s.cap_overhang = 0.09
+			s.cap_lip = 0.26
+			s.soil = Color("#4b4037")
+			s.strata_height = 0.5
+			s.rock = Color("#75796a")
+			s.fixed_rock = Color("#43453d")
+			s.underside = Color("#3a352e")
+			s.edge_detail = 0.7
+			s.root_color = Color("#57483a")
+			s.pebble = Color("#8d9078")
+			s.sky_top = Color("#5b7480")
+			s.sky_horizon = Color("#c2cda2")
+			s.sky_below = Color("#8d9a78")
+			s.fog_color = Color("#a9b78e")
+			s.fog_density = 0.0105
+			s.sun_elevation = 34.0
+			s.sun_energy = 0.95
+			s.ambient = Color("#e2e8c8")
+			s.cloud = Color("#c9d0b4")
+			s.water = Color("#7fa58a")
+			s.water_deep = Color("#4a6a58")
+			s.below = &"poison"
+			s.below_color = Color("#5a4775")
+			s.scenery = &"tall_hills"
+			s.waterfalls = 0
+			s.decor_set = &"swamp"
+			s.strata = [Color("#5e5d4c"), Color("#4c4b41"), Color("#6c6954")]
+		Id.VOLCANO:
+			# 火の山: 黒い灰と溶岩の皮、すすけた紫の空。溶岩は下の海と池だけ
+			s.top_dark = Color("#746c72")
+			s.top_light = Color("#aaa0a2")
+			s.top_variation = 0.7
+			s.cap_overhang = 0.0
+			s.cap_lip = 0.1
+			s.soil = Color("#38303a")
+			s.strata_height = 0.6
+			s.rock = Color("#625c67")
+			s.fixed_rock = Color("#2b282f")
+			s.underside = Color("#2a262d")
+			s.edge_detail = 0.35
+			s.root_color = Color("#5a5058")
+			s.sand = Color("#8a7f86")
+			s.pebble = Color("#7d7580")
+			s.sky_top = Color("#54465f")
+			s.sky_horizon = Color("#d8a999")
+			s.sky_below = Color("#6d5257")
+			s.fog_color = Color("#b2948f")
+			s.fog_density = 0.006
+			s.sun_elevation = 32.0
+			s.sun_energy = 1.1
+			s.ambient = Color("#f3dcd4")
+			s.ambient_energy = 0.7
+			s.cloud = Color("#8d7f88")
+			s.water = Color("#6fb7bd")
+			s.water_deep = Color("#3c7684")
+			s.below = &"lava"
+			s.below_color = Color("#4a3038")
+			s.scenery = &"volcanoes"
+			s.waterfalls = 0
+			s.decor_set = &"volcano"
+			s.strata = [Color("#38343d"), Color("#4a454f"), Color("#2e2b33")]
+		Id.CASTLE:
+			# 札の城: 青みの石積み、藍の屋根、午後の青空
+			s.top_dark = Color("#a3937c")
+			s.top_light = Color("#cdbfa4")
+			s.top_variation = 0.45
+			s.cap_overhang = 0.05
+			s.cap_lip = 0.16
+			s.soil = Color("#8c8d9c")
+			s.strata_height = 0.5
+			s.rock = Color("#b3b4c0")
+			s.fixed_rock = Color("#5f6070")
+			s.underside = Color("#70717f")
+			s.edge_detail = 0.15
+			s.root_color = Color("#5f8a5a")
+			s.sand = Color("#c9c4ba")
+			s.pebble = Color("#d5d5da")
+			s.sky_top = Color("#3f67b4")
+			s.sky_horizon = Color("#f2e2c4")
+			s.sky_below = Color("#c9cde0")
+			s.fog_color = Color("#dfdde2")
+			s.fog_density = 0.0038
+			s.sun_elevation = 42.0
+			s.ambient = Color("#f6f0ec")
+			s.water = Color("#6fb0dc")
+			s.water_deep = Color("#3f6fae")
+			s.below_color = Color("#c9cde0")
+			s.scenery = &"castle_hills"
+			s.waterfalls = 1
+			s.decor_set = &"castle"
+			s.strata = [Color("#9a9bab"), Color("#b9bac5"), Color("#a6a7b5"), Color("#c3c3cc")]
 	return s

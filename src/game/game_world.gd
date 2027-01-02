@@ -49,6 +49,8 @@ var replica: bool = false
 var avatars: Dictionary[int, PlayerAvatar] = {}
 ## メッセージの送り先を差し替える（ホストが参加者の代わりに操作するとき、その人へ返すため）。
 var post_sink: Callable = Callable()
+## 送り届ける石の、まだ着いていない区切り（StageDef.BlockSpec.rests）。
+var rest_cells: Dictionary[int, Array] = {}
 ## 持ち物の画面からの操作の窓口（参加者ならホストへの依頼になる）。
 var ledger_actions: LedgerActions = LedgerActions.new()
 ## 自然の仕掛け（風・氷・水。docs/adr/0015）。置き方は NatureBuilder が StageDef.nature から入れる。
@@ -235,9 +237,12 @@ func add_creature(at: Vector3, look: String = Creature.MODEL_WISH) -> Creature:
 	_next_creature_id += 1
 	creature.setup(id, at)
 	creature.ledger = ledger
-	creature.survey = survey_heights
+	creature.survey = func(c: Vector2i, r: int) -> Dictionary:
+		return survey_heights(c, r, creature.global_position.y)
 	creature.floor_ban_survey = func() -> Dictionary: return FloorBans.survey(ledger, blocks)
 	creature.ground_survey = func(c: Vector2i, r: int) -> Dictionary:
+		if terrain != null and terrain.solid:
+			return LayeredSurvey.heights(self, c, r, creature.global_position.y, false)
 		return WorldQueries.ground_heights(terrain, c, r)
 	creature.avoid_survey = func(c: Vector2i, r: int) -> Dictionary:
 		return WorldQueries.creature_avoid(self, c, r)
@@ -264,7 +269,10 @@ func _player_positions() -> Array[Vector3]:
 
 
 ## マスごとの立てる高さ（地形とブロックの上面）。生き物の判断とブロックの登るに使う。穴のマスは入れない。
-func survey_heights(center: Vector2i, radius: int) -> Dictionary:
+## 重なった道のあるステージ（TerrainGrid.solid）では、feet（調べる人の足もとの高さ）と同じ段の床を返す。
+func survey_heights(center: Vector2i, radius: int, feet := NAN) -> Dictionary:
+	if terrain != null and terrain.solid and not is_nan(feet):
+		return LayeredSurvey.heights(self, center, radius, feet, true)
 	return WorldQueries.survey(get_world_3d().direct_space_state, center, radius)
 
 
@@ -609,14 +617,20 @@ func _physics_process(delta: float) -> void:
 	NatureTicks.run(self, delta)
 	if player == null:
 		return
+	WorldTicks.note_rests(self)
 	WorldTicks.rescue_lost(self)
-	if player.global_position.y < Tuning.FALL_LIMIT_Y and not networked:
+	if has_fallen(player.global_position) and not networked:
 		restore_checkpoint()
 	if not goal_cleared and goal_box.has_volume() and goal_box.has_point(player.global_position):
 		goal_cleared = true
 		_post("ゴールに着きました！")
 		_ui_sound(&"goal")
 		goal_reached.emit()
+
+
+## 島の外へ落ちきったか、毒・溶岩に沈んだか。
+func has_fallen(at: Vector3) -> bool:
+	return at.y < Tuning.FALL_LIMIT_Y or (nature != null and nature.is_lost_in_liquid(at))
 
 
 func _high(id: int) -> bool:

@@ -9,6 +9,8 @@ extends RefCounted
 var pond: Rect2i = Rect2i()
 var winds: Array[WindSpec] = []
 var waters: Array[WaterSpec] = []
+## 滝（見た目だけ。水・溶岩の体はこれと別に waters で置く）。
+var falls: Array[FallSpec] = []
 
 
 ## 風の吹く範囲。範囲の中のプレイヤー・生き物・ブロック・落ちている器を direction へ押す
@@ -16,7 +18,7 @@ var waters: Array[WaterSpec] = []
 class WindSpec:
 	var min_cell: Vector3i
 	var max_cell: Vector3i
-	## 東西南北のどれか（ブロックはマス単位で運ぶので斜めは無し）
+	## 東西南北か、真上（吹き上げ）。ブロックはマス単位で運ぶので斜めは無し
 	var direction: Vector3i
 	var strength: float = NatureTuning.WIND_STRENGTH
 	var period: float = 0.0
@@ -38,6 +40,10 @@ class WindSpec:
 			return true
 		return fposmod(clock + phase, period) < on_time
 
+	## 真上への風（吹き上げ）か。軽いものを範囲の上の端まで持ち上げる。
+	func is_updraft() -> bool:
+		return direction == Vector3i.UP
+
 	## 押す速さ（m/秒）。
 	func velocity() -> Vector3:
 		return Vector3(direction) * strength
@@ -45,11 +51,16 @@ class WindSpec:
 
 ## 水。セルの範囲が水で満ち、その下には何も無い（底なし。沈んだら落ちたのと同じ）。
 ## current が ZERO でなければ、水の中のものを current_speed（m/秒）で流す。
+## liquid が &"poison"（毒の沼）・&"lava"（溶岩）・&"icewater"（凍える水）なら、人と生き物は泳ぐ・浮くを持っていても落ちたのと同じ。
+## 石だけは水と同じで、浮くを貸せば浮いて足場や筏になる。底があり（min_cell.y）、下に洞くつを作れる。
 class WaterSpec:
+	var liquid: StringName = &"water"
 	var min_cell: Vector3i
 	var max_cell: Vector3i
 	var current: Vector3i = Vector3i.ZERO
 	var current_speed: float = 0.0
+	## 流れが浮いた石を 1 マス運ぶまでの間（秒）。長い流れでは短くして、待ち時間を減らす。
+	var carry_wait: float = NatureTuning.DRIFT_PERIOD
 
 	func _init(p_min: Vector3i, p_max: Vector3i) -> void:
 		min_cell = p_min
@@ -67,11 +78,46 @@ class WaterSpec:
 	func contains(p: Vector3) -> bool:
 		if p.x < min_cell.x or p.x >= max_cell.x + 1 or p.z < min_cell.z or p.z >= max_cell.z + 1:
 			return false
-		return p.y < surface_y()
+		return p.y < surface_y() and (not is_deadly() or p.y >= min_cell.y)
+
+	func is_deadly() -> bool:
+		return liquid != &"water"
 
 	## 流れの速さ（m/秒）。
 	func flow() -> Vector3:
 		return Vector3(current) * current_speed
+
+
+## 滝の幕。lip は落ち口の縁の真ん中（y は流れの面の高さ）、width は幅、direction は落ちる側の向き。
+## run は縁より手前の浅い流れの長さ、bottom は落ちた先の面の高さ。当たり判定は無く、裏へ通り抜けられる。
+class FallSpec:
+	var lip: Vector3
+	var width: float
+	var bottom: float
+	var direction: Vector3i
+	var run: float = 0.0
+	var liquid: StringName = &"water"
+
+	func _init(p_lip: Vector3, p_width: float, p_bottom: float, p_direction: Vector3i) -> void:
+		lip = p_lip
+		width = p_width
+		bottom = p_bottom
+		direction = p_direction
+
+
+func add_fall(
+	lip: Vector3,
+	width: float,
+	bottom: float,
+	direction: Vector3i,
+	run := 0.0,
+	liquid: StringName = &"water"
+) -> FallSpec:
+	var spec := FallSpec.new(lip, width, bottom, direction)
+	spec.run = run
+	spec.liquid = liquid
+	falls.append(spec)
+	return spec
 
 
 ## 吹き続ける風を足す。
@@ -124,7 +170,7 @@ func add_current(
 
 
 func is_empty() -> bool:
-	return winds.is_empty() and waters.is_empty()
+	return winds.is_empty() and waters.is_empty() and falls.is_empty()
 
 
 ## 置き方の矛盾（テスト用。空なら正常）。terrain_boxes は StageDef と同じ形式。
@@ -132,8 +178,8 @@ func is_empty() -> bool:
 func problems(terrain_boxes: Array) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for spec in winds:
-		if not _is_cardinal(spec.direction):
-			errors.append("wind direction must be north, south, east or west")
+		if not _is_cardinal(spec.direction) and not spec.is_updraft():
+			errors.append("wind direction must be north, south, east, west or up")
 		if spec.strength <= 0.0:
 			errors.append("wind strength must be positive")
 		if spec.period > 0.0 and (spec.on_time <= 0.0 or spec.on_time >= spec.period):
@@ -143,7 +189,7 @@ func problems(terrain_boxes: Array) -> PackedStringArray:
 			errors.append("current direction must be north, south, east or west")
 		if spec.current != Vector3i.ZERO and spec.current_speed <= 0.0:
 			errors.append("current speed must be positive")
-		if _has_ground_under(spec, terrain_boxes):
+		if not spec.is_deadly() and _has_ground_under(spec, terrain_boxes):
 			errors.append("water must be bottomless (terrain found under the water)")
 	return errors
 

@@ -115,7 +115,14 @@ func test_clear_text_and_first_clear_toast_have_no_internal_ids() -> void:
 	assert_true(garden._petals.visible)
 	assert_eq(garden._bunny.current, RigAnimator.HAPPY)
 	var last_lift := _w().blocks[int(_w().entity_ids["relay_lift"])]
-	await _ride_at(last_lift, 4.0, -13.4)
+	_w().player.global_position = last_lift.global_position + Vector3(-1.4, 0.6, 0.0)
+	await wait_physics_frames(4)
+	_w().select_slot(4)
+	assert_eq(_w().lend_to(last_lift, false), RuleLedger.LendResult.OK)
+	assert_eq(director.last_clear_text, "", "the flag is still far above")
+	# 旗までの道のりは test_maze_intro_jump_lend が歩き通す。ここではクリアの文だけを見る
+	_w().player.global_position = _w().def.clear_condition.goal_area().get_center()
+	await wait_physics_frames(60)
 	await wait_physics_frames(5)  # 着地を全員集合として判定する次のフレームまで待つ。
 	assert_ne(director.last_clear_text, "", "cleared")
 	assert_false(director.last_clear_text.contains("付与"), director.last_clear_text)

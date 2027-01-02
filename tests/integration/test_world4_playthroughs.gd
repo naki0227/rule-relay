@@ -1,6 +1,6 @@
 extends "res://tests/integration/world_playing.gd"
 ## ワールド 4「けものの森」の新しいステージ（4-1・4-2・4-4・4-5）を、ひとりで最初から最後まで自動で遊ぶ。
-## どのステージも、ひとりの道を 2 通り通す（4-6 は test_world4_forest.gd、協力の道は test_world34_coop.gd、
+## どのステージも、ひとりの道を 2 通り通す（4-6 のソロは test_maze_w4_deep_forest.gd、協力の道は test_world34_coop.gd、
 ## 関所と詰みは test_world4_probes.gd）。操作はプレイヤーと同じで、瞬間移動しない。
 
 # --- 4-1 木の実投げ ---------------------------------------------------------------
@@ -13,22 +13,7 @@ func _nut_goal() -> void:
 	assert_true(await _cleared(), "the bell rang, the kit is on its stump, all at the goal")
 
 
-## 道 1: 子どもに D を投げ渡して切り株へ上げ、「投げる」を投げ渡す → 北の鐘を木の実で鳴らす。
-func test_nut_toss_the_kit_throws_its_nut() -> void:
-	director.classic_stages = false
-	await _enter(World4Stages.NUT_TOSS_ID)
-	await _walk_to(Vector3(-1.5, 0.0, -1.6), 0.3)
-	await _give_creature("kit", [_slot_of(RIGHT)], true)
-	assert_true(await _wait_wish("kit"), "the kit hopped onto its stump")
-	assert_eq(_creature("kit").facing, Vector2i(0, -1), "still facing north")
-	await _give_creature("kit", [_slot_of(THROW)], true)
-	assert_true(await _wait_until_rung("nut_bell"), "the nut rang the bell")
-	await _walk_to(Vector3(0.5, 0, -1.5))
-	await _walk_to(Vector3(0.5, 0, 2.5))
-	await _nut_goal()
-
-
-## 道 2: 子どもに D だけ投げ渡して切り株へ。発射台に S を単発で投げ渡して 1 マス押し、「投げる」を投げ渡す。
+## 前からの共通配置: 子どもに D だけ投げ渡して切り株へ。発射台に S を単発で投げ渡して 1 マス押し、「投げる」を投げ渡す。
 func test_nut_toss_push_the_launcher_into_line() -> void:
 	await _enter(World4Stages.NUT_TOSS_ID)
 	await _walk_to(Vector3(5.5, 0.0, -1.6), 0.3)
@@ -151,22 +136,7 @@ func _herd_cross_and_goal() -> void:
 	assert_true(await _cleared(), "the herd is in the pasture and everyone is at the goal")
 
 
-## 道 1: 自分が門の板に乗って、3 匹が牧場へ入って秤に乗るまで待つ。
-func test_herd_path_hold_the_gate_yourself() -> void:
-	director.classic_stages = false
-	await _enter(World4Stages.HERD_ID)
-	await _herd_moves()
-	await _walk_to(Vector3(7.5, 1.0, 4.5), 0.2)
-	assert_true(_plate_pressed("gate_plate"), "standing on the gate plate")
-	await _herd_in_the_pasture()
-	await wait_physics_frames(900)
-	assert_true(_plate_pressed("scale_plate"), "the flock stays on the scale while we look around")
-	for key in World4Stages.HERD:
-		assert_true(_creature(key).is_wish_met(), "every sheep remains on the plate")
-	await _herd_cross_and_goal()
-
-
-## 道 2: 先に板の隣の石に A を単発で渡して板へ載せ（門が開いたままになる）、それから 3 匹に渡す。
+## 前からの共通配置: 先に板の隣の石に A を単発で渡して板へ載せ（門が開いたままになる）、それから 3 匹に渡す。
 func test_herd_path_a_stone_holds_the_gate() -> void:
 	await _enter(World4Stages.HERD_ID)
 	var stone := _block("gate_stone")

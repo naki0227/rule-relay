@@ -7,46 +7,6 @@ extends "res://tests/integration/island_playthrough.gd"
 const DASH := RuleAction.Kind.DASH
 
 
-## ひとりの道 1: 発射台で東の鐘、窪みのブロックで西の台地・森の台地・上の段・峰、札付きの台で物見。
-func test_long_expedition_by_the_lifts_and_the_launcher() -> void:
-	director.classic_stages = false
-	await _enter(StageCatalog.EXPEDITION_ID)
-	# 東の岬: 野原の東の岸の発射台に「投げる」を渡す
-	await _walk_to(Vector3(10.5, 0.0, -8.5))
-	_lend(_block("launcher"), _slot_of(THROW), TriggerMode.Kind.NONE)
-	assert_true(await _wait_until_rung("east_bell"), "the launcher rang the east bell")
-	# 西の段丘: 窪みのブロックで台地へ
-	await _walk_to(Vector3(-11.5, 0.0, -10.5))
-	await _walk_to(Vector3(-14.5, 1.0, -10.5))
-	await _lift_up("west_lift", Vector3(-22.5, 1.0, -8.5), Vector3(-25.5, 3.0, -9.5))
-	await _ring("west_bell")
-	# 森の台地: 岩棚の窪みのブロックで上がって触る
-	await _walk_to(Vector3(-13.5, 1.0, -12.5))
-	await _walk_to(Vector3(-10.5, 0, -14.5))
-	await _walk_to(Vector3(6.5, 0, -14.5))
-	await _walk_to(Vector3(6.5, 0, -17.5))
-	await _walk_to(Vector3(7.5, 1, -18.5))
-	await _lift_up("forest_lift", Vector3(7.5, 1.0, -18.5), Vector3(6.5, 3.0, -21.5))
-	await _ring("forest_bell")
-	assert_eq(director.last_clear_text, "", "three bells do not clear")
-	# 北の峰: 上の段へ、札付きの台で物見へ（札を取ってどこかへ渡す）
-	await _lift_up("ridge_lift", Vector3(-1.5, 3.0, -28.5), Vector3(-2.5, 5.0, -31.5))
-	await _walk_to(Vector3(9.5, 5.0, -35.5))
-	w.interact(_block("lookout_lift"))
-	await wait_physics_frames(2)
-	assert_true(
-		w.ledger.player_prohibited(JUMP, _me().player_id), "the lookout lift's sign is on me"
-	)
-	_hand_off_ban(JUMP, w.terrain_target(Vector3i(8, 4, -35)))
-	await _lift_up("lookout_lift", Vector3(9.5, 5.0, -35.5), Vector3(11.5, 7.0, -36.5))
-	await _ring("lookout_bell")
-	await _walk_to(Vector3(11.5, 7.0, -38.5))
-	await _walk_to(Vector3(8.5, 5.0, -38.5))
-	await _lift_up("summit_lift", Vector3(1.5, 5.0, -40.5), Vector3(0.5, 7.0, -43.5))
-	await _walk_into_goal()
-	assert_true(await _cleared(), "four bells and everyone at the goal")
-
-
 ## ひとりの道 2: ダッシュで東の岬へ渡り、段丘のブーツで西の台地、森の生き物に「投げる」を投げ渡し、
 ## ブーツで岩棚から峰まで跳び上がる（窪みのブロックも発射台も使わない）。
 func test_long_expedition_by_dash_boots_and_the_creature() -> void:

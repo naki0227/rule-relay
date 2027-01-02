@@ -5,6 +5,7 @@ extends Node
 ## ステージが変わるたびに HUD と入力を新しい島へつなぎ直す。
 ## コマンドラインでタイトルを飛ばせる（試すとき用。`--` の後ろに書く）:
 ##   --solo / --host[=ポート] / --join=IPアドレス[:ポート] / --profile=名前
+##   --stage=ステージの名前（--solo と一緒に。広場を通らずそのステージから始める）
 ##   --allow-prohibition-give（部屋のオプション: 禁止をプレイヤーへ直接渡せる）
 ##   --campaign（広場を製品版の開き方に）/ --open-all（広場の地方・ステージ・能力を全部開ける）
 ## Steam 版（機能タグ "steam" か `--steam`、かつ GodotSteam があるときだけ）は SteamGate が Steam 版の通信を作り、
@@ -67,7 +68,8 @@ func start_intro(profile: String) -> void:
 
 func start_solo(profile: String) -> void:
 	_make_director(profile)
-	director.enter_stage(StageCatalog.HUB_ID)
+	var stage := str(_arguments().get("stage", ""))
+	director.enter_stage(stage if StageCatalog.by_id(stage) != null else StageCatalog.HUB_ID)
 
 
 ## 部屋を作る。

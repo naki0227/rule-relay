@@ -319,7 +319,7 @@ func _check_deaths() -> bool:
 	var changed := false
 	for player_id in lifecycle.players_in(PartyLifecycle.State.ACTIVE):
 		var avatar := world.avatar_of(player_id)
-		if avatar != null and avatar.global_position.y < Tuning.FALL_LIMIT_Y:
+		if avatar != null and world.has_fallen(avatar.global_position):
 			if lifecycle.die(player_id):
 				world.message_posted.emit(_name(player_id) + "が落ちました（観戦中）")
 				changed = true
@@ -364,7 +364,7 @@ func goal_missing_text() -> String:
 func _rescue_in_hub() -> void:
 	for player_id in world.ledger.players():
 		var avatar := world.avatar_of(player_id)
-		if avatar != null and avatar.global_position.y < Tuning.FALL_LIMIT_Y:
+		if avatar != null and world.has_fallen(avatar.global_position):
 			_teleport(player_id, arrival_for(player_id), cave_return.yaw)
 
 

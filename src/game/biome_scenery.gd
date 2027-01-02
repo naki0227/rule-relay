@@ -22,6 +22,9 @@ const NODE_NAME := "BiomeScenery"
 const CLEAR := 12.0
 ## 広場: 地形のどのマスの列からも離す距離（m）
 const HUB_CLEAR := 7.0
+## 地方の奥に遠景（WorldLandmark）を立てるワールドと、その大きさ。
+## W6 は四方をほかの地方に囲まれ、空きが火の山の隣しか無いので立てない（火の山の画面に氷が並ぶ）
+const HUB_LANDMARKS := {"w5": 0.95, "w7": 1.0, "w8": 0.9}
 ## 島の下の水面・雲の海の高さ（遊び場の一番下からの深さ）。落ちて戻される高さ（Tuning.FALL_LIMIT_Y）より上
 const BELOW_DEPTH := 8.0
 const SEED := 20261202
@@ -32,6 +35,7 @@ const SHAPE_MIX := {
 	&"peaks": [[&"peak", 0.65]],
 	&"tall_hills": [[&"tall", 0.7]],
 	&"cloud_isles": [[&"cloud", 1.1]],
+	&"volcanoes": [[&"volcano", 0.45], [&"spire", 0.8]],
 	&"machine_isles": [[&"island", 0.7], [&"spire", 1.1]],
 }
 ## 雲と虹の虹の帯（外から内へ。さんご色の淡い桃から。強い赤は使わない）
@@ -74,9 +78,14 @@ static func build_stage(world: GameWorld, def: StageDef, style: BiomeStyle) -> B
 	scenery._build_ring(bounds, rng)
 	WorldLandmark.build(scenery, bounds, def)
 	scenery._build_below(bounds, rng)
-	scenery._build_sky_features(bounds, rng)
+	if style.decor_set in [SummitStyles.PEAK, SummitStyles.PALACE]:
+		SummitDress.sky(scenery, style, bounds, def.festival, rng)
+	else:
+		scenery._build_sky_features(bounds, rng)
 	BiomePlayDecor.build(scenery, world, def, style, rng)
 	MeadowHills.banks(scenery, def, world.terrain)
+	SummitDress.build(scenery, world, def, style)
+	ForgeGlow.build(scenery, world.terrain)
 	scenery.apply_quality()
 	return scenery
 
@@ -211,9 +220,11 @@ func _add_far_props(
 	height: float,
 	rng: RandomNumberGenerator
 ) -> void:
-	if shape in [&"spire", &"peak"]:
+	if shape in [&"spire", &"peak", &"volcano"]:
 		return
 	var models := BiomeDecor.far_models(_style.id)
+	if _style.decor_set == SummitStyles.PALACE:
+		models = ["decor_cloud_puff"]
 	var count := 1 + int(radius / 2.5)
 	var lift := _top_lift(shape, height)
 	for k in count:
@@ -272,6 +283,16 @@ func _profile(shape: StringName, top_y: float, height: float, depth: float) -> A
 				[0.42, height * 0.5, snow.lerp(s.rock, 0.35)],
 				[0.66, height * 0.24, s.rock],
 				[0.88, height * 0.06, s.strata_color(top_y)],
+				[1.0, 0.0, s.soil],
+			]
+		&"volcano":
+			var ember := Color("#ffc861")
+			p = [
+				[0.0, height * 0.86, ember],
+				[0.16, height * 0.88, ember],
+				[0.24, height, s.rock],
+				[0.5, height * 0.52, s.strata_color(0.0)],
+				[0.85, height * 0.1, s.rock],
 				[1.0, 0.0, s.soil],
 			]
 		&"mesa", &"spire":
@@ -436,6 +457,8 @@ func _build_below(bounds: AABB, rng: RandomNumberGenerator) -> void:
 	match _style.below:
 		&"water":
 			_add_sea(center, 340.0, maxf(bounds.size.x, bounds.size.z) * 0.62)
+		&"lava", &"poison":
+			_add_deadly_sea(center, _style.below)
 		&"clouds":
 			_add_cloud_sea(center, 340.0, 150.0, 70, rng)
 
@@ -471,6 +494,21 @@ func _add_sea(center: Vector3, size: float, shallows: float) -> void:
 			p1.y += 0.03
 			BiomeSky.tri(st, mid, p0, p1, light, _style.below_color, _style.below_color, Vector3.UP)
 		_commit(st, "Shallows", BiomeSky.land_material())
+
+
+## 溶岩の海（火の山の下）・毒の沼（沼の下）。遠くまで広がるので、割れ目の目は大きくする。
+func _add_deadly_sea(center: Vector3, liquid: StringName) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(340.0, 340.0)
+	var view := MeshInstance3D.new()
+	view.name = "DeadlySea"
+	view.mesh = plane
+	var mat := WaterVisual.deadly_material(liquid)
+	mat.set_shader_parameter("density", 0.16 if liquid == &"lava" else 0.3)
+	view.material_override = mat
+	view.position = center
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
 
 
 ## 雲の海: 平らな面と、その上に浮かぶ平たい雲のかたまり（1 つの MultiMesh）。
@@ -581,7 +619,7 @@ static func build_hub(world: GameWorld, def: StageDef) -> BiomeScenery:
 	var props: Dictionary = {}
 	var hub_center := Vector2(20.0, -25.0)
 	for r in HubPlan.regions():
-		var style := Biome.style(Biome.for_world(r.id))
+		var style := Biome.style_for_hub_world(r.id)
 		scenery._style = style
 		var c := r.center if not r.is_rect() else Vector2(r.rect.get_center())
 		var reach := (
@@ -611,12 +649,43 @@ static func build_hub(world: GameWorld, def: StageDef) -> BiomeScenery:
 			scenery.footprints.append([at, radius * 1.2])
 			placed += 1
 		scenery._hub_feature(r, rects, rng)
+		if r.id in HUB_LANDMARKS:
+			scenery._hub_landmark(r, rects)
 	scenery._style = Biome.style(Biome.Id.MEADOW)
 	scenery._commit(land, "Landforms", BiomeSky.land_material())
 	for model: String in props:
 		scenery._add_batch(model, props[model] as Array, "Far_%s" % model)
 	scenery.apply_quality()
 	return scenery
+
+
+## 洞くつの山の奥に、ステージと同じ遠景（城・火口・宮殿）を浮かべる。山の真後ろから、空いている所を探す。
+func _hub_landmark(r: HubPlan.Region, rects: Array) -> void:
+	var c := HubPlan.cave(r.id)
+	var back := -Vector2(c.out)
+	var size := float(HUB_LANDMARKS[r.id])
+	var radius := 10.5 * size
+	for i in 60:
+		var turn := deg_to_rad(18.0 * float((i % 6 + 1) / 2) * (1.0 if i % 2 == 0 else -1.0))
+		var gap := HUB_CLEAR + radius + 1.0 + 3.0 * float(i / 6)
+		var p := r.center + back.rotated(turn) * (r.radius.length() * 0.75 + gap)
+		if not _clear_of(rects, p, radius + HUB_CLEAR) or _crowded(p, radius):
+			continue
+		var at := Vector3(p.x, float(r.height) - 1.0, p.y)
+		WorldLandmark.stand(self, at, size, Vector3(r.center.x, 0.0, r.center.y))
+		return
+
+
+## もう置いた景色と重なるか。
+func _crowded(p: Vector2, radius: float) -> bool:
+	return footprints.any(
+		func(entry: Array) -> bool:
+			var at := entry[0] as Vector3
+			return (
+				float(entry[1]) > 0.0
+				and Vector2(at.x, at.z).distance_to(p) < float(entry[1]) + radius
+			)
+	)
 
 
 ## 地方ごとの目印（海とカモメ・雲の海と虹・歯車と湯気・星と月・ガラスの枠）。
